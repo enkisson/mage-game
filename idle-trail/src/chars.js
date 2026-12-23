@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {V} from './kit.js';
 const SK=['#f0c09a','#c98d62','#8d5a3c','#e3ab80'];
-export function hero(B,type,x,y,z,ry=0,s=1){s*=B.hs||1;B.at(x,y,z,{ry,s},()=>{const sk=B.pick(SK);
+export function hero(B,type,x,y,z,ry=0,s=1){if(B.nh)return;s*=B.hs||1;B.at(x,y,z,{ry,s},()=>{const sk=B.pick(SK);
   const legs=c=>{B.box(.16,.42,.2,c,-.13,0,.08);B.box(.16,.42,.2,c,.13,0,-.08)};
   const head=(h=1.2)=>B.ball(.24,sk,0,h,0,{rough:.02});
   if(type==='knight'){legs('#6d7482');B.cyl(.24,.32,.62,7,'#c3cad6',0,.4,0,{layer:'metal'});B.box(.5,.1,.36,'#8a5a2b',0,.5,0);head();B.cyl(.2,.27,.32,7,'#d3d9e4',0,1.12,0,{layer:'metal'});B.box(.34,.07,.1,'#20242e',0,1.2,.2);B.cone(.09,.42,4,'#d8433b',0,1.42,-.05,{rx:-.4});
