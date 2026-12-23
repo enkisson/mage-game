@@ -26,3 +26,15 @@ Finished images are in `concepts/`.
 - In `src/clips.js` a camera key with `cut:1` is a hard cut, `raw:1` turns off the automatic camera that avoids blocked views, `mood` changes the light and sky, and `cards` are the boss names.
 - `onef.cjs` saves single frames for a quick look: `node onef.cjs gorge "4.9 12.2" 330 586`. `full.sh` renders all three films in parallel halves, joins them and adds the sound.
 - `node audit.cjs gorge` reports triangles, draw calls, shader counts, console messages and whether frames repeat exactly. Run it after any visual change.
+
+## Playable gorge
+
+`play/` is the first playable piece: the Gorge on its own, made for an iPhone held upright. It reuses the obstacle, hero and film code in `src/`.
+
+- `node play/build.mjs` makes one self-contained page, `out/gorge.html`. Add `#test` to the address for the test hooks (the game then only moves when told to).
+- `economy.js`: all gold rules. `sim.mjs` prints how long a player who always buys the cheapest upgrade takes: tier 10 in about 2 minutes, 20 in 12, 30 in 40.
+- `land.js` builds the world for a tier, `pack.js` bakes its light and packs it. Both run in a worker, and the next tier is built ahead of time, so an upgrade swaps in at once.
+- `routes.js`: the route made from the thrills you own (tiers 1 to 24). From tier 25 it plays the film's route, and the boss needs the ninth thrill.
+- `show.js` runs a crossing, its effects and the ride camera, which steers around walls and trees.
+- Checks: `check.mjs` (every tier with every set of thrills), `robot.cjs climb|play|save|small` (real taps on the real page), `shots.cjs` (stills). The `.mjs` checks need bundling with esbuild first.
+- Speed on a real iPhone has to be read from the phone: Settings, Show frames per second.

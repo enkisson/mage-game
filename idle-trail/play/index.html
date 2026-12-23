@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Gorge Crossing</title>
+<meta name="claude:search" content="A playable idle game for iPhone. Adventurers arrive by ship, cross a gorge one at a time and touch a treasure chest for gold. Spend the gold to grow the bridge through 30 tiers and add nine thrills to the route.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#18213a"><meta name="apple-mobile-web-app-capable" content="yes">
+<style>/*FONTS*/
+:root{--ink:#18213a;--ink2:#26335a;--line:#3d4d7d;--cream:#f8efd8;--dim:#b4bfdc;--gold:#ffcf4d;--deep:#7a4c06;--violet:#b48cff;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#18213a;color:var(--cream);font:800 15px/1.25 "AS",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none;overscroll-behavior:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}[hidden]{display:none!important}
+.coin{display:inline-block;width:.92em;height:.92em;border-radius:50%;background:radial-gradient(circle,#e2a42c 0 42%,#ffcf4d 46% 100%);box-shadow:0 .08em 0 #a86f14;vertical-align:-.1em;flex:none}
+#top{position:fixed;left:12px;right:12px;top:calc(10px + var(--t));display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+#purse{background:rgba(24,33,58,.88);border-radius:16px;padding:7px 16px 8px 12px}#purse div{display:flex;align-items:center;gap:8px;font-size:26px;line-height:1.05;font-variant-numeric:tabular-nums}#rate{font-size:13px;color:var(--dim);font-weight:800;padding-left:32px;font-variant-numeric:tabular-nums}
+#gear{pointer-events:auto;width:46px;height:46px;border-radius:14px;background:rgba(24,33,58,.88);display:grid;place-items:center}#gear svg,#ride svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#fps{position:fixed;left:12px;top:calc(78px + var(--t));font-size:12px;background:rgba(0,0,0,.55);padding:3px 8px;border-radius:6px;font-variant-numeric:tabular-nums;pointer-events:none}
+#low{position:fixed;left:0;right:0;bottom:0;padding:0 10px calc(10px + var(--b));display:flex;flex-direction:column;align-items:flex-end;gap:10px;pointer-events:none;max-width:560px;margin:auto}
+#ride{pointer-events:auto;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px 0 12px;border-radius:14px;background:rgba(24,33,58,.88)}
+#card{pointer-events:auto;width:100%;background:var(--ink);border-radius:22px;padding:13px 12px 12px;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+#hd{display:flex;justify-content:space-between;align-items:baseline;padding:0 4px}#name{font:600 25px/1 "GZ",serif;color:#ffe3a0}#tier{font-size:14px;color:var(--dim)}
+#track{height:7px;border-radius:4px;background:#0f1629;margin:9px 4px 5px;overflow:hidden}#bar{height:100%;width:0;border-radius:4px;background:var(--gold);transition:width .3s}#next{font-size:13px;color:var(--dim);padding:0 4px 10px}
+#ups{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.up{position:relative;overflow:hidden;text-align:left;border-radius:15px;min-height:84px;padding:10px 12px 10px;background:var(--ink2);display:flex;flex-direction:column;gap:1px}.up b{font:600 21px/1.05 "GZ",serif}.up span{font-size:13px;line-height:1.2;color:var(--dim)}.up em{font-style:normal;font-size:18px;margin-top:auto;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:6px}
+.up em::before{content:"";width:16px;height:16px;border-radius:50%;background:radial-gradient(circle,#e2a42c 0 42%,#ffcf4d 46% 100%)}.up.lock em::before{display:none}.up.lock em{font-size:15px;color:var(--dim)}.up i{position:absolute;left:0;bottom:0;height:4px;background:var(--gold);width:0}
+.up.buy{background:var(--gold);color:#3a2503;box-shadow:inset 0 -4px 0 #d9a11f}.up.buy span{color:#5e3f08}.up.buy i{display:none}#thrill.buy{background:#c3a1ff;color:#24104d;box-shadow:inset 0 -4px 0 #8f66dc}#thrill.buy span{color:#3f2378}#thrill i{background:var(--violet)}.up.buy:active{transform:translateY(2px);box-shadow:none}.up.buy em::before{box-shadow:0 0 0 1.5px #7a4c06}
+.ride #card{transform:translateY(calc(100% + 40px))}.ride #ride{transform:translateY(calc(var(--card,200px) + 0px))}#ride{transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+#fx,#call,#ban,#boss{pointer-events:none;position:fixed;left:0;right:0}#fx{top:0}.fl{position:absolute;left:0;top:0;color:var(--gold);white-space:nowrap;-webkit-text-stroke:4px #18213a;paint-order:stroke fill;will-change:transform}
+#call{bottom:calc(var(--card,200px) + 78px + var(--b));text-align:center;animation:pop .22s ease-out}.ride #call{bottom:calc(92px + var(--b))}#cn,#cx,#b1,#b2,#s1,#s2{-webkit-text-stroke:5px #18213a;paint-order:stroke fill}#cn{font:600 31px/1 "GZ",serif;color:#ffe9b8}#cx{font:600 27px/1.1 "GZ",serif;color:#ffe28a}.warm #cx{color:#ffb84d;font-size:33px}.hot #cx{color:#ff8a4d;font-size:39px}
+#ban{top:calc(118px + var(--t));text-align:center;animation:pop .3s ease-out}#b1{font:600 42px/1 "GZ",serif;color:#ffe3a0;padding:0 16px;text-wrap:balance}#b2{font-size:17px;margin-top:4px}
+#boss{top:0;bottom:0;text-align:center;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:20vh;border:solid #06070c;border-width:8vh 0;animation:fade .2s}#s1{font:600 58px/1 "GZ",serif;color:#ffd98a}#s2{font-size:19px}
+@keyframes pop{0%{transform:scale(1.5);opacity:0}}@keyframes fade{0%{opacity:0}}
+dialog{margin:auto;width:min(340px,calc(100vw - 32px));border:0;border-radius:22px;background:var(--ink);color:var(--cream);padding:20px;touch-action:manipulation}dialog::backdrop{background:rgba(8,12,26,.6)}h2{font:600 29px/1 "GZ",serif;color:#ffe3a0;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:50px;border-top:1px solid #2b3860}.row small{display:block;font-size:13px;color:var(--dim);line-height:1.25}.row input{width:26px;height:26px;accent-color:var(--gold);flex:none}
+#oq{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:2px 0 12px}#oq button{min-height:42px;border-radius:11px;background:var(--ink2);font-size:14px}#oq [aria-pressed=true]{background:var(--gold);color:#3a2503}
+.big{display:block;width:100%;min-height:50px;border-radius:14px;background:var(--gold);color:#3a2503;font-size:18px;margin-top:12px}#reset{background:none;color:#ff9d8a;font-size:15px;min-height:44px;margin-top:4px}#wg{font:600 46px/1 "GZ",serif;color:var(--gold);margin:4px 0 8px}#wt{color:var(--dim);font-size:15px}
+#load{position:fixed;inset:0;background:#18213a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .6s;z-index:9}#load.gone{opacity:0;pointer-events:none}#load h1{font:600 46px/1 "GZ",serif;color:#ffe3a0}#load p{color:var(--dim)}#load div{width:200px;height:8px;border-radius:4px;background:#0f1629;overflow:hidden}#lb{display:block;height:100%;width:5%;background:var(--gold);transition:width .4s}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<canvas id="c" aria-label="The gorge, seen from above"></canvas>
+<div id="fx"></div>
+<div id="top"><div id="purse"><div><span class="coin"></span><span id="gold">0</span></div><p id="rate">0 per second</p></div>
+<button id="gear" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button></div>
+<div id="fps" hidden></div>
+<div id="ban" hidden><p id="b1"></p><p id="b2"></p></div><div id="call" hidden><p id="cx"></p><p id="cn"></p></div><div id="boss" hidden><p id="s1"></p><p id="s2"></p></div>
+<div id="low"><button id="ride" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="12" height="11" rx="2.5"/><path d="M15 11.5l6-3.5v9l-6-3.5"/></svg><span id="ridet">Ride along</span></button>
+<div id="card"><div id="hd"><span id="name"></span><span id="tier"></span></div><div id="track"><div id="bar"></div></div><p id="next"></p>
+<div id="ups"><button id="grade" class="up"><b>Grandeur</b><span></span><em></em><i></i></button><button id="thrill" class="up"><b>Thrills</b><span></span><em></em><i></i></button></div></div></div>
+<dialog id="set"><h2>Settings</h2>
+<label class="row"><span>Sound</span><input type="checkbox" id="osound"></label>
+<div class="row"><span>Picture quality</span></div><div id="oq"><button value="auto">Auto</button><button value="high">High</button><button value="medium">Medium</button><button value="low">Low</button></div>
+<label class="row"><span>Show frames per second</span><input type="checkbox" id="ofps"></label>
+<label class="row"><span>Test mode<small>20 times the gold, to see later tiers sooner</small></span><input type="checkbox" id="oboost"></label>
+<button id="done" class="big">Done</button><button id="reset" class="big">Start over</button></dialog>
+<dialog id="welcome"><h2>Welcome back</h2><p id="wg"></p><p id="wt"></p><button id="wok" class="big">Collect</button></dialog>
+<div id="load"><h1>Gorge Crossing</h1><div><span id="lb"></span></div><p id="lt">Building the gorge</p></div>
+<script type="module">/*JS*/</script></body></html>

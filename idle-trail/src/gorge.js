@@ -22,18 +22,18 @@ export function gorge(B,t,o={}){
     people([[.2,.48,'knight',0],[4.6,0,'ranger',.2]]);return}
   if(t<5){for(let z=-2.2;z<=2.2;z+=.36)B.box(1.7,.12,.32,C.plank,0,.15,z,{ry:B.r(-.05,.05)});for(const q of[-1,1])B.beam([q*.6,.05,2.5],[q*.6,.05,-2.5],.16,C.woodD);people([[.2,.27,'knight',0],[4.6,0,'ranger',.2]]);return}
   if(t<10){const rope=bx=>{const L=hw+1.1,y=z=>.35-1.05*(1-(z/L)**2);for(const z of[-L,L])for(const q of[-1,1]){B.cyl(.16,.2,2.1,6,C.woodD,bx+q*.95,-.1,z);B.cyl(.2,.2,.14,6,'#cdb083',bx+q*.95,1.55,z);if(t>=6)B.lantern(bx+q*.95,2.02,z,1.2)}
-      for(let z=-L;z<=L;z+=.42)if(t>5||hash(z,2)>.12)B.box(1.6,.1,.32,B.pick([C.plank,'#94663e','#b98a58']),bx,y(z),z,{ry:B.r(-.07,.07),rx:-z*.09});
+      if(!B.play||bx)for(let z=-L;z<=L;z+=.42)if(t>5||hash(z,2)>.12)B.box(1.6,.1,.32,B.pick([C.plank,'#94663e','#b98a58']),bx,y(z),z,{ry:B.r(-.07,.07),rx:-z*.09});
       const th=t>=6?.075:.05;for(const q of[-1,1]){const P=[],D=[];for(let i=0;i<=8;i++){const z=-L+i/8*2*L;P.push([bx+q*.95,y(z)+1.15+.15*(z/L)**2,z]);D.push([bx+q*.8,y(z),z])}B.tube(P,th,5,'#d6bb8c',{seg:16});B.tube(D,th,5,'#c4a878',{seg:16});for(let i=1;i<8;i++)B.beam(P[i],D[i],.05,'#cdb083')}
       return y};
     const y=rope(0);if(t>=8)rope(-3.4);if(t>=9)for(const z of[-hw-2,hw+2])for(const x of[4]){for(const[a,b]of[[-1,-1],[1,-1],[-1,1],[1,1]])B.cyl(.13,.15,2.6,5,C.woodD,x+a,0,z+b);B.box(2.6,.15,2.6,C.plank,x,2.5,z);B.box(2.6,.1,.1,C.wood,x,3.2,z+1.25);B.box(.1,.1,2.6,C.wood,x+1.25,3.2,z);hero(B,'ranger',x,2.65,z,.6,1.1)}
     people([[1.4,y(1.4)+.1,'knight',0],[-1.6,y(1.6)+.1,'wizard',0],[hw+2.4,0,'barb',.3],[hw+4,0,'ranger',-.4]]);return}
-  if(t<15){const W=3,L=hw+1.4,y=.55;for(let z=-L;z<=L;z+=.45)B.box(W+.3,.16,.4,B.pick([C.plank,'#9b6d44','#b98a58']),0,y-.16,z,{ry:B.r(-.02,.02)});
+  if(t<15){const W=3,L=hw+1.4,y=.55;if(!B.play)for(let z=-L;z<=L;z+=.45)B.box(W+.3,.16,.4,B.pick([C.plank,'#9b6d44','#b98a58']),0,y-.16,z,{ry:B.r(-.02,.02)});
     for(const q of[-1,1]){B.box(.28,.35,2*L,C.woodD,q*1.35,y-.5,0);B.box(.14,.14,2*L,C.wood,q*1.5,y+1,0);B.box(.1,.1,2*L,C.wood,q*1.5,y+.5,0);for(let z=-L;z<=L+.01;z+=L/4)B.box(.22,1.3,.22,C.woodD,q*1.5,y-.1,z)}
     for(const z of[-hw*.42,hw*.42]){for(const q of[-1,1])B.beam([q*2.3,-d-.3,z+(z>0?-.2:.2)],[q*1.3,y-.4,z],.34,C.wood);for(let k=0;k<3;k++){const a=k/3,b=(k+1)/3,Y=f=>lerp(-d+.8,y-.6,f),X2=f=>lerp(2.2,1.35,f);B.beam([-X2(a),Y(a),z],[X2(b),Y(b),z],.18,C.woodD);B.beam([X2(a),Y(a),z+.1],[-X2(b),Y(b),z+.1],.18,C.woodD);B.beam([-X2(b),Y(b),z],[X2(b),Y(b),z],.2,C.wood)}
       for(const q of[-1,1])for(const s of[-1,1])B.beam([q*1.45,-2.2,z],[q*1.35,y-.4,z+s*2],.2,C.woodD)}
     if(t>=11)for(const q of[-1,1])for(const z of[-L,0,L])B.torch(q*1.5,y+1.1,z,.7);
     for(const z of[-L,L])for(const q of[-1,1]){B.box(.42,2.9,.42,C.woodD,q*1.7,0,z);if(t>=11)B.banner(q*1.7,2.8,z,'#2f5fb8',1.9);else B.lantern(q*1.7,2.9,z,1.5)}
-    if(t>=12)for(let z=-L+.6;z<=L-.5;z+=.8){for(const q of[-1,1])B.box(1.95,.12,.76,B.pick(['#8c4a35','#7d4030','#99543c']),q*.85,3.05,z,{rz:-q*.55})}
+    if(t>=12)for(let z=-L+.6;z<=L-.5;z+=.8){if(B.play&&Math.abs(z)<L*.62)continue;for(const q of[-1,1])B.box(1.95,.12,.76,B.pick(['#8c4a35','#7d4030','#99543c']),q*.85,3.05,z,{rz:-q*.55})}
     people([[2.2,y,'knight'],[.4,y,'wizard'],[-1.8,y,'barb'],[-3.5,y,'ranger'],[hw+3,0,'knight'],[hw+4.4,0,'wizard'],[-hw-3,0,'ranger']],.8);if(t>=14)serpent(B,[[4.5,yW+3,1.2],[5.2,yW+2.6,.6],[5.9,yW-.4,0],[7,yW+1.2,.3],[8,yW-.6,.5]],.5);return}
   // stone
   const L=hw+1.6,big=t>=20,W=big?4.2:3.4,y=.7,ST=t>=25?'#a9adb8':'#a5a6ab';

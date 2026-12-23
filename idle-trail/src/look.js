@@ -20,11 +20,11 @@ const FRAG_END=(mist)=>`{
   gl_FragColor.rgb=mix(gl_FragColor.rgb,hc,max(hz,smoothstep(fogR.x,fogR.y,fd)));}`;
 // kinds: solid, leaf (sways, lets light through), metal and water (reflect the sky)
 export function makeMats(env){const U=lookU(env);
-  const mk=(o,kind='solid',mist=true,rim=0)=>{const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92,metalness:0,...o});
+  const mk=(o,kind='solid',mist=true,rim=0)=>{const lite=env.lite&&kind!=='metal'&&kind!=='water',m=lite?new THREE.MeshLambertMaterial({vertexColors:true,...o}):new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92,metalness:0,...o}); // lite: cheaper lighting for phones
     m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
       s.vertexShader=s.vertexShader.replace('#include <common>',`#include <common>\nattribute vec3 gl;varying vec3 vGl,vWp,vWn,vPo;varying float vLy;uniform float tm;`)
         .replace('#include <begin_vertex>','#include <begin_vertex>\nvPo=position;'+(kind==='leaf'?`{float w=sin(tm*1.7+position.x*.21+position.z*.17)+.5*sin(tm*3.9+position.x*.6+position.y*.5);transformed+=vec3(.16,.03,.11)*w*(.6+.4*sin(position.x*.05+tm*.6));}`:''))
-        .replace('#include <project_vertex>','#include <project_vertex>\nvGl=gl;vLy=position.y;\n#ifdef USE_INSTANCING\nvWp=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;vWn=mat3(modelMatrix)*(mat3(instanceMatrix)*normal);\n#else\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;vWn=mat3(modelMatrix)*normal;\n#endif\n');
+        .replace('#include <project_vertex>','#include <project_vertex>\nvGl=gl;vLy=position.y;\n#ifdef USE_INSTANCING\nvWp=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;vWn=mat3(modelMatrix)*(mat3(instanceMatrix)*normal);\n#else\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;vWn=mat3(modelMatrix)*normal;\n#endif\n#ifdef USE_SKINNING\nvWn=mat3(modelMatrix)*objectNormal;\n#endif\n');
       s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vGl,vWp,vWn,vPo;varying float vLy;\n'+SKY)
         .replace('#include <color_fragment>',`#include <color_fragment>
         vec3 Nw=normalize(vWn);float camD=distance(vWp,cameraPosition);
@@ -38,11 +38,11 @@ export function makeMats(env){const U=lookU(env);
         ${kind==='water'?`{vec3 v=normalize(vWp-cameraPosition);float up=abs(Nw.y);
           if(up>.6){vec2 p=vWp.xz*.42;float e=.12,t=tm*.55;vec2 q=vec2(t,-t*.7);float a=vn(p+q)+.5*vn(p*2.3-q*1.4),b=vn(p+q+vec2(e,0.))+.5*vn((p+vec2(e,0.))*2.3-q*1.4),c=vn(p+q+vec2(0.,e))+.5*vn((p+vec2(0.,e))*2.3-q*1.4);
             vec3 n=normalize(vec3((a-b)*.9,1.,(a-c)*.9));vec3 R=reflect(v,n);R.y=abs(R.y);float f=.06+.94*pow(1.-clamp(-dot(v,n),0.,1.),4.);vec3 sk=skyBase(R);gl_FragColor.rgb=mix(gl_FragColor.rgb*(.72+.5*(a-.6)),sk,clamp(f,0.,.85));
-            gl_FragColor.rgb+=sC*pow(max(dot(R,sD),0.),180.)*7.;gl_FragColor.rgb+=(sA*.5+.35)*smoothstep(.985,1.05,a)*.5;}
+            gl_FragColor.rgb+=sC*pow(max(dot(R,sD),0.),180.)*7.;gl_FragColor.rgb+=(sA*.5+.35)*smoothstep(.985,1.05,a)*.5${env.lite?'*clamp(1.35-camD/105.,.12,1.)':''};}
           else{vec2 p=vec2((vWp.x+vWp.z)*1.5,vWp.y*.16+tm*2.3);float s=vn(p)*.6+vn(p*vec2(2.7,1.9))*.4;float l2=vn(vec2(p.x*.45+vn(vWp.xy*.35)*1.5,vWp.y*.09+tm*1.5)),fk=vn(vec2(p.x*3.1,vWp.y*.9+tm*7.));gl_FragColor.rgb*=mix(vec3(.34,.62,.86),vec3(1.12),smoothstep(.25,.75,s*.6+l2*.4));gl_FragColor.rgb+=(sA*.35+vec3(.35,.45,.5))*(smoothstep(.6,.72,s)*.5+smoothstep(.72,.8,fk)*.35)*glK;gl_FragColor.rgb=mix(gl_FragColor.rgb,skyBase(reflect(v,normalize(Nw*sign(-dot(Nw,v))+vec3(0.,.35,0.)))),.18);}}`:''}
         ${FRAG_END(mist)}
         ${kind==='puff'?'{vec3 v=normalize(cameraPosition-vWp);float a=clamp(dot(Nw,v),0.,1.);gl_FragColor.a=pow(a,1.5)*.6*smoothstep(3.,14.,distance(cameraPosition,vWp));}':''}`)};
-    m.customProgramCacheKey=()=>kind+mist+rim;return m};
+    m.customProgramCacheKey=()=>kind+mist+rim+lite;return m};
   // lit things keep their colour but still show their facets
   const glow=new THREE.MeshBasicMaterial({vertexColors:true});glow.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWn,vWp;').replace('#include <project_vertex>','#include <project_vertex>\nvWn=mat3(modelMatrix)*normal;vWp=(modelMatrix*vec4(position,1.)).xyz;');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWn,vWp;').replace('#include <color_fragment>','#include <color_fragment>\n{vec3 n=normalize(vWn),v=normalize(cameraPosition-vWp);diffuseColor.rgb*=.68+.42*clamp(n.y*.6+.4,0.,1.)+.35*pow(1.-abs(dot(n,v)),2.);}')};glow.customProgramCacheKey=()=>'glow2';
   const M={U,solid:mk({}),leaf:mk({},'leaf'),stone:mk({},'stone'),skirt:mk({side:THREE.DoubleSide},'solid',false),metal:mk({roughness:.34,metalness:.3},'metal'),water:mk({roughness:.25,side:THREE.DoubleSide},'water'),soft:mk({}),cloud:mk({emissive:'#8a90a0',emissiveIntensity:.35},'solid',false),glow,beam:new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor})};

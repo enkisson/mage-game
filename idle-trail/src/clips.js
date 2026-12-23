@@ -12,7 +12,7 @@ const UP=V(0,1,0),limb=(g,a,b)=>{const d=b.clone().sub(a),l=d.length();g.positio
 const rope=mk=>mk(B=>B.cyl(.045,.045,1,5,'#e8d3a2'));
 const nearT=(ch,p,a,b)=>{let m=1e9,T=a;for(let t=a;t<b;t+=.02){const d=ch.pos(t).distanceTo(p);if(d<m){m=d;T=t}}return T};
 // a long creature that follows a curve by arc length: head at arc h, body trailing behind
-const curve=pts=>{const c=new THREE.CatmullRomCurve3(pts.map(a=>a.isVector3?a:V(...a)),false,'centripetal');c.arcLengthDivisions=1600;c.len=c.getLength();c.P=a=>c.getPointAt(clamp(a/c.len));c.D=a=>c.getTangentAt(clamp(a/c.len,.0005,.9995));c.near=(p,a0=0,a1=c.len)=>{let m=1e9,A=0;for(let a=a0;a<a1;a+=.05){const d=c.P(a).distanceTo(p);if(d<m){m=d;A=a}}return A};return c};
+export const curve=pts=>{const c=new THREE.CatmullRomCurve3(pts.map(a=>a.isVector3?a:V(...a)),false,'centripetal');c.arcLengthDivisions=1600;c.len=c.getLength();c.P=a=>c.getPointAt(clamp(a/c.len));c.D=a=>c.getTangentAt(clamp(a/c.len,.0005,.9995));c.near=(p,a0=0,a1=c.len)=>{let m=1e9,A=0;for(let a=a0;a<a1;a+=.05){const d=c.P(a).distanceTo(p);if(d<m){m=d;A=a}}return A};return c};
 // one explosion: fireball, smoke, embers, rubble and a burst of light
 const boom=(t,at,z=1,o={})=>[{t,at,n:Math.round(26*Math.min(2,z)),kind:'blast',pw:1.1*z,sz:1.25*z,lt:(o.lt??900)*z*z,lc:'#ffa050'},{t:t+.06,at,n:22,kind:'smoke',pw:1.25*z,sz:1.3*z},{t,at,n:34,kind:'ember',pw:.9*z,sz:1.2*z},{t,at,n:o.rock??22,kind:'rock',pw:1.3*z,sz:1.1*z}];
 // ---------------------------------------------------------------- gorge
@@ -21,7 +21,7 @@ const RC=curve([[-18.5,-18,0],[-17.5,-6,.3],[-16,3,.5],[-16.2,8.5,.5],[-17.8,10.
 const rideUp=a=>{const d=RC.D(a);return V(d.y,-d.x,0).normalize()};
 const RA=V(-2.65,11.8,-3.8),RB=V(0,3.3,-15.4),zip=k=>RA.clone().lerp(RB,k).add(V(0,-1.1*Math.sin(k*3.14),0));
 const gd={in:1.5,a:.9,gate:1.1,hop:.5,b:1.1,slide:.95,c:.35,d:.35,leap:1.1,land:.45,face:1.6,toss:1.9,belly:3.1,burst:1.35,ride:3.7,fling:1.1,zip:1.6,roll:.5,land2:1.0,stare:2.2,strike:1.05,drop:.65,after:1.5,cheer:1.9};
-const gt={};{let t=0;for(const k in gd){gt[k]=t;t+=gd[k]}gt.end=t}
+export const gt={};{let t=0;for(const k in gd){gt[k]=t;t+=gd[k]}gt.end=t}
 const CATCH=V(9.2,1.0,7),SHOW=V(11.5,2.1,7.2),REST=V(14.5,-.5,6.5);
 const RAM=RC.near(V(-16,3.5,.5+gmid(-16)),5,45),headA=t=>t<gt.belly?RAM-15*(gt.belly-t):t<gt.ride?lerp(RAM,RA0,ss(0,1,(t-gt.belly)/(gt.ride-gt.belly))):t<gt.fling?RA0+(RA1-RA0)*(k=>.75*k+.25*k*k)((t-gt.ride)/gd.ride):RA1+15*(t-gt.fling),rideP=t=>{const a=headA(t);return RC.P(a).addScaledVector(rideUp(a),1.8)},RING=V(-2.2,19.8,3.2),mouth=t=>{const a=headA(t);return RC.P(a).addScaledVector(RC.D(a),2.6)};
 // inside the serpent: a glowing tunnel far away from the forest
