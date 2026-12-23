@@ -89,6 +89,42 @@ for t,n,v in J['ev']:
     elif n=='flap':q=tt(.42);put(fx,t,noise(.42,60,900)*np.sin(np.pi*q/.42)**2,.36,p)
     elif n=='wind':put(fx,t,windy(v),.12)
     elif n=='win':[put(fx,t+i*.07,bell(72+pent[i],1.5),.13,i/8-.5) for i in range(8)]
+    elif n=='explode':
+        d=1.2+.9*min(v,1.6);q=tt(d);x=noise(d,30,900)*np.exp(-q*3.2)+.5*noise(d,600,6000)*np.exp(-q*11);x[:int(1.3*SR)][:len(x)]+=(drum(38,1.3)*1.2)[:len(x)]
+        for i in range(9):s=int(rg.uniform(.15,.7*d)*SR);c=noise(.07,500,5000)*np.exp(-tt(.07)*50)*rg.uniform(.1,.35);x[s:s+len(c)]+=c[:max(0,len(x)-s)]
+        put(fx,t,fade(np.tanh(x*1.6),.002,.3),.42*v**.8,p*.6)
+    elif n=='braam':
+        d=2.1;q=tt(d);x=sum(brass(r0-12+m,d,2.2)*g for m,g in((0,1),(.12,.7),(7,.6),(12,.6)));x=np.tanh(x*1.3)*np.exp(-q*.9);put(fx,t,x,.34);put(fx,t,drum(40,1.4),.6)
+    elif n=='thunder':
+        d=2.4;q=tt(d);x=noise(d,30,420)*np.exp(-q*1.7)*(.7+.3*np.sin(6.283*5.3*q+np.sin(q*9)));c=noise(.35,900,9000)*np.exp(-tt(.35)*16);x[:len(c)]+=c*.9;put(fx,t,fade(x,.002,.6),.38*v,p)
+    elif n=='slash':
+        q=tt(.5);x=noise(.5,1800,9000)*np.sin(np.pi*np.minimum(1,q/.24))**2;put(fx,t-.08,x,.26*v);put(fx,t+.06,sum(np.sin(6.283*f*tt(1.4)) for f in(2093,3322,4710))*np.exp(-tt(1.4)*5)/3,.13*v)
+    elif n=='arrows':
+        for i in range(int(v*17)):
+            s=t+rg.uniform(0,v);d=.34;q=tt(d);put(fx,s,sweep(2600-3600*q)*.12*np.sin(np.pi*q/d)+noise(d,1500,6000)*np.sin(np.pi*q/d)**2*.6,.09,float(rg.uniform(-.8,.8)));put(fx,s+d,noise(.08,300,2500)*np.exp(-tt(.08)*50),.13,float(rg.uniform(-.7,.7)))
+    elif n=='beam':
+        q=tt(v);x=(np.tanh(2.5*np.sin(6.283*110*q+2*np.sin(6.283*31*q)))*.4+.3*sweep(880+220*q/v+30*np.sin(6.283*13*q))+noise(v,900,7000)*.35)*(.8+.2*np.sin(6.283*19*q));put(fx,t,fade(x,.05,.15),.2)
+    elif n=='charge':
+        q=tt(v);put(fx,t,fade((sweep(180+1500*(q/v)**2.2)*.5+noise(v,800,8000)*.5)*(q/v)**1.6,.05,.03),.3)
+    elif n=='shatter':
+        for i in range(34):put(fx,t+rg.exponential(.35),bell(float(rg.uniform(84,108)),.6),.045*v,float(rg.uniform(-.8,.8)))
+        put(fx,t,noise(.8,2500,12000)*np.exp(-tt(.8)*7),.2*v)
+    elif n=='gulp':
+        for i in range(3):q=tt(.22);put(fx,t+i*.17,sweep(210*np.exp(-q*7)+50)*np.sin(np.pi*q/.22),.5*v)
+        put(fx,t,drum(40,1),.4)
+    elif n=='squish':
+        q=tt(v);put(fx,t,fade(noise(v,60,420)*(.55+.45*np.sin(6.283*3.1*q)),.1,.2),.3)
+        for i in range(int(v*5)):q=tt(.13);f=float(rg.uniform(180,420));put(fx,t+i/5+rg.uniform(0,.1),sweep(f*(1+q*5))*np.sin(np.pi*q/.13),.13,float(rg.uniform(-.6,.6)))
+    elif n=='clear':
+        for i,m in enumerate((0,4,7)):put(fx,t+.25+i*.16,bell(r0+36+m+(12 if r0<42 else 0),1.4),.2,i*.3-.3)
+        [put(fx,t+.75+i*.05,bell(84+pent[i%12],1.2),.08,i/6-.7) for i in range(10)]
+# the music drops out for a breath before the biggest hit, and drums get heavier after a boss appears
+q=np.arange(N)/SR
+for t,n,v in J['ev']:
+    if n in('explode','thunder') and v>=1.4:mus*=(1-.93*np.clip((q-t+.75)/.15,0,1)*(q<t))[:,None]
+    if n=='braam':
+        i=0
+        while t+i*b/2<e-.2:put(mus,t+i*b/2,drum(52 if i%4 else 44,.7),.15 if i%4 else .32,.3*(-1)**i);i+=1
 # duck music under effects, simple echo for space, then normalise
 h=int(.02*SR);lv=np.abs(fx).max(1);lv=np.array([lv[i:i+h].max() for i in range(0,N,h)]);lv=np.convolve(lv,np.ones(9)/9,'same');duck=1/(1+1.6*np.interp(np.arange(N),np.arange(len(lv))*h,lv))
 x=mus*.95*duck[:,None]+fx

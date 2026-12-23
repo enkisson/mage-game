@@ -50,7 +50,7 @@ export function gorge(B,t,o={}){
     serpent(B,[[5,yW+3.4,1.6],[5.8,yW+3.2,.9],[6.6,yW-.3,.2],[7.8,yW+1.8,.2],[9,yW-.6,.6]],.62);return}
   // double decker
   const y2=4.4;if(t<25)arches(-d-.5,y,3,-L,L,-d-.5,W,ST);else arches(-3.2,y,5,-L,L,-3.2,W,ST);deck(y,W,L);
-  arches(y,y2,6,-L,L,y,W-.5,ST);deck(y2,W-.5,L);parapet(y2+.02,W-.4,L);
+  if(B.film!=='gorge'){arches(y,y2,6,-L,L,y,W-.5,ST);deck(y2,W-.5,L);parapet(y2+.02,W-.4,L)}
   const TH=t>=30?16.5:t>=24?13.5:9.5;for(const z of[-L*.5,L*.5])for(const q of[-1,1]){const x=q*(W/2+.55),yb=t>=25?-3.4:-d;B.cyl(1,1.2,TH-yb-3,8,ST,x,yb,z,{jit:.07});B.cyl(1.3,1.02,.5,8,'#bcbdc2',x,TH-3.3,z);for(let k=0;k<8;k++)B.box(.4,.45,.3,'#c4c5ca',x+Math.cos(k*.785)*1.1,TH-2.8,z+Math.sin(k*.785)*1.1,{ry:-k*.785+1.57});
       B.cone(1.05,2.9,8,'#2c5aa8',x,TH-2.6,z,{jit:.09});B.ball(.18,C.gold,x,TH+.35,z);B.banner(x,TH+.3,z,'#e2ae3d',1.3,{w:1});for(let k=0;k<(t>=30?5:3);k++)for(const s of[-1,1]){B.box(.1,.75,.3,'#ffcf6b',x+q*1.02,2+k*2.2,z,{layer:'glow',mul:1.7});B.box(.3,.75,.1,'#ffcf6b',x,2+k*2.2,z+s*1.02,{layer:'glow',mul:1.7})}
       B.light(x+q*1.6,4,z,'#ffb545',1,5);B.banner(x+q*1.12,3,z-.4,'#b8323a',2.6,{ry:-Math.PI/2,w:.9,l:2.4})}
@@ -60,11 +60,12 @@ export function gorge(B,t,o={}){
     for(const x of[-19,16,24]){fall(B,x,-hw+.4+mid(x),-.05,yW,3.4,[0,1]);fall(B,x+3,hw-.4+mid(x+3),-.05,yW,2.4,[0,-1])}
     for(let i=0;i<26;i++){const q=B.pick([-1,1]),x=q*B.r(11,32),s=B.pick([-1,1]);B.cone(B.r(.2,.45),B.r(1.2,2.6),5,B.pick(['#7fe3ff','#a9f0ff']),x,B.r(-9,-2),mid(x)+s*(hw-.6),{layer:'glow',mul:.9,rx:-s*B.r(.6,1.1)});if(i%3===0)B.light(x,-5,mid(x)+s*(hw-2),'#7fe3ff',1.2,6)}}
   if(t>=21&&t<25)for(const z of[-hw*.65,0,hw*.65])fall(B,W/2+.05,z,.1,yW,1.3,[1,0]);
-  if(t>=22)for(let z=-L+1;z<L;z+=1.6)for(const q of[-1,1]){B.box(.2,.05,.5,'#7fe3ff',q*(W/2-.65),y2+.1,z,{layer:'glow',mul:2.4});B.light(q*(W/2-.7),y2+.5,z,'#7fe3ff',.5,2.5)}
+  if(t>=22&&B.film!=='gorge')for(let z=-L+1;z<L;z+=1.6)for(const q of[-1,1]){B.box(.2,.05,.5,'#7fe3ff',q*(W/2-.65),y2+.1,z,{layer:'glow',mul:2.4});B.light(q*(W/2-.7),y2+.5,z,'#7fe3ff',.5,2.5)}
   for(let i=0;i<16;i++)hero(B,TYPES[i%4],B.r(-1.3,1.3),y2+.06,-L+1+i*(2*L-2)/15,Math.PI,1.12);for(let i=0;i<9;i++)hero(B,TYPES[(i+1)%4],W/2-.5,y+.06,-L+1.3+i*(2*L-2)/9,Math.PI,1.1);people([[L+2,0,'knight'],[L+3.2,0,'wizard'],[L+3,0,'ranger',-1.2]],.9);
   if(t>=23&&t<25){const P=[];for(let i=0;i<=22;i++){const a=i*.62;P.push([Math.cos(a)*(3.4-.02*i),2.6-i*.75,hw*.33+Math.sin(a)*2.3])}P.unshift([5.2,4.6,3.6],[4.6,3.6,3]);serpent(B,P,.6)}
   if(t>=25){for(const q of[1,-1])o.face?giant(B,q*8.6,y2-14.2*1.36,.6,q*-.12+.12,q,1):giant(B,q*6.1,y2-15.4*1.36,0,q*Math.PI/2,q)}
 }
+export function deckSeg(B,len){B.box(3.7,.8,len,'#a9adb8',0,-.8,0,{jit:.06});for(const q of[-1,1]){B.box(.5,2.6,len*.4,'#9a9ca6',q*1.6,-3.3,0,{jit:.08});B.box(.26,.5,len,C.stone,q*1.9,0,0);B.box(.34,.3,len*.4,'#b9babd',q*1.9,.5,0);B.box(.2,.06,.5,'#7fe3ff',q*1.45,.05,0,{layer:'glow',mul:2.4})}for(let z=-len/2+.28;z<len/2;z+=.55)for(let x=-1.4;x<1.5;x+=.62)B.box(.56,.07,.48,B.pick(['#c0b69f','#b1a893','#cbc2ab']),x,0,z,{ry:B.r(-.05,.05)})}
 function statue(B,x,y,z,ry,s,glow){B.at(x,y,z,{ry,s},()=>{const c='#8f939e';B.box(.8,.4,.8,'#b9babd');B.cyl(.26,.42,1.2,6,c,0,.4,0);B.ball(.3,c,0,1.75,0,{rough:.03});B.cone(.34,.5,6,c,0,1.85,0);for(const q of[-1,1])B.ball(.22,c,q*.36,1.45,0);B.beam([0,.4,.42],[0,1.75,.42],.1,'#7d808a',{w:.05});B.box(.5,.09,.09,'#7d808a',0,1.4,.42);if(glow){for(const q of[-1,1])B.box(.08,.07,.05,'#7fe3ff',q*.1,1.75,.29,{layer:'glow',mul:4});B.light(0,1.8,.8,'#7fe3ff',1,3)}})}
 function gate(B,x,y,z,W,t){const h=t>=20?6:4.2;for(const q of[-1,1]){B.box(1.5,h,1.7,'#a5a6ab',x+q*(W/2+.55),y,z,{jit:.06});B.box(1.8,.35,2,'#b9babd',x+q*(W/2+.55),y+h,z);for(const a of[-.65,.65])for(const b of[-.7,.7])B.box(.42,.42,.42,'#c4c5ca',x+q*(W/2+.55)+a,y+h+.35,z+b);for(const s of[-1,1])B.box(.25,.7,.1,'#ffcf6b',x+q*(W/2+.55),y+h*.6,z+s*.86,{layer:'glow',mul:1.6})}
   B.box(W,1.1,1.3,'#a5a6ab',x,y+h-1.3,z);for(let i=-1;i<=1;i++)B.box(.42,.42,1.4,'#c4c5ca',x+i*W*.3,y+h-.2,z);for(let i=-2;i<=2;i++)B.cone(.07,.5,4,'#3c3f4a',x+i*W*.17,y+h-1.3,z,{rx:Math.PI});

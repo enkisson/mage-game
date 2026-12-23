@@ -14,10 +14,12 @@ Finished images are in `concepts/`.
 - Only one adventurer is inside an obstacle at a time. The next one waits at the entrance.
 - There is no speed upgrade and no capacity upgrade. Each obstacle has two upgrades: Grandeur (tier and looks, gold per crossing) and Thrills (adds moments to the route, gold per moment).
 - Moments chain: the first pays x1, the second x2, and so on. The films show the counter, the chain and progress dots.
-- Tier 30 routes, filmed with sound in `concepts/route-*.mp4`:
-  - Gorge: scale the gate, slide under the serpent, leap of faith, caught by the giant, thrown over the towers, ride the serpent, loop the loop, zip line through the falls.
-  - Stronghold: under the war beast, catapult launch, bowl over the guards, troll toss, dodge the green fire, the king wakes up, steal the king's flag, the tower comes down, steal the crown, stolen glider.
-  - Tree: up the living root, mushroom bounce, the tree wakes up, blown sky high, floating islands, tiptoe past the dragon, it opens an eye, dragon ride, leap off the dragon, ride the golden leaf.
+- Tier 30 routes, filmed with sound in `concepts/route-*.mp4`. Each one is built like an action scene: a chase, a boss with a name card, and a final hero shot.
+  - Gorge (knight, boss: Old Fathom the serpent): scale the gate, outrun the collapsing bridge, slide under the serpent, leap of faith, caught by the giant, thrown over the towers, swallowed whole, coughed back up, ride the serpent, loop the loop, zip line through the falls, the final strike.
+  - Stronghold (barbarian, boss: Grumgar the goblin king): storm of arrows, under the war beast, catapult launch, chased by explosions, troll toss, dodge the green fire, the king wakes up, steal the king's flag, the tower comes down, run up the king's arm, steal the crown, outrun the blast, don't look back.
+  - Tree (wizard, boss: Umbra the shadow dragon): up the living root, mushroom bounce, the tree wakes up, blown sky high, floating islands, tiptoe past the dragon, it opens an eye, dragon ride, wizard against dragon, leap off the dragon, call the lightning, ride the golden leaf.
 - `src/clips.js` holds the choreography (route, moving props, effects, camera). `src/film.js` holds the animated hero and the renderer.
 - Film one: `npx esbuild src/main.js --bundle --minify --outfile=out/b.js && node filmr.cjs gorge gorge.mp4 720 1280 30 0 1 "&dirs=30&ty=-.1"`. The last two numbers before the options are the start and end as fractions. Needs ffmpeg. It prints how much of the time the hero is hidden from the camera.
 - Sound: each film render also writes `out/<kind>.json` with timed cues. `python3 sound.py gorge out/gorge.wav` turns them into music and effects (needs numpy), then add the file with ffmpeg.
+- In `src/clips.js` a camera key with `cut:1` is a hard cut, `raw:1` turns off the automatic camera that avoids blocked views, `mood` changes the light and sky, and `cards` are the boss names.
+- `onef.cjs` saves single frames for a quick look: `node onef.cjs gorge "4.9 12.2" 330 586`. `full.sh` renders all three films in parallel halves, joins them and adds the sound.
