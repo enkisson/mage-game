@@ -38,11 +38,11 @@ Old against new, with a judge who had seen nothing else: the new version won 12 
 
 | | Triangles before | Triangles after | Draw calls before | Draw calls after |
 |---|---|---|---|---|
-| Gorge | 1.14M | pending | 291 | pending |
-| Stronghold | 1.27M | pending | 308 | pending |
-| Tree | 1.13M | pending | 449 | pending |
+| Gorge | 1.14M | 0.94M | 291 | 329 |
+| Stronghold | 1.27M | 0.93M | 308 | 321 |
+| Tree | 1.13M | 0.89M | 449 | 460 |
 
-Still heavy for a phone. The playable version needs simpler distant scenery and quality tiers.
+Triangles fell by 18 to 27%, but draw calls rose by 2 to 13%. Still heavy for a phone. The playable version needs simpler distant scenery and quality tiers.
 
 ## What holds the score down
 
