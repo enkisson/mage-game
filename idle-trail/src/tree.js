@@ -45,11 +45,16 @@ export function elder(B,t,o={}){
   if(t>=25){const y0=cy+CR*.5;B.at(0,y0,0,()=>{for(const[x,z,h,r]of[[0,0,7.5,1.1],[1.5,.7,5,.75],[-1.4,.8,5.4,.75],[.5,-1.5,5,.7],[2.4,1.9,3.2,.55],[-.4,2.1,3.7,.6],[-2.5,-.3,3.4,.6]]){B.cyl(r*.62,r,h,6,'#bff2ff',x,0,z,{layer:'glow',mul:.62,jit:.22});B.cone(r*.62,h*.36,6,'#e6fbff',x,h,z,{layer:'glow',mul:1.1,jit:.15});B.light(x,h*.6,z+2,'#aef0ff',.5,6)}});
     const P=[],N=26;for(let i=0;i<=N;i++){const a=.62-i/N*6.9,r=CR*lerp(.84,.62,i/N);P.push([Math.cos(a)*r,y0-CR*.1+i/N*1.6+.3+Math.sin(i*.9)*.3,Math.sin(a)*r])}dragon(B,P);
     for(let i=0;i<9;i++){const a=i*.7+.2,r=CR*(1.12+.12*Math.sin(i*2)),y=H*.9+Math.sin(i*1.7)*1.6;if(a>.35&&a<1.25)continue;cloud(B,Math.cos(a)*r,y,Math.sin(a)*r,B.r(.95,1.5))}}
+  if(t>=30){const y0=cy+CR*.5;for(let i=0;i<9;i++){const a=i*.7+.3,r=B.r(1.8,3.6),h=B.r(5,10)*(i<3?1.3:.8);B.cyl(.3,.6,h,6,'#bff2ff',Math.cos(a)*r,y0,Math.sin(a)*r,{layer:'glow',mul:.6,jit:.2,rz:-Math.cos(a)*.16,rx:Math.sin(a)*.16})}
+    for(const[r,y,n]of[[R*1.9,H*.36,22],...(B.film==='tree'?[]:[[CR*1.42,y0+3.5,40]])])for(let i=0;i<n;i++){const a=i/n*6.283;B.box(i%2?.7:.35,i%4?.16:.8,.12,i%2?'#ffe28a':'#7ff0ff',Math.cos(a)*r,y,Math.sin(a)*r,{ry:-a+1.57,layer:'glow',mul:2});if(i%4===0)B.light(Math.cos(a)*r,y,Math.sin(a)*r,'#ffe28a',.8,6)}
+    for(let i=0;i<34;i++){const a=B.r(0,6.28),ph=B.r(.25,1.35),r=CR*1.02,x=Math.cos(a)*Math.sin(ph)*r,z=Math.sin(a)*Math.sin(ph)*r,y=cy+Math.cos(ph)*r*.58;for(let k=0;k<6;k++)B.ball(.34,'#ffc6dd',x+Math.cos(k*1.047)*.42,y,z+Math.sin(k*1.047)*.42,{sq:[1,.4,1],d:0});B.ball(.24,'#fff0a8',x,y+.12,z,{layer:'glow',mul:2.4,d:0})}
+    for(let i=0;i<70;i++){const a=B.r(0,6.28),r=B.r(R*1.5,CR*1.9);B.ball(.09,B.pick(['#fff2a0','#9ff6ff','#ffc4f0']),Math.cos(a)*r,B.r(1,H*1.3),Math.sin(a)*r,{layer:'glow',mul:4,d:0})}
+    B.cyl(CR*.34,CR*.2,70,12,'#aef0ff',0,y0+4,0,{layer:'beam',mul:.09,jit:0})}
   for(const[x,z,ty]of[[1.2,R*2.3+1.6,'knight'],[0,R*2.3+2.6,'wizard'],[2.2,R*2.3+2.6,'barb']])if(z+R<12)hero(B,ty,x,0,z,Math.PI+.2,1.12)
 }
-function dragon(B,P){const c='#a8323e',c2='#7d2233',b='#e8b06a';const r=u=>u<.12?lerp(.85,1.1,u/.12):u<.55?lerp(1.1,2.1,Math.sin((u-.12)/.43*Math.PI)):lerp(1.1,.12,(u-.55)/.45);const cv=B.tube(P,r,9,(t,j)=>j>.6&&j<.9?b:(Math.floor(t*60)%2?c:c2),{seg:80,jit:.1});
+function dragon(B,P){if(B.film==='tree'){B.dragonP=P;return}const c='#a8323e',c2='#7d2233',b='#e8b06a';const r=u=>u<.12?lerp(.85,1.1,u/.12):u<.55?lerp(1.1,2.1,Math.sin((u-.12)/.43*Math.PI)):lerp(1.1,.12,(u-.55)/.45);const cv=B.tube(P,r,9,(t,j)=>j>.6&&j<.9?b:(Math.floor(t*60)%2?c:c2),{seg:80,jit:.1});
   for(let i=2;i<58;i++){const u=i/60,p=cv.getPoint(u),R=r(u),d=cv.getTangent(u);B.cone(R*.26,R*.95,4,'#f0c06a',p.x,p.y+R*.82,p.z,{ry:Math.atan2(d.x,d.z)})}
-  B.dragonCv=cv;B.dragonR=r;const h=cv.getPoint(0),d=cv.getTangent(0).negate();if(!B.film)B.at(h.x,h.y+.15,h.z,{ry:Math.atan2(d.x,d.z),s:1.75},()=>dragonHead(B));
+  B.dragonCv=cv;B.dragonR=r;const h=cv.getPoint(0),d=cv.getTangent(0).negate();if(B.film!=='tree')B.at(h.x,h.y+.15,h.z,{ry:Math.atan2(d.x,d.z),s:1.75},()=>dragonHead(B));
   // folded-up wings, fanned towards the viewer
   const R=V(.71,0,-.71),U=V(0,1,0);for(const[u,q,k]of[[.17,1,1],[.27,-1,.85]]){const S=cv.getPoint(u).add(V(0,1.6,0)),at=(r,y,f=0)=>S.clone().addScaledVector(R,r*q*k).addScaledVector(U,y*k).add(V(f,0,f));
     const E=at(1.6,5),F=[at(8.2,5.6,-.6),at(8,2.3,-.2),at(6.2,-.2,.3),at(3.6,-1.4,.5),at(.8,-.4,.3)];B.beam(S,E,.3,c2,{n:5,t2:.2});B.cone(.16,.8,4,'#f3e2bd',E.x,E.y,E.z);

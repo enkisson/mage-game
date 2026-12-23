@@ -4,8 +4,8 @@ import {V,lerp,ss,noise,hash,clamp} from './kit.js';
 import {C,pine,oak,bush,tuft,flower,mushroom,fall,cloud,groundCol} from './nature.js';
 import {goblin,troll,wolf,hero,TYPES} from './chars.js';
 const key=(t,a)=>{let i=0;while(i<a.length-1&&a[i+1][0]<=t)i++;const p=a[i],q=a[Math.min(i+1,a.length-1)];return p[0]===q[0]?p[1]:lerp(p[1],q[1],(t-p[0])/(q[0]-p[0]))};
-export const sc=t=>key(t,[[1,2.6],[5,2.2],[10,2.05],[25,2.15]]);
-const bR=t=>key(t,[[1,5],[5,19],[10,29],[15,37],[20,46],[25,58]]),gR=t=>key(t,[[1,7],[5,16],[10,25],[15,35],[20,45],[25,58]]),cR=t=>key(t,[[1,0],[5,9],[10,14],[15,19],[20,25],[25,31]]);
+export const sc=t=>key(t,[[1,2.6],[5,2.2],[10,2.05],[25,2.15],[30,2.8]]);
+const bR=t=>key(t,[[1,5],[5,19],[10,29],[15,37],[20,46],[25,58],[30,72]]),gR=t=>key(t,[[1,7],[5,16],[10,25],[15,35],[20,45],[25,58],[30,72]]),cR=t=>key(t,[[1,0],[5,9],[10,14],[15,19],[20,25],[25,31],[30,38]]);
 export function makeEnv({G,S,E,T}){
   const wob=(x,z)=>noise(x*.09,z*.09)*.28+noise(x*.3,z*.3)*.1;
   const z1=(P,R,x,z)=>{if(!P)return 0;const d=Math.hypot(x-P[0],z-P[1])/R;return clamp((1.12+wob(x,z)-d)*2.1)};

@@ -51,10 +51,14 @@ export function gorge(B,t,o={}){
   // double decker
   const y2=4.4;if(t<25)arches(-d-.5,y,3,-L,L,-d-.5,W,ST);else arches(-3.2,y,5,-L,L,-3.2,W,ST);deck(y,W,L);
   arches(y,y2,6,-L,L,y,W-.5,ST);deck(y2,W-.5,L);parapet(y2+.02,W-.4,L);
-  const TH=t>=24?13.5:9.5;for(const z of[-L*.5,L*.5])for(const q of[-1,1]){const x=q*(W/2+.55),yb=t>=25?-3.4:-d;B.cyl(1,1.2,TH-yb-3,8,ST,x,yb,z,{jit:.07});B.cyl(1.3,1.02,.5,8,'#bcbdc2',x,TH-3.3,z);for(let k=0;k<8;k++)B.box(.4,.45,.3,'#c4c5ca',x+Math.cos(k*.785)*1.1,TH-2.8,z+Math.sin(k*.785)*1.1,{ry:-k*.785+1.57});
-      B.cone(1.05,2.9,8,'#2c5aa8',x,TH-2.6,z,{jit:.09});B.ball(.18,C.gold,x,TH+.35,z);B.banner(x,TH+.3,z,'#e2ae3d',1.3,{w:1});for(let k=0;k<3;k++)for(const s of[-1,1]){B.box(.1,.75,.3,'#ffcf6b',x+q*1.02,2+k*2.2,z,{layer:'glow',mul:1.7});B.box(.3,.75,.1,'#ffcf6b',x,2+k*2.2,z+s*1.02,{layer:'glow',mul:1.7})}
+  const TH=t>=30?16.5:t>=24?13.5:9.5;for(const z of[-L*.5,L*.5])for(const q of[-1,1]){const x=q*(W/2+.55),yb=t>=25?-3.4:-d;B.cyl(1,1.2,TH-yb-3,8,ST,x,yb,z,{jit:.07});B.cyl(1.3,1.02,.5,8,'#bcbdc2',x,TH-3.3,z);for(let k=0;k<8;k++)B.box(.4,.45,.3,'#c4c5ca',x+Math.cos(k*.785)*1.1,TH-2.8,z+Math.sin(k*.785)*1.1,{ry:-k*.785+1.57});
+      B.cone(1.05,2.9,8,'#2c5aa8',x,TH-2.6,z,{jit:.09});B.ball(.18,C.gold,x,TH+.35,z);B.banner(x,TH+.3,z,'#e2ae3d',1.3,{w:1});for(let k=0;k<(t>=30?5:3);k++)for(const s of[-1,1]){B.box(.1,.75,.3,'#ffcf6b',x+q*1.02,2+k*2.2,z,{layer:'glow',mul:1.7});B.box(.3,.75,.1,'#ffcf6b',x,2+k*2.2,z+s*1.02,{layer:'glow',mul:1.7})}
       B.light(x+q*1.6,4,z,'#ffb545',1,5);B.banner(x+q*1.12,3,z-.4,'#b8323a',2.6,{ry:-Math.PI/2,w:.9,l:2.4})}
   for(const z of[-L,L]){gate(B,0,0,z,W,t);B.flame(-W/2-.4,5.2,z,1.3);B.flame(W/2+.4,5.2,z,1.3)}
+  if(t>=30){for(const z of[-L*.5,L*.5]){for(const q of[-1,1]){const x=q*(W/2+.55);for(const y of[1.6,6,10.4])B.cyl(1.22,1.22,.28,8,C.gold,x,y,z,{layer:'metal'});for(let k=0;k<4;k++){const a=k*1.57+.78;B.cone(.3,2.2,6,'#2c5aa8',x+Math.cos(a)*1.25,TH-3.4,z+Math.sin(a)*1.25);B.ball(.1,C.gold,x+Math.cos(a)*1.25,TH-1.1,z+Math.sin(a)*1.25,{d:0})}}
+      const P=[];for(let i=0;i<=10;i++){const a=i/10*Math.PI;P.push([Math.cos(a)*(W/2+.55),10.2+Math.sin(a)*2.6,z])}B.tube(P,.32,6,'#cfd2da',{seg:20});B.ball(.55,'#7fe3ff',0,12.1,z,{layer:'glow',mul:2.6,sq:[.7,1.3,.7],rough:0});B.light(0,12,z,'#7fe3ff',2,8)}
+    for(const x of[-19,16,24]){fall(B,x,-hw+.4+mid(x),-.05,yW,3.4,[0,1]);fall(B,x+3,hw-.4+mid(x+3),-.05,yW,2.4,[0,-1])}
+    for(let i=0;i<26;i++){const q=B.pick([-1,1]),x=q*B.r(11,32),s=B.pick([-1,1]);B.cone(B.r(.2,.45),B.r(1.2,2.6),5,B.pick(['#7fe3ff','#a9f0ff']),x,B.r(-9,-2),mid(x)+s*(hw-.6),{layer:'glow',mul:.9,rx:-s*B.r(.6,1.1)});if(i%3===0)B.light(x,-5,mid(x)+s*(hw-2),'#7fe3ff',1.2,6)}}
   if(t>=21&&t<25)for(const z of[-hw*.65,0,hw*.65])fall(B,W/2+.05,z,.1,yW,1.3,[1,0]);
   if(t>=22)for(let z=-L+1;z<L;z+=1.6)for(const q of[-1,1]){B.box(.2,.05,.5,'#7fe3ff',q*(W/2-.65),y2+.1,z,{layer:'glow',mul:2.4});B.light(q*(W/2-.7),y2+.5,z,'#7fe3ff',.5,2.5)}
   for(let i=0;i<16;i++)hero(B,TYPES[i%4],B.r(-1.3,1.3),y2+.06,-L+1+i*(2*L-2)/15,Math.PI,1.12);for(let i=0;i<9;i++)hero(B,TYPES[(i+1)%4],W/2-.5,y+.06,-L+1.3+i*(2*L-2)/9,Math.PI,1.1);people([[L+2,0,'knight'],[L+3.2,0,'wizard'],[L+3,0,'ranger',-1.2]],.9);
