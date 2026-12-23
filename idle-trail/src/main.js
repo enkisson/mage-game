@@ -7,7 +7,8 @@ import {elder,treeH} from './tree.js';
 import {hero,TYPES,ship,chest,eagle,goblin} from './chars.js';
 import {sc,makeEnv,dress,plant,house,smoke} from './env.js';
 import {film,filmSet,filmClear} from './film.js';
-import {makeMats,shoot} from './render.js';
+import {shoot} from './render.js';
+import {makeMats,skyDome} from './look.js';
 const K={gorge:{b:gorge,h:gorgeH},goblin:{b:gob,h:goblinH},tree:{b:elder,h:treeH}};
 function pathMask(kind,t){return(x,z)=>{const w=t<5?.75:t<15?1.1:1.45;let px=Math.sin(z*.5)*.18;let d=Math.abs(x-px);if(kind==='tree'&&z<1.5)d=9;if(kind==='goblin'&&t>=25&&z<8)d=9;if(kind==='goblin'&&t>=5&&t<20){const r=Math.hypot(x,z);if(r<5.6+noise(x,z)*.8)return .9}return d<w?1:d<w+.45?.4:0}}
 const half=t=>t<5?15:t<10?20.5:t<15?22.5:t<20?23.5:t<25?25:26.5;
@@ -26,6 +27,7 @@ function mount(B,x,z,H){const n=11,m=7,W=H*B.r(.62,.85),sd=B.r(0,99),P=(i,j)=>{c
   for(let i=0;i<n;i++)for(let j=0;j<m;j++){const a=P(i,j),b=P(i+1,j),c=P(i,j+1),d=P(i+1,j+1);const C=y=>y>H*.52+hash(i,j,sd)*H*.16-3?'#f1f4f9':B.pick(['#5f7288','#6b7d92','#556680']);B.tri(a,c,b,C((a.y+b.y+c.y)/3),{jit:.07});if(j<m-1)B.tri(b,c,d,C((d.y+b.y+c.y)/3),{jit:.07})}}
 const WP3=[[4,106],[2,94],[0,84],[0,74],[0,-12],[4,-16],[13,-22],[24,-30],[24,-92],[18,-102],[-4,-110],[-20,-118],[-24,-129],[-24,-178],[-18,-190],[4,-200],[22,-210],[31,-222]];
 function world(T){if(q.get('film'))T=[30,30,30];const M=Math.min(...T)>=30,ZE=M?-262:-190,dz=ZE+190,B=new Builder(5),cv=new THREE.CatmullRomCurve3((M?WP3:WP).map(([x,z])=>V(x,0,z)),false,'centripetal'),NP=600,pts=cv.getSpacedPoints(NP);B.hs=.8;B.gs=.9;B.film=q.get('film');
+  if(B.film){const o={gorge:[0,28],goblin:[24,-60],tree:[-24,-155]}[B.film];B.far=(x,z)=>Math.hypot(x-o[0],z-o[1])>62} // trees far from the route use simpler crowns
   const G=M?[0,28]:[0,33],S=M?[24,-60]:[18,-30],E=M?[-24,-155]:[-18,-99],Cc=M?[33,-229]:[27,-158],s0=sc(T[0]),s1=sc(T[1]),s2=sc(T[2]),lo=Math.min(...T),e=makeEnv({G,S,E,T});
   const pd=(x,z)=>{let m=99;for(const p of pts){const a=p.x-x,b=p.z-z,d=a*a+b*b;if(d<m*m)m=Math.sqrt(d)}return m};
   const flat=(x,z)=>Math.max(1-ss(s1*11.5,s1*14.5,Math.hypot(x-S[0],z-S[1])),1-ss(s2*8,s2*13,Math.hypot(x-E[0],z-E[1])),1-ss(4,9,pd(x,z)),1-ss(s0*7,s0*10,Math.abs(z-G[1])),1-ss(12,18,Math.hypot(x-Cc[0],z-Cc[1])));
@@ -67,8 +69,8 @@ export {world};if(mode==='film')film(q,world).catch(e=>{window.__err=e.stack});e
     for(const[t,x,y]of cells){const g=diorama(kind,t).build(mats);g.position.copy(right.clone().multiplyScalar(x).addScaledVector(up,y));scene.add(g)}
     cam=new THREE.OrthographicCamera(-vw/2,vw/2,vh/2,-vh/2,1,900);cam.position.copy(dir.clone().multiplyScalar(300));cam.up.set(0,1,0);cam.lookAt(0,0,0);
     const e=Math.max(vw,vh)*.62;o={ext:e,sunDir:[-.35,.8,.75],sunI:3.3,skyI:2.7,amb:.5,ambC:'#a8a8b8',radial:true,bgM:'#33485c',bgB:'#0c1219',sat:1,ex:.78,bloom:.3,vg:.15}}
-  else{const T=q.get('t').split(',').map(Number),mats=makeMats({fog:'#c4b6c0',fogR:[230,640],mist:'#c3d6e0',mistP:[-9,.06,.75,0]});scene.add(world(T).build(mats));
-    const c=(q.get('cam')||(q.get('t')==='1,1,1'?'26,116,184,4,0,-2,43':'36,166,222,4,4,-30,43')).split(',').map(Number);cam=new THREE.PerspectiveCamera(c[6],W/H,2,1000);cam.position.set(c[0],c[1],c[2]);cam.lookAt(c[3],c[4],c[5]);
-    const ct=(q.get('ctr')||'0,0,-45').split(',').map(Number);o={ext:+(q.get('ext')||155),ctr:ct,sunDir:(q.get('sun')||'-.85,.62,-.1').split(',').map(Number),sunC:'#ffc98a',sunI:4.4,skyI:2.1,skyC:'#86aee6',horC:'#d9b8b0',amb:.45,ambC:'#8f9ab0',bgT:'#5f86b8',bgM:'#e9bfa0',bgB:'#e9bfa0',ex:.78,bloom:.34,vg:.45,sat:1.02,lens:+(q.get('lens')||.2),focus:+(q.get('focus')||240)}}
+  else{const T=q.get('t').split(',').map(Number),mats=makeMats({fog:'#c4b6c0',fogR:[230,640],mist:'#c3d6e0',mistP:[-9,.06,.75,0],sky:1,brick:420,haze:[210,300,.72,0]});mats.U.sA.value.set(.62,.5,.56);mats.U.sB.value.set(-.12,.17,.85);mats.U.sC.value.set(1,.6,.3);scene.add(world(T).build(mats));
+    const c=(q.get('cam')||(q.get('t')==='1,1,1'?'26,116,184,4,0,-2,43':'36,166,222,4,4,-30,43')).split(',').map(Number);cam=new THREE.PerspectiveCamera(c[6],W/H,2,1000);cam.position.set(c[0],c[1],c[2]);cam.lookAt(c[3],c[4],c[5]);{const d=skyDome(mats.U);d.position.copy(cam.position);scene.add(d);mats.U.sD.value.set(...(q.get('sun')||'-.85,.62,-.1').split(',').map(Number)).normalize()}
+    const ct=(q.get('ctr')||'0,0,-45').split(',').map(Number);o={ext:+(q.get('ext')||155),ctr:ct,sunDir:(q.get('sun')||'-.85,.62,-.1').split(',').map(Number),sunC:'#ffc07a',sunI:6.2,skyI:1.7,skyC:'#86aee6',horC:'#d9b8b0',amb:.45,ambC:'#8f9ab0',bgT:'#5f86b8',bgM:'#e9bfa0',bgB:'#e9bfa0',ex:.78,bloom:.34,vg:.45,sat:1.14,lens:+(q.get('lens')||.2),focus:+(q.get('focus')||240)}}
   let tris=0;scene.traverse(m=>{if(m.isMesh)tris+=m.geometry.attributes.position.count/3});window.__t=tris;
   await shoot(scene,cam,W,H,{N,...o});window.__done=true})().catch(e=>{window.__err=e.stack});

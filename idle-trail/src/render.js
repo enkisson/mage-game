@@ -1,15 +1,5 @@
 import * as THREE from 'three';
 import {V} from './kit.js';
-export function makeMats(env){
-  const U={tm:{value:0},glK:{value:1},fogC:{value:new THREE.Color(env.fog||'#9fb7c4')},fogR:{value:new THREE.Vector2(...(env.fogR||[1e5,2e5]))},mC:{value:new THREE.Color(env.mist||'#cfe0ea')},mP:{value:new THREE.Vector4(...(env.mistP||[-3,.12,0,0]))}};
-  const mk=(o,mist=true,wat=false)=>{const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92,metalness:0,...o});
-    m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
-      s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 gl;varying vec3 vGl;varying vec3 vWp;varying float vLy;').replace('#include <project_vertex>','#include <project_vertex>\nvGl=gl;vLy=position.y;vWp=(modelMatrix*vec4(position,1.)).xyz;');
-      s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vGl;varying vec3 vWp;varying float vLy;uniform vec3 fogC,mC;uniform vec2 fogR;uniform vec4 mP;uniform float tm,glK;').replace('#include <color_fragment>',wat?'#include <color_fragment>\nif(tm>0.)diffuseColor.rgb*=1.+.22*sin(vLy*2.6+tm*11.+sin(vWp.x*2.3+vWp.z*1.7)*3.);':'#include <color_fragment>').replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=vGl*diffuseColor.rgb*glK;').replace('#include <opaque_fragment>',`#include <opaque_fragment>
-        ${mist?'float mi=clamp((mP.x-vLy)*mP.y,0.,1.)*mP.z;gl_FragColor.rgb=mix(gl_FragColor.rgb,mC,mi);':''}
-        float fd=distance(vWp,cameraPosition);float ff=smoothstep(fogR.x,fogR.y,fd);gl_FragColor.rgb=mix(gl_FragColor.rgb,fogC,ff);`)};m.customProgramCacheKey=()=>(mist?'a':'b')+(wat?'w':'');return m};
-  const glow=new THREE.MeshBasicMaterial({vertexColors:true});
-  return{solid:mk({}),skirt:mk({side:THREE.DoubleSide},false),metal:mk({roughness:.38,metalness:.35}),U,water:mk({roughness:.25,transparent:false,side:THREE.DoubleSide},true,true),soft:mk({}),cloud:mk({emissive:'#8a90a0',emissiveIntensity:.35},false),glow,beam:new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor})}}
 const FS=`varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}`;
 export async function shoot(scene,cam,W,H,o){
   const r=new THREE.WebGLRenderer({antialias:false,preserveDrawingBuffer:true});r.setPixelRatio(1);r.setSize(W,H);r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFShadowMap;r.toneMapping=THREE.NoToneMapping;document.body.appendChild(r.domElement);

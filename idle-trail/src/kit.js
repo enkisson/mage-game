@@ -6,6 +6,8 @@ export const ss=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
 export function hash(x,y,z=0){const s=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return s-Math.floor(s)}
 export function noise(x,y){const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j,a=u*u*(3-2*u),b=v*v*(3-2*v);
   return lerp(lerp(hash(i,j),hash(i+1,j),a),lerp(hash(i,j+1),hash(i+1,j+1),a),b)*2-1}
+// castle stone gets block courses drawn on it by the 'stone' material
+const STONE=new Set(['#a9adb8','#a5a6ab','#a3a4a8','#eee8dc','#3a3d4a','#454957','#3f424f','#4a4e5c','#474a57','#5a5e6d','#efe6cc']);
 const E=new THREE.Euler(),Q=new THREE.Quaternion();
 export class Builder{
   constructor(seed=1){this.R=rng(seed);this.L={};this.m=new THREE.Matrix4();this.lights=[]}
@@ -16,12 +18,14 @@ export class Builder{
     this.m.multiply(new THREE.Matrix4().compose(V(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz,'YXZ')),sc));fn();this.m=save}
   layer(n){return this.L[n]??={p:[],c:[]}}
   add(g,color,{p=[0,0,0],r=[0,0,0],s=1,layer='solid',jit=.05,quad=false,mul=1}={}){
+    if(layer==='solid'&&STONE.has(color)&&!g.type.startsWith('Icosa')){g.computeBoundingBox();const b=g.boundingBox;if(b.max.y-b.min.y>.9&&Math.max(b.max.x-b.min.x,b.max.z-b.min.z)>.6)layer='stone'}
     if(g.index)g=g.toNonIndexed();
     const sc=Array.isArray(s)?V(...s):V(s,s,s);
     const M=this.m.clone().multiply(new THREE.Matrix4().compose(V(...p),Q.setFromEuler(E.set(r[0],r[1],r[2],'YXZ')).clone(),sc));
-    const a=g.attributes.position,L=this.layer(layer),v=V(),c=new THREE.Color(color);let k=1;
+    const a=g.attributes.position,L=this.layer(layer),v=V(),c=new THREE.Color(color);let k=1,skip=false;
     for(let i=0;i<a.count;i++){if(i%(quad?6:3)===0)k=(1+(this.R()-.5)*2*jit)*mul;
-      v.fromBufferAttribute(a,i).applyMatrix4(M);L.p.push(v.x,v.y,v.z);L.c.push(c.r*k,c.g*k,c.b*k)}
+      if(i%3===0){skip=false;for(let e=0;e<3;e++){const A=i+e,Z=i+(e+1)%3;if(Math.abs(a.getX(A)-a.getX(Z))+Math.abs(a.getY(A)-a.getY(Z))+Math.abs(a.getZ(A)-a.getZ(Z))<.004)skip=true}} // slivers at cone tips are invisible
+      if(skip)continue;v.fromBufferAttribute(a,i).applyMatrix4(M);L.p.push(v.x,v.y,v.z);L.c.push(c.r*k,c.g*k,c.b*k)}
     return this}
   tri(a,b,c,color,{layer='solid',jit=.05,mul=1}={}){const L=this.layer(layer),q=new THREE.Color(color),k=(1+(this.R()-.5)*2*jit)*mul,v=V();
     for(const p of[a,b,c]){v.copy(p).applyMatrix4(this.m);L.p.push(v.x,v.y,v.z);L.c.push(q.r*k,q.g*k,q.b*k)}}
@@ -29,9 +33,9 @@ export class Builder{
   box(w,h,d,col,x=0,y=0,z=0,o={}){return this.add(new THREE.BoxGeometry(w,h,d).translate(0,h/2,0),col,{p:[x,y,z],r:[o.rx||0,o.ry||0,o.rz||0],quad:true,...o})}
   cyl(rt,rb,h,n,col,x=0,y=0,z=0,o={}){return this.add(new THREE.CylinderGeometry(rt,rb,h,n).translate(0,h/2,0),col,{p:[x,y,z],r:[o.rx||0,o.ry||0,o.rz||0],...o})}
   cone(r,h,n,col,x=0,y=0,z=0,o={}){return this.cyl(0.001,r,h,n,col,x,y,z,o)}
-  ball(r,col,x=0,y=0,z=0,o={}){const g=new THREE.IcosahedronGeometry(1,o.d??1),a=g.attributes.position,k=o.rough??.12,sd=this.R()*99;
+  ball(r,col,x=0,y=0,z=0,o={}){let lo=o.d===undefined&&(o.layer==='soft'&&r<1||o.lo);const g=new THREE.IcosahedronGeometry(1,lo?0:o.d??1),a=g.attributes.position,k=o.rough??.12,sd=this.R()*99;
     for(let i=0;i<a.count;i++){const X=a.getX(i),Y=a.getY(i),Z=a.getZ(i),q=1+(hash(Math.round(X*50)+sd,Math.round(Y*50),Math.round(Z*50))-.5)*2*k;a.setXYZ(i,X*q,Y*q,Z*q)}
-    const sq=o.sq||[1,1,1];return this.add(g,col,{p:[x,y,z],...o,r:[o.rx||0,o.ry??this.R()*6,o.rz||0],s:[r*sq[0],r*sq[1],r*sq[2]]})}
+    const sq=o.sq||[1,1,1];if(lo)r*=1.12;this.add(g,col,{p:[x,y,z],...o,r:[o.rx||0,o.ry??this.R()*6,o.rz||0],s:[r*sq[0],r*sq[1],r*sq[2]]});if(lo)for(let i=0;i<60;i++)this.R();return this} // the extra draws keep every later random choice the same
   rock(r,col,x,y,z,o={}){return this.ball(r,col,x,y,z,{rough:.28,sq:[1,this.r(.6,.95),this.r(.75,1.1)],jit:.09,...o})}
   beam(a,b,t,col,o={}){a=Array.isArray(a)?V(...a):a;b=Array.isArray(b)?V(...b):b;const d=b.clone().sub(a),l=d.length(),q=new THREE.Quaternion().setFromUnitVectors(V(0,1,0),d.normalize());
     const n=o.n||4,t2=o.t2??t,g=(n===4&&t2===t?new THREE.BoxGeometry(t,l,o.w||t):new THREE.CylinderGeometry(t2,t,l,n)).translate(0,l/2,0).applyQuaternion(q);

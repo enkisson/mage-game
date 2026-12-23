@@ -8,6 +8,8 @@ Finished images are in `concepts/`.
 - `src/main.js`: the scenes (`m=sheet` for obstacles side by side, `m=world` for the whole forest).
 - `npm install && mkdir -p out && ./go.sh 'name.png::m=world&t=10,10,10&w=600&h=1300&n=6'` renders to `out/`. Needs Playwright with Chromium.
 - `sheet.cjs` adds the labels and the mock game screen to the `f_*.png` renders.
+- `src/look.js`: the shared look (sky and clouds, brick, water, metal, leaves, haze). `src/post.js`: the film picture chain (contact shading, light shafts, bloom, colour grade).
+- `REVIEW.md`: the visual review, with judges' scores and what is left to fix.
 
 ## Hero routes
 
@@ -23,3 +25,4 @@ Finished images are in `concepts/`.
 - Sound: each film render also writes `out/<kind>.json` with timed cues. `python3 sound.py gorge out/gorge.wav` turns them into music and effects (needs numpy), then add the file with ffmpeg.
 - In `src/clips.js` a camera key with `cut:1` is a hard cut, `raw:1` turns off the automatic camera that avoids blocked views, `mood` changes the light and sky, and `cards` are the boss names.
 - `onef.cjs` saves single frames for a quick look: `node onef.cjs gorge "4.9 12.2" 330 586`. `full.sh` renders all three films in parallel halves, joins them and adds the sound.
+- `node audit.cjs gorge` reports triangles, draw calls, shader counts, console messages and whether frames repeat exactly. Run it after any visual change.
