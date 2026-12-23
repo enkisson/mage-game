@@ -10,10 +10,10 @@ export function flower(B,x,y,z){B.cyl(.02,.02,.25,3,'#4b7f42',x,y,z);B.ball(.1,B
 export function mushroom(B,x,y,z,s=1,col='#4fe0d0'){B.cyl(.09*s,.14*s,.5*s,6,'#e9e2cf',x,y,z);B.cyl(.08*s,.42*s,.28*s,7,col,x,y+.45*s,z,{layer:'glow',mul:1.5});B.light(x,y+.4*s,z,col,.8*s,3.2*s)}
 export function fall(B,x,z,yT,yB,w,dir=[0,1],o={}){ // waterfall dropping from (x,yT,z), facing dir in xz
   const[dx,dz]=dir,sx=-dz,sz=dx,n=Math.max(3,Math.round(w/.4));
-  for(let i=0;i<n;i++){const u=(i+.5)/n-.5,a=B.r(-.15,.25),c=B.pick(['#a9dcea','#c8ecf3','#8fcbe2','#e4f7fb']),q=w/n*.55,out=k=>.15+.8*k+a*.4;
-    const S=4;for(let k=0;k<S;k++){const f0=k/S,f1=(k+1)/S,p=(f,s)=>V(x+sx*(u*w+s*q)+dx*out(Math.sqrt(f)*.6),lerp(yT,yB,f),z+sz*(u*w+s*q)+dz*out(Math.sqrt(f)*.6));
+  for(let i=0;i<n;i++){const u=(i+.5)/n-.5,a=B.r(-.15,.25),c=B.pick(['#a9dcea','#c8ecf3','#8fcbe2','#e4f7fb']),q=w/n*.55,out=k=>.15+.8*k+a*.4/(o.out||1);
+    const S=4;for(let k=0;k<S;k++){const f0=k/S,f1=(k+1)/S,p=(f,s)=>V(x+sx*(u*w+s*q)+dx*(o.out||1)*out(Math.sqrt(f)*.6),lerp(yT,yB,f),z+sz*(u*w+s*q)+dz*(o.out||1)*out(Math.sqrt(f)*.6));
       const P=[p(f0,-1),p(f1,-1),p(f1,1),p(f0,1)];const L={layer:'water',jit:.08,mul:1.15};B.tri(P[0],P[2],P[1],c,L);B.tri(P[0],P[3],P[2],c,L);B.tri(P[0],P[1],P[2],c,L);B.tri(P[0],P[2],P[3],c,L)}}
-  if(!o.nofoam)for(let i=0;i<w*3;i++)B.ball(B.r(.18,.45),'#eefafc',x+sx*B.r(-w/2,w/2)+dx*B.r(.2,1.2),yB+B.r(-.1,.25),z+sz*B.r(-w/2,w/2)+dz*B.r(.2,1.2),{layer:'soft',d:1})}
+  if(!o.nofoam)for(let i=0;i<w*3;i++)B.ball(B.r(.18,.45),'#eefafc',x+sx*B.r(-w/2,w/2)+dx*(B.r(.2,1.2)+(o.out||1)*.6-.6),yB+B.r(-.1,.25),z+sz*B.r(-w/2,w/2)+dz*(B.r(.2,1.2)+(o.out||1)*.6-.6),{layer:'soft',d:1})}
 export function cloud(B,x,y,z,s=1,col='#f4f1f2'){for(let i=0;i<7;i++){const u=(i-3)/3;B.ball(s*B.r(.6,1)*(1.25-Math.abs(u)*.7),col,x+u*s*2,y+B.r(-.1,.25)*s,z+B.r(-.6,.6)*s,{layer:'cloud',sq:[1,.62,1],d:2,rough:.05,jit:.02})}}
 export function groundCol(x,y,z,ny,path){const p=path?path(x,z):0;
   if(ny<.62)return y<-1&&ny<.35?C.rockD:C.rock;if(ny<.8)return '#8a8068';

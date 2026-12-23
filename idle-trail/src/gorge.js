@@ -9,13 +9,13 @@ export function gorgeH(x,z,t){const w=gw(t)/2,d=gd(t),q=Math.abs(z-mid(x)),n=noi
 export function gorge(B,t,o={}){
   const w=gw(t),d=gd(t),hw=w/2,X=o.X||12,yW=-d+(t<5?.35:.9),wd=t<5?hw*.8:hw*.72;
   // water
-  for(let x=-X;x<X;x+=1){for(let j=0;j<5;j++){const a=j/5*2-1,b=(j+1)/5*2-1,P=(x,q)=>V(x,yW+noise(x*1.3,q*3+x)*.07,mid(x)+q*wd*(o.edge&&Math.abs(x)>X-1.2?.95:1.25));const c=B.pick(['#3f9fb5','#4bb0c2','#368fa9']);B.tri(P(x,a),P(x,b),P(x+1,b),c,{layer:'water'});B.tri(P(x,a),P(x+1,b),P(x+1,a),c,{layer:'water'})}
+  const st=2*X/Math.ceil(2*X);for(let x=-X;x<X-.01;x+=st){for(let j=0;j<5;j++){const a=j/5*2-1,b=(j+1)/5*2-1,P=(x,q)=>V(x,yW+noise(x*1.3,q*3+x)*.07,mid(x)+q*wd*(o.edge&&Math.abs(x)>X-1.2?.95:1.25));const c=B.pick(['#3f9fb5','#4bb0c2','#368fa9']);B.tri(P(x,a),P(x,b),P(x+st,b),c,{layer:'water'});B.tri(P(x,a),P(x+st,b),P(x+st,a),c,{layer:'water'})}
     if(B.R()<.8)B.box(B.r(.5,1.3),.04,.09,'#dff5f8',x,yW+.08,mid(x)+B.r(-wd,wd)*.8,{layer:'water',ry:B.r(-.15,.15)})}
   if(t>=13)for(let i=0;i<X*1.6;i++){const x=B.r(-X+1,X-1);if(Math.abs(x)<2)continue;const z=mid(x)+B.r(-wd,wd)*.7;B.rock(B.r(.4,.9),C.rockD,x,yW+.1,z,{sq:[1,1.4,1]});for(let k=0;k<4;k++)B.ball(.22,'#eefafc',x+B.r(-.9,.9),yW+.08,z+B.r(-.7,.7),{layer:'soft'})}
   if(o.edge){fall(B,X-.05,mid(X),yW+.03,yW-3.2,wd*1.75,[1,0],{nofoam:true})}
   if(t===3)for(let i=0;i<4;i++)B.rock(.32,C.rock,1.6+B.r(-.2,.2),-.45,-.9+i*.6);
   if(t>=7){const fx=t>=20?-7.5:-6;fall(B,fx,-hw+.35+mid(fx),-.05,yW,t>=18?2.6:1.9,[0,1]);if(t>=18)fall(B,7,-hw+.4+mid(7),-.1,yW,1.6,[0,1]);
-    if(o.edge)for(let z=-11.8;z<-hw;z+=.8){const q=(a)=>V(fx+noise(a*.4,1)*.8,.07,a);const a=q(z),b=q(z+.8);B.tri(a.clone().add(V(-.7,0,0)),b.clone().add(V(-.7,0,0)),b.clone().add(V(.7,0,0)),'#4bb0c2',{layer:'water'});B.tri(a.clone().add(V(-.7,0,0)),b.clone().add(V(.7,0,0)),a.clone().add(V(.7,0,0)),'#4bb0c2',{layer:'water'})}}
+    if(o.edge)for(let z=-X+.2;z<-hw;z+=.8){const q=(a)=>V(fx+noise(a*.4,1)*.8,.07,a);const a=q(z),b=q(z+.8);B.tri(a.clone().add(V(-.7,0,0)),b.clone().add(V(-.7,0,0)),b.clone().add(V(.7,0,0)),'#4bb0c2',{layer:'water'});B.tri(a.clone().add(V(-.7,0,0)),b.clone().add(V(.7,0,0)),a.clone().add(V(.7,0,0)),'#4bb0c2',{layer:'water'})}}
   const people=(ys,W=.6)=>{for(const[z,y,ty,x=B.r(-W,W)]of ys)hero(B,ty,x,y,z,Math.PI+B.r(-.2,.2),1.12)};
   if(t<4){const log=x=>{B.beam([x,.12,2.6],[x+.15,.2,-2.6],.34,'#7a5233',{n:9,t2:.28});B.cyl(.27,.27,.03,9,'#d9b483',x,.12,2.62,{rx:Math.PI/2});B.beam([x+.1,.3,-1.3],[x+.7,.95,-1.7],.1,'#7a5233',{n:5,t2:.05});B.beam([x,.3,1.5],[x-.55,.8,1.8],.09,'#7a5233',{n:5,t2:.04});B.ball(.3,'#5d9144',x-.1,.38,1.9,{sq:[1,.4,1.6]})};log(0);if(t>=3)log(-.7);
     if(t>=2){for(const z of[-2.4,2.4])B.cyl(.07,.08,1,5,C.woodD,.6,0,z);B.tube([[.6,.95,-2.4],[.6,.72,0],[.6,.95,2.4]],.035,5,'#cdb083')}
@@ -57,19 +57,19 @@ export function gorge(B,t,o={}){
   for(const z of[-L,L]){gate(B,0,0,z,W,t);B.flame(-W/2-.4,5.2,z,1.3);B.flame(W/2+.4,5.2,z,1.3)}
   if(t>=21&&t<25)for(const z of[-hw*.65,0,hw*.65])fall(B,W/2+.05,z,.1,yW,1.3,[1,0]);
   if(t>=22)for(let z=-L+1;z<L;z+=1.6)for(const q of[-1,1]){B.box(.2,.05,.5,'#7fe3ff',q*(W/2-.65),y2+.1,z,{layer:'glow',mul:2.4});B.light(q*(W/2-.7),y2+.5,z,'#7fe3ff',.5,2.5)}
-  for(let i=0;i<9;i++)hero(B,TYPES[i%4],B.r(-1.1,1.1),y2+.06,-L+1+i*(2*L-2)/8,Math.PI,1.12);for(let i=0;i<5;i++)hero(B,TYPES[(i+1)%4],W/2-.5,y+.06,-L+1.3+i*(2*L-2)/5,Math.PI,1.1);people([[L+2,0,'knight'],[L+3.2,0,'wizard'],[L+3,0,'ranger',-1.2]],.9);
+  for(let i=0;i<16;i++)hero(B,TYPES[i%4],B.r(-1.3,1.3),y2+.06,-L+1+i*(2*L-2)/15,Math.PI,1.12);for(let i=0;i<9;i++)hero(B,TYPES[(i+1)%4],W/2-.5,y+.06,-L+1.3+i*(2*L-2)/9,Math.PI,1.1);people([[L+2,0,'knight'],[L+3.2,0,'wizard'],[L+3,0,'ranger',-1.2]],.9);
   if(t>=23&&t<25){const P=[];for(let i=0;i<=22;i++){const a=i*.62;P.push([Math.cos(a)*(3.4-.02*i),2.6-i*.75,hw*.33+Math.sin(a)*2.3])}P.unshift([5.2,4.6,3.6],[4.6,3.6,3]);serpent(B,P,.6)}
-  if(t>=25){for(const q of[1,-1])giant(B,q*6.1,y2-15.4*1.36,0,q*Math.PI/2,q)}
+  if(t>=25){for(const q of[1,-1])o.face?giant(B,q*8.6,y2-14.2*1.36,.6,q*-.12+.12,q,1):giant(B,q*6.1,y2-15.4*1.36,0,q*Math.PI/2,q)}
 }
 function statue(B,x,y,z,ry,s,glow){B.at(x,y,z,{ry,s},()=>{const c='#8f939e';B.box(.8,.4,.8,'#b9babd');B.cyl(.26,.42,1.2,6,c,0,.4,0);B.ball(.3,c,0,1.75,0,{rough:.03});B.cone(.34,.5,6,c,0,1.85,0);for(const q of[-1,1])B.ball(.22,c,q*.36,1.45,0);B.beam([0,.4,.42],[0,1.75,.42],.1,'#7d808a',{w:.05});B.box(.5,.09,.09,'#7d808a',0,1.4,.42);if(glow){for(const q of[-1,1])B.box(.08,.07,.05,'#7fe3ff',q*.1,1.75,.29,{layer:'glow',mul:4});B.light(0,1.8,.8,'#7fe3ff',1,3)}})}
 function gate(B,x,y,z,W,t){const h=t>=20?6:4.2;for(const q of[-1,1]){B.box(1.5,h,1.7,'#a5a6ab',x+q*(W/2+.55),y,z,{jit:.06});B.box(1.8,.35,2,'#b9babd',x+q*(W/2+.55),y+h,z);for(const a of[-.65,.65])for(const b of[-.7,.7])B.box(.42,.42,.42,'#c4c5ca',x+q*(W/2+.55)+a,y+h+.35,z+b);for(const s of[-1,1])B.box(.25,.7,.1,'#ffcf6b',x+q*(W/2+.55),y+h*.6,z+s*.86,{layer:'glow',mul:1.6})}
   B.box(W,1.1,1.3,'#a5a6ab',x,y+h-1.3,z);for(let i=-1;i<=1;i++)B.box(.42,.42,1.4,'#c4c5ca',x+i*W*.3,y+h-.2,z);for(let i=-2;i<=2;i++)B.cone(.07,.5,4,'#3c3f4a',x+i*W*.17,y+h-1.3,z,{rx:Math.PI});
   B.banner(x-W*.18,y+h-2.8,z+.75,'#2f5fb8',2.4,{w:1.1,l:1.7})}
-function giant(B,x,y,z,ry,q){ // stone titan carrying the bridge on its shoulders; faces +z local
+function giant(B,x,y,z,ry,q,face){ // stone titan carrying the bridge on its shoulders; faces +z local
   B.at(x,y,z,{ry,s:1.36},()=>{const c='#8b92a0',c2='#6c7280',m='#5f8d4a',o={rough:.16,jit:.1};
-    for(const s of[-1,1]){B.beam([s*2,-1,.4],[s*1.5,4.6,0],1.25,c2,{n:7,t2:1.1,jit:.1});B.ball(1.25,c,s*1.8,3,.5,o)}
+    for(const s of[-1,1]){B.beam([s*2,2.2,.4],[s*1.5,4.6,0],1.25,c2,{n:7,t2:1.1,jit:.1});B.ball(1.25,c,s*1.8,3,.5,o)}
     B.ball(2.2,c2,0,5.6,0,{...o,sq:[1.15,.8,.85]});B.ball(3,c,0,9,.1,{...o,sq:[1.15,1,.82],d:2});B.ball(1.5,c,-1.25,10,1.35,{...o,sq:[1,.8,.7]});B.ball(1.5,c,1.25,10,1.35,{...o,sq:[1,.8,.7]});for(let i=0;i<3;i++)for(const s of[-1,1])B.ball(.75,c,s*.75,8.1-i*1,1.9-i*.12,{...o,sq:[1,.75,.6]});
-    for(const s of[-1,1]){B.ball(1.7,c,s*3.5,11,-.2,o);B.beam([s*3.7,10.8,-.1],[s*5.2,12.2,-.6],1.15,c2,{n:7,t2:1,jit:.1});B.beam([s*5.2,12,-.6],[s*4.8,15.2,-2],1,c,{n:7,t2:.8,jit:.1});B.ball(1.15,c2,s*5.25,12.1,-.5,o);B.ball(1.1,c,s*4.8,15.4,-2.2,{...o,sq:[1,.7,1.2]});for(let k=0;k<4;k++)B.box(.42,1.1,.5,c,s*4.8+(k-1.5)*.5,15.1,-1.25,{rx:-.25});
+    for(const s of[-1,1]){B.ball(1.7,c,s*3.5,11,-.2,o);if(face&&s===q){B.beam([s*3.7,10.8,0],[s*5.6,8.2,1],1.15,c2,{n:7,t2:1,jit:.1});B.beam([s*5.6,8.2,1],[s*6.2,10,3.6],1,c,{n:7,t2:.85,jit:.1});B.ball(1.15,c2,s*5.6,8.2,1,o);B.ball(1.2,c,s*6.2,10.3,3.9,{...o,sq:[1.1,.7,1.2]});B.ball(.9,m,s*3.5,12.4,-.2,{sq:[1.5,.4,1.2]});continue}B.beam([s*3.7,10.8,-.1],[s*5.2,12.2,-.6],1.15,c2,{n:7,t2:1,jit:.1});B.beam([s*5.2,12,-.6],[s*4.8,15.2,-2],1,c,{n:7,t2:.8,jit:.1});B.ball(1.15,c2,s*5.25,12.1,-.5,o);B.ball(1.1,c,s*4.8,15.4,-2.2,{...o,sq:[1,.7,1.2]});for(let k=0;k<4;k++)B.box(.42,1.1,.5,c,s*4.8+(k-1.5)*.5,15.1,-1.25,{rx:-.25});
       B.ball(.9,m,s*3.5,12.4,-.2,{sq:[1.5,.4,1.2]})}
     // head
     B.cyl(1,1.3,1.4,7,c2,0,11.4,.5);B.ball(1.75,c,0,14,1.1,{...o,sq:[.95,1.1,.95],d:2,rough:.07});B.box(2.5,.6,.8,c2,0,14.4,2.15);B.box(.5,1.1,.7,c,0,13.5,2.5,{rx:-.15});for(const s of[-1,1]){B.box(.62,.3,.3,'#7fe3ff',s*.65,14.12,2.42,{layer:'glow',mul:3.4});B.light(s*.65,14.1,3.4,'#7fe3ff',.35,3)}

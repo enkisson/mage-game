@@ -9,7 +9,7 @@ export function elder(B,t,o={}){
   const bark=t>=20?'#8a705c':'#77543a',gold=t>=19,LC=t>=25?['#f2c14a','#f6d36e','#e5a93a','#ffe08a','#d99a34']:gold?['#e9b240','#f0c65a','#d99a34','#c98a30']:t>=10?['#4f8f4a','#5fa052','#3f7f48','#74b058']:['#5d9144','#6fa24a','#4f8440'];
   const rad=u=>R*(u<.14?lerp(1.75,1.12,u/.14):lerp(1.12,.62,(u-.14)/.86));
   const n=t>=5?14:9;B.tube([[0,-.4,0],[R*.12,H*.3,0],[-R*.1,H*.65,R*.05],[0,H,0]],u=>rad(u),n,(a,j)=>Math.floor(j*n)%2?bark:'#694932',{seg:12,rough:.1,tw:.8,jit:.08});
-  const roots=t<5?5:t<12?8:11;for(let i=0;i<roots;i++){const a=i/roots*6.28+.3,l=R*(t>=12?2.7:2)*B.r(.8,1.15),c=Math.cos(a),s=Math.sin(a);if(t>=5&&s>.8)continue;const k=t>=12?R*.55:.15;B.tube([[c*R*.7,R*1.1,s*R*.7],[c*R*1.4,R*.5+k*.5,s*R*1.4],[c*(R+l*.6),k*.7,s*(R+l*.6)],[c*(R+l*1.05),-.4,s*(R+l*1.05)]],u=>R*.34*(1-u*.7),6,bark,{rough:.1,seg:8})}
+  const roots=t<5?5:t<12?8:11;for(let i=0;i<roots;i++){const a=i/roots*6.28+.3,l=R*(t>=20?(o.hang?1.7:2.15):t>=12?(o.hang?2:2.4):2)*B.r(.8,1.15),c=Math.cos(a),s=Math.sin(a);if(t>=5&&s>.8)continue;const k=t>=12?R*.55:.15;B.tube([[c*R*.7,R*1.1,s*R*.7],[c*R*1.4,R*.5+k*.5,s*R*1.4],[c*(R+l*.6),k*.7,s*(R+l*.6)],[c*(R+l*1.05),-.4,s*(R+l*1.05)]],u=>R*.34*(1-u*.7),6,bark,{rough:.1,seg:8})}
   if(t>=12){B.tube([[-3.2*R*.55,-.3,R*2.4],[-R*1.1,R*1.4,R*2.5],[R*.6,R*1.35,R*2.4],[R*1.7,-.3,R*2.7]],u=>R*.24*(1.1-.4*Math.sin(u*3.14)),7,bark,{rough:.12,seg:12})}
   // limbs + leaf clouds
   const limbs=t<5?4:t<15?7:9,tips=[];for(let i=0;i<limbs;i++){const a=i/limbs*6.28+.5,y=H*(.62+.32*((i*.618)%1)),l=CR*B.r(.62,.85),c=Math.cos(a),s=Math.sin(a),e=V(c*l,y+CR*B.r(.2,.42),s*l);B.tube([[0,y-R*.6,0],[c*l*.45,y+CR*.02,s*l*.45],e],u=>R*.4*(1-u*.72),6,bark,{rough:.1,seg:7});tips.push(e)}

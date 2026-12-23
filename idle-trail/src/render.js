@@ -9,7 +9,7 @@ export function makeMats(env){
         ${mist?'float mi=clamp((mP.x-vLy)*mP.y,0.,1.)*mP.z;gl_FragColor.rgb=mix(gl_FragColor.rgb,mC,mi);':''}
         float fd=distance(vWp,cameraPosition);float ff=smoothstep(fogR.x,fogR.y,fd);gl_FragColor.rgb=mix(gl_FragColor.rgb,fogC,ff);`)};m.customProgramCacheKey=()=>mist?'a':'b';return m};
   const glow=new THREE.MeshBasicMaterial({vertexColors:true});
-  return{solid:mk({}),skirt:mk({},false),metal:mk({roughness:.38,metalness:.35}),water:mk({roughness:.25,transparent:false,side:THREE.DoubleSide}),soft:mk({}),cloud:mk({emissive:'#8a90a0',emissiveIntensity:.35},false),glow}}
+  return{solid:mk({}),skirt:mk({side:THREE.DoubleSide},false),metal:mk({roughness:.38,metalness:.35}),water:mk({roughness:.25,transparent:false,side:THREE.DoubleSide}),soft:mk({}),cloud:mk({emissive:'#8a90a0',emissiveIntensity:.35},false),glow,beam:new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor})}}
 const FS=`varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}`;
 export async function shoot(scene,cam,W,H,o){
   const r=new THREE.WebGLRenderer({antialias:false,preserveDrawingBuffer:true});r.setPixelRatio(1);r.setSize(W,H);r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFShadowMap;r.toneMapping=THREE.NoToneMapping;document.body.appendChild(r.domElement);

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {V} from './kit.js';
 const SK=['#f0c09a','#c98d62','#8d5a3c','#e3ab80'];
-export function hero(B,type,x,y,z,ry=0,s=1){B.at(x,y,z,{ry,s},()=>{const sk=B.pick(SK);
+export function hero(B,type,x,y,z,ry=0,s=1){s*=B.hs||1;B.at(x,y,z,{ry,s},()=>{const sk=B.pick(SK);
   const legs=c=>{B.box(.16,.42,.2,c,-.13,0,.08);B.box(.16,.42,.2,c,.13,0,-.08)};
   const head=(h=1.2)=>B.ball(.24,sk,0,h,0,{rough:.02});
   if(type==='knight'){legs('#6d7482');B.cyl(.24,.32,.62,7,'#c3cad6',0,.4,0,{layer:'metal'});B.box(.5,.1,.36,'#8a5a2b',0,.5,0);head();B.cyl(.2,.27,.32,7,'#d3d9e4',0,1.12,0,{layer:'metal'});B.box(.34,.07,.1,'#20242e',0,1.2,.2);B.cone(.09,.42,4,'#d8433b',0,1.42,-.05,{rx:-.4});
@@ -14,7 +14,7 @@ export function hero(B,type,x,y,z,ry=0,s=1){B.at(x,y,z,{ry,s},()=>{const sk=B.pi
     B.beam([.46,.2,.1],[.6,1.75,.2],.08,'#5e3f29');B.box(.5,.42,.06,'#cfd6e0',.7,1.35,.2,{layer:'metal'})}
 })}
 export const TYPES=['knight','wizard','ranger','barb'];
-export function goblin(B,x,y,z,ry=0,s=1,o={}){B.at(x,y,z,{ry,s},()=>{const g=B.pick(['#7fae3c','#6d9c36','#8dbb48']);
+export function goblin(B,x,y,z,ry=0,s=1,o={}){if(!o.raw)s*=B.gs||1;B.at(x,y,z,{ry,s},()=>{const g=B.pick(['#7fae3c','#6d9c36','#8dbb48']);
   B.box(.13,.26,.16,g,-.13,0,.05);B.box(.13,.26,.16,g,.13,0,-.05);B.cyl(.19,.29,.5,6,o.armor?'#4a4c58':B.pick(['#7a4a2c','#8c5a34','#6a3f3a']),0,.22,0,o.armor?{layer:'metal'}:{});
   B.ball(.31,g,0,.92,.03,{rough:.04,sq:[1.1,.9,1]});for(const q of[-1,1]){B.cone(.11,.52,4,g,q*.28,.94,0,{rz:-q*1.75});B.ball(.065,'#ffe14d',q*.13,.98,.28,{layer:'glow',mul:1.6,d:0,rough:0})}B.cone(.07,.24,4,g,0,.86,.28,{rx:1.6,mul:.85});
   if(o.armor)B.cone(.3,.4,6,'#4a4c58',0,1.05,0,{layer:'metal'});if(o.hood)B.cone(.34,.62,6,'#4b2a5e',0,.98,-.05);

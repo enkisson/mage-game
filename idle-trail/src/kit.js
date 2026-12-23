@@ -44,7 +44,7 @@ export class Builder{
     return cv}
   // side profile in (z,y), extruded along x
   slab(shape,w,col,o={}){const g=new THREE.ExtrudeGeometry(shape,{depth:w,bevelEnabled:false,curveSegments:o.cs||10}).translate(0,0,-w/2).rotateY(-Math.PI/2);return this.add(g,col,o)}
-  light(x,y,z,col,i=1,d=6){const p=V(x,y,z).applyMatrix4(this.m);this.lights.push({p,c:new THREE.Color(col),i,d})}
+  light(x,y,z,col,i=1,d=6){const p=V(x,y,z).applyMatrix4(this.m),k=this.m.getMaxScaleOnAxis();this.lights.push({p,c:new THREE.Color(col),i,d:d*k,k})}
   flame(x,y,z,s=1,col='#ff7a1c',core='#ffd36b'){const g={layer:'glow',jit:.15};
     this.cone(.34*s,1.1*s,5,col,x,y,z,{...g,mul:2.2});this.cone(.2*s,.8*s,5,core,x+.05*s,y,z+.08*s,{...g,mul:4});
     this.cone(.2*s,.7*s,4,col,x+.25*s,y,z,{...g,mul:2,rz:-.25});this.cone(.18*s,.65*s,4,col,x-.22*s,y,z+.1*s,{...g,mul:2,rz:.25});this.light(x,y+.7*s,z,col,(col==='#5dff2c'?.7:1.6)*s,5+4*s)}
@@ -54,14 +54,14 @@ export class Builder{
     const w=o.w||.75,l=o.l||h*.55,a=V(.05,h-.1,0),b=V(.05+w,h-.18,.06),c=V(.05,h-.1-l*.5,.09),d=V(.05+w,h-.2-l*.5,.16),e=V(.05,h-.1-l,0),f=V(.05+w,h-.2-l,.05),m=V(.05+w/2,h-.1-l*.72,.05);
     for(const s of[0,.02]){for(const t of[[a,b,d],[a,d,c],[c,m,e],[c,d,m],[d,f,m]]){const q=t.map(v=>v.clone().add(V(0,0,-s)));if(s)q.reverse();this.tri(...q,col)}}
     this.box(w*.36,w*.36,.03,'#f0c65a',.05+w/2,h-.1-l*.42,.14,{rz:.78})})}
-  build(mats){const G=new THREE.Group();
+  build(mats){const G=new THREE.Group(),CS=12,grid=new Map(),key=(a,b)=>a*4096+b;for(const l of this.lights)for(let a=Math.floor((l.p.x-l.d)/CS);a<=Math.floor((l.p.x+l.d)/CS);a++)for(let b=Math.floor((l.p.z-l.d)/CS);b<=Math.floor((l.p.z+l.d)/CS);b++){const k=key(a,b);grid.has(k)||grid.set(k,[]);grid.get(k).push(l)}const none=[];
     for(const[n,L]of Object.entries(this.L)){const g=new THREE.BufferGeometry(),P=new Float32Array(L.p),C=new Float32Array(L.c),N=new Float32Array(P.length),W=new Float32Array(P.length);
       const a=V(),b=V(),c=V(),nn=V(),d=V();
       for(let i=0;i<P.length;i+=9){a.fromArray(P,i);b.fromArray(P,i+3);c.fromArray(P,i+6);nn.copy(b).sub(a).cross(d.copy(c).sub(a)).normalize();for(let k=0;k<3;k++)nn.toArray(N,i+k*3)}
-      if(n!=='glow')for(let i=0;i<P.length;i+=3){for(const l of this.lights){const x=l.p.x-P[i],y=l.p.y-P[i+1],z=l.p.z-P[i+2],q=Math.sqrt(x*x+y*y+z*z);if(q>l.d)continue;
-          const nl=clamp((x*N[i]+y*N[i+1]+z*N[i+2])/(q+.01)*.75+.25),f=l.i*nl*(1-q/l.d)**2/(1+.35*q*q)*3.2;W[i]+=l.c.r*f;W[i+1]+=l.c.g*f;W[i+2]+=l.c.b*f}}
+      if(n!=='glow'&&n!=='beam')for(let i=0;i<P.length;i+=3){for(const l of grid.get(key(Math.floor(P[i]/CS),Math.floor(P[i+2]/CS)))||none){const x=l.p.x-P[i],y=l.p.y-P[i+1],z=l.p.z-P[i+2],q=Math.sqrt(x*x+y*y+z*z);if(q>l.d)continue;
+          const nl=clamp((x*N[i]+y*N[i+1]+z*N[i+2])/(q+.01)*.75+.25),f=l.i*nl*(1-q/l.d)**2/(1+.35*q*q/(l.k*l.k))*3.2;W[i]+=l.c.r*f;W[i+1]+=l.c.g*f;W[i+2]+=l.c.b*f}}
       g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('color',new THREE.BufferAttribute(C,3));g.setAttribute('gl',new THREE.BufferAttribute(W,3));
-      const m=new THREE.Mesh(g,mats[n]||mats.solid);m.castShadow=!['glow','water','soft'].includes(n);m.receiveShadow=n!=='glow';G.add(m)}
+      const m=new THREE.Mesh(g,mats[n]||mats.solid);m.castShadow=!['glow','water','soft','beam'].includes(n);m.receiveShadow=n!=='glow'&&n!=='beam';G.add(m)}
     return G}
 }
 export function terrain(B,{x0,x1,z0,z1,step,h,col,skirt}){
