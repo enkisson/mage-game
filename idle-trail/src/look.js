@@ -4,7 +4,7 @@ import {V} from './kit.js';
 export const lookU=(env={})=>({tm:{value:1},glK:{value:1},rimK:{value:1},brK:{value:env.brick||110},fogC:{value:new THREE.Color(env.fog||'#9fb7c4')},fogR:{value:new THREE.Vector2(...(env.fogR||[1e5,2e5]))},mC:{value:new THREE.Color(env.mist||'#cfe0ea')},mP:{value:new THREE.Vector4(...(env.mistP||[-3,.12,0,0]))},
   sA:{value:V(.8,.52,.36)},sB:{value:V(.11,.24,.5)},sD:{value:V(-.6,.6,.3).normalize()},sC:{value:V(1,.72,.42)},sK:{value:env.sky?1:0},clK:{value:1},haze:{value:new THREE.Vector4(...(env.haze||[1e5,1,0,0]))}});
 export const SKY=`uniform vec3 sA,sB,sD,sC,fogC,mC;uniform vec2 fogR;uniform vec4 mP,haze;uniform float tm,glK,sK,clK,rimK,brK;
-float h2(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
+float h2(vec2 p){p=mod(p,289.);p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float vn3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -17,7 +17,7 @@ vec3 skyFull(vec3 d){vec3 c=skyBase(d);float s=max(dot(d,sD),0.);c+=sC*smoothste
 const FRAG_END=(mist)=>`{
   ${mist?'float mi=clamp((mP.x-vLy)*mP.y,0.,1.)*mP.z;gl_FragColor.rgb=mix(gl_FragColor.rgb,mC,mi);':''}
   vec3 wd=vWp-cameraPosition;float fd=length(wd);wd/=fd;float hz=(1.-exp(-max(fd-haze.x,0.)/haze.y))*haze.z;vec3 hc=mix(fogC,skyBase(normalize(vec3(wd.x,max(wd.y,0.)*.35+.01,wd.z))),sK);
-  gl_FragColor.rgb=mix(gl_FragColor.rgb,hc,max(hz,smoothstep(fogR.x,fogR.y,fd)));}`;
+  gl_FragColor.rgb=mix(gl_FragColor.rgb,hc,max(hz,smoothstep(fogR.x,fogR.y,fd)));if(!(dot(gl_FragColor.rgb,vec3(1.))<6e4&&dot(gl_FragColor.rgb,vec3(1.))>=0.))gl_FragColor.rgb=fogC;}`;
 // kinds: solid, leaf (sways, lets light through), metal and water (reflect the sky)
 export function makeMats(env){const U=lookU(env);
   const mk=(o,kind='solid',mist=true,rim=0)=>{const lite=env.lite&&kind!=='metal'&&kind!=='water',m=lite?new THREE.MeshLambertMaterial({vertexColors:true,...o}):new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92,metalness:0,...o}); // lite: cheaper lighting for phones
@@ -36,9 +36,14 @@ export function makeMats(env){const U=lookU(env);
         .replace('#include <opaque_fragment>',`#include <opaque_fragment>
         ${kind==='metal'?`{vec3 v=normalize(vWp-cameraPosition),R=reflect(v,Nw*sign(-dot(Nw,v)));float f=.28+.72*pow(1.-abs(dot(Nw,v)),4.);vec3 q=R.y>0.?skyBase(R):mix(sA*.35,vec3(.1,.11,.12),clamp(-R.y*2.,0.,1.));gl_FragColor.rgb+=q*f*mix(vec3(1.),diffuseColor.rgb*1.6,.6)*.75;}`:''}
         ${kind==='water'?`{vec3 v=normalize(vWp-cameraPosition);float up=abs(Nw.y);
-          if(up>.6){vec2 p=vWp.xz*.42;float e=.12,t=tm*.55;vec2 q=vec2(t,-t*.7);float a=vn(p+q)+.5*vn(p*2.3-q*1.4),b=vn(p+q+vec2(e,0.))+.5*vn((p+vec2(e,0.))*2.3-q*1.4),c=vn(p+q+vec2(0.,e))+.5*vn((p+vec2(0.,e))*2.3-q*1.4);
+          ${env.lite?`if(up>.6){float t=tm*.5,far=clamp(1.5-camD/90.,0.,1.);vec2 p=vWp.xz*.16;float w1=vn(p+vec2(t*.35,-t*.2)),w2=vn(p*2.1-vec2(t*.3,t*.45)+w1);
+            float fl=clamp(1.25-camD/150.,.1,1.);vec3 n=normalize(vec3(((w1-.5)*.34+(w2-.5)*.26)*fl,1.,((w2-.5)*.34-(w1-.5)*.22)*fl));vec3 R=reflect(v,n);R.y=abs(R.y)+.02;float f=.05+.75*pow(1.-clamp(-dot(v,n),0.,1.),4.);
+            gl_FragColor.rgb*=mix(1.05,.8+.34*w1+.16*w2,fl);gl_FragColor.rgb=mix(gl_FragColor.rgb,skyBase(R),clamp(f,0.,.7));
+            vec2 c=vWp.xz*.34;float r1=abs(vn(c+vec2(t*.5,t*.3)+w1*1.6)-.5),r2=abs(vn(c*1.7-vec2(t*.4,-t*.35)+w2)-.5);float ln=smoothstep(.045,.0,r1)*.75+smoothstep(.035,.0,r2)*.4;ln*=smoothstep(.42,.68,vn(vWp.xz*.09-t*.12));gl_FragColor.rgb+=(sA*.35+.22)*ln*far;
+            gl_FragColor.rgb+=sC*pow(max(dot(R,sD),0.),90.)*1.6*fl;}`:`if(up>.6){vec2 p=vWp.xz*.42;float e=.12,t=tm*.55;vec2 q=vec2(t,-t*.7);float a=vn(p+q)+.5*vn(p*2.3-q*1.4),b=vn(p+q+vec2(e,0.))+.5*vn((p+vec2(e,0.))*2.3-q*1.4),c=vn(p+q+vec2(0.,e))+.5*vn((p+vec2(0.,e))*2.3-q*1.4);
             vec3 n=normalize(vec3((a-b)*.9,1.,(a-c)*.9));vec3 R=reflect(v,n);R.y=abs(R.y);float f=.06+.94*pow(1.-clamp(-dot(v,n),0.,1.),4.);vec3 sk=skyBase(R);gl_FragColor.rgb=mix(gl_FragColor.rgb*(.72+.5*(a-.6)),sk,clamp(f,0.,.85));
             gl_FragColor.rgb+=sC*pow(max(dot(R,sD),0.),180.)*7.;gl_FragColor.rgb+=(sA*.5+.35)*smoothstep(.985,1.05,a)*.5${env.lite?'*clamp(1.35-camD/105.,.12,1.)':''};}
+          `}
           else{vec2 p=vec2((vWp.x+vWp.z)*1.5,vWp.y*.16+tm*2.3);float s=vn(p)*.6+vn(p*vec2(2.7,1.9))*.4;float l2=vn(vec2(p.x*.45+vn(vWp.xy*.35)*1.5,vWp.y*.09+tm*1.5)),fk=vn(vec2(p.x*3.1,vWp.y*.9+tm*7.));gl_FragColor.rgb*=mix(vec3(.34,.62,.86),vec3(1.12),smoothstep(.25,.75,s*.6+l2*.4));gl_FragColor.rgb+=(sA*.35+vec3(.35,.45,.5))*(smoothstep(.6,.72,s)*.5+smoothstep(.72,.8,fk)*.35)*glK;gl_FragColor.rgb=mix(gl_FragColor.rgb,skyBase(reflect(v,normalize(Nw*sign(-dot(Nw,v))+vec3(0.,.35,0.)))),.18);}}`:''}
         ${FRAG_END(mist)}
         ${kind==='puff'?'{vec3 v=normalize(cameraPosition-vWp);float a=clamp(dot(Nw,v),0.,1.);gl_FragColor.a=pow(a,1.5)*.6*smoothstep(3.,14.,distance(cameraPosition,vWp));}':''}`)};

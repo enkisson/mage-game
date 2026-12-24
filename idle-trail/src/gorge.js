@@ -9,8 +9,8 @@ export function gorgeH(x,z,t){const w=gw(t)/2,d=gd(t),q=Math.abs(z-mid(x)),n=noi
 export function gorge(B,t,o={}){
   const w=gw(t),d=gd(t),hw=w/2,X=o.X||12,yW=-d+(t<5?.35:.9),wd=t<5?hw*.8:hw*.72;
   // water
-  const st=2*X/Math.ceil(2*X);for(let x=-X;x<X-.01;x+=st){for(let j=0;j<5;j++){const a=j/5*2-1,b=(j+1)/5*2-1,P=(x,q)=>V(x,yW+noise(x*1.3,q*3+x)*.07,mid(x)+q*wd*(o.edge&&Math.abs(x)>X-1.2?.95:1.25));const c=B.pick(['#3f9fb5','#4bb0c2','#368fa9']);B.tri(P(x,a),P(x,b),P(x+st,b),c,{layer:'water'});B.tri(P(x,a),P(x+st,b),P(x+st,a),c,{layer:'water'})}
-    if(B.R()<.8)B.box(B.r(.5,1.3),.04,.09,'#dff5f8',x,yW+.08,mid(x)+B.r(-wd,wd)*.8,{layer:'water',ry:B.r(-.15,.15)})}
+  const st=2*X/Math.ceil(2*X);for(let x=-X;x<X-.01;x+=st){for(let j=0;j<5;j++){const a=j/5*2-1,b=(j+1)/5*2-1,P=(x,q)=>V(x,yW+noise(x*1.3,q*3+x)*.07,mid(x)+q*wd*(o.edge&&Math.abs(x)>X-1.2?.95:1.25));const c=B.pick(['#3f9fb5','#4bb0c2','#368fa9']),q=B.play?{layer:'water',jit:.015}:{layer:'water'},k=B.play?['#62c6cf','#45aebf','#3596ae','#45aebf','#62c6cf'][j]:c;B.tri(P(x,a),P(x,b),P(x+st,b),k,q);B.tri(P(x,a),P(x+st,b),P(x+st,a),k,q)}
+    if(B.R()<.8&&!B.play)B.box(B.r(.5,1.3),.04,.09,'#dff5f8',x,yW+.08,mid(x)+B.r(-wd,wd)*.8,{layer:'water',ry:B.r(-.15,.15)})}
   if(t>=13)for(let i=0;i<X*1.6;i++){const x=B.r(-X+1,X-1);if(Math.abs(x)<2)continue;const z=mid(x)+B.r(-wd,wd)*.7;B.rock(B.r(.4,.9),C.rockD,x,yW+.1,z,{sq:[1,1.4,1]});for(let k=0;k<4;k++)B.ball(.22,'#eefafc',x+B.r(-.9,.9),yW+.08,z+B.r(-.7,.7),{layer:'soft'})}
   if(o.edge){fall(B,X-.05,mid(X),yW+.03,yW-3.2,wd*1.75,[1,0],{nofoam:true})}
   if(t===3)for(let i=0;i<4;i++)B.rock(.32,C.rock,1.6+B.r(-.2,.2),-.45,-.9+i*.6);

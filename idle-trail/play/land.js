@@ -32,8 +32,6 @@ export function build(t){
   const mk=seed=>{const B=new Builder(seed);B.lite=B.nh=B.play=true;B.film=t>=20?'gorge':undefined;out.push(B);return B};
   // ground
   {const B=mk(5);terrain(B,{x0:-X,x1:X,z0:ZE,z1:shore+16,step:grand?2.3:1.75,h,col:(x,y,z,n)=>{const q=sh(x);if(z>q-8+noise(x*.3,z*.3)*1.6&&y<1.7&&n>.6)return y<-.55?'#bfa676':'#e6cf9a';const d=pd(x,z);return e.ground(x,y,z,n,()=>d<pw?1:d<pw+.9?.4:0)}})}
-  // smaller tiers: plain forest from the end of the detailed land to the far scenery
-  if(ZE>-118){const B=mk(6),top=(x,z)=>lerp(h(x,ZE+1),farY(x,z)+1.6,ss(0,14,ZE-z))-.1;farGround(B,-70,70,-126,ZE+1,7,(x,z)=>top(x,Math.min(z,ZE+.5)));for(let i=0;i<150;i++){const x=B.r(-68,68),z=B.r(-122,ZE-1);farTree(B,x,top(x,z)-.3,z,B.r(1.7,2.7))}}
   // the obstacle
   {const B=mk(11);B.at(0,0,0,{s},()=>gorge(B,t,{X:X/s,face:true}));if(grand)CLIPS.gorge.set(B,{G:[0,0],s})}
   const clear=(x,z)=>grand&&filmClear('gorge',x/s*2.8,28+z/s*2.8);
@@ -47,7 +45,9 @@ export function build(t){
   {const B=mk(41),n=grand?760:t>=10?620:470;for(let i=0,c=0;i<4200&&c<n;i++){B.R=rng(i*97+13);const x=B.r(-104,104),z=B.r(-128,62);if(Math.abs(x)>X-2||z<ZE+2||!ok(x,z,1.4))continue;if(t>=10&&Math.abs(z)<s*6.5&&B.R()<.6)continue;plant(B,e,x,h(x,z)-.15,z,B.r(1.15,1.95)*(pd(x,z)<8?.75:1));c++}
     for(let i=0;i<430;i++){B.R=rng(i*131+7);const x=B.r(-44,44),z=B.r(ZE+8,shore-9);if(!ok(x,z,0))continue;const y=h(x,z),r=B.R();if(r<.3)bush(B,x,y,z,B.r(1,1.7));else if(r<.45)B.rock(B.r(.4,1.1),C.rock,x,y,z);else if(r<.75)B.at(x,y,z,{s:2},()=>tuft(B,0,0,0));else B.at(x,y,z,{s:2},()=>flower(B,0,0,0))}}
   // shore and harbour
-  {const B=mk(53);for(let x=-46;x<46;x+=1.5){let z=sh(x)-4;for(let k=0;k<60&&h(x,z)>-.6;k++)z+=.25;B.ball(B.r(.5,.9),'#f2fbfb',x,-.55,z+B.r(-.2,.4),{layer:'soft',lo:true,sq:[2,.3,.8]})}
+  {const B=mk(53);{ // foam where the sea meets the sand, and a thinner broken line further out
+      const E=[];for(let x=-X+1;x<X;x+=1.15){let z=sh(x)-6;for(let k=0;k<80&&h(x,z)>-.6;k++)z+=.2;const n=noise(x*.42,7)*.55+noise(x*1.1,3)*.35,w=noise(x*.16,11);const y=(z,d)=>Math.max(d,h(x,z)+.05);E.push([V(x,y(z-.5+n*.5,-.5),z-.5+n*.5),V(x,-.5,z+.55+n*.8),V(x,-.49,z+2.5+n),V(x,-.49,z+2.5+n+Math.max(0,w)*.75)])}
+      for(let i=0;i<E.length-1;i++)for(const k of[0,2]){const[a,c]=[E[i][k],E[i][k+1]],[b,d]=[E[i+1][k],E[i+1][k+1]];if(c.z-a.z+d.z-b.z<.12)continue;B.tri(a,c,d,'#e6f5f2',{layer:'soft',jit:.02});B.tri(a,d,b,'#e6f5f2',{layer:'soft',jit:.02})}}
     for(let i=0;i<16;i++){const x=B.r(-44,44);if(Math.abs(x-4)<13)continue;B.rock(B.r(.9,2.6),C.rock,x,-.5,sh(x)+B.r(-3,4))}
     const dk=(x,a,b,w)=>{for(let z=a;z<b;z+=.62)B.box(w,.2,.55,B.pick([C.plank,'#94663e','#b98a58']),x,.85,z,{ry:B.r(-.03,.03)});for(let z=a+2;z<b+.1;z+=3.6)for(const q of[-1,1]){B.cyl(.24,.27,4.6,6,C.woodD,x+q*w/2,-2.8,z);if(t>=10)B.lantern(x+q*w/2,1.8,z,1.8)}};
     dk(2.5,shore-4,shore+(t<5?12:18),t<5?3:4.4);if(t<5)ship(B,6.6,-1.35,shore+9,-.5,1.9,1);else ship(B,9.4,-2.6,shore+12.5,-2.85,2,10);if(t>=20){dk(-16,shore-3,shore+14,3.6);ship(B,-22,-2.4,shore+9,2.95,1.7,10)}
@@ -59,19 +59,23 @@ export function build(t){
     B.at(0,b,0,()=>{B.cyl(4.2,4.6,.4,10,C.stone);const N=big?10:8;for(let k=0;k<N;k++){const a=k/N*6.283+.31;if(Math.sin(a)>.8)continue;const H=big?5.6:k%3===0?2.6:4.4;B.cyl(.34,.44,H,7,big?'#efe6cc':'#b9babd',Math.cos(a)*3.8,.3,Math.sin(a)*3.8);if(H>3){B.box(1,.3,1,big?C.gold:C.stone,Math.cos(a)*3.8,H+.3,Math.sin(a)*3.8);if(big)B.flame(Math.cos(a)*3.8,H+.6,Math.sin(a)*3.8,.8)}}
       chest(B,0,.4,0,.15,big?2.1:1.8,20);for(let i=0;i<(big?70:36);i++)B.cyl(.17,.17,.06,5,'#ffc93c',B.r(-2.6,2.6),.42+B.r(0,.2),B.r(-1.4,2.8),{layer:'glow',mul:1.1});
       for(const[r,m]of[[2.2,.05],[1.4,.07],[.8,.1]])B.cyl(r,r*.8,big?46:24,10,'#ffd27a',0,1.2,0,{layer:'beam',mul:m*(big?1:.6),jit:0})})})}
+  // everything past the detailed land, and the sea, which starts at this tier's shore and never runs under the land
+  {const B=new Builder(9);B.lite=B.nh=true;const D=14,ZS=shore+16,top=(x,z)=>{const cx=clamp(x,-X+.5,X-.5),cz=Math.max(z,ZE+.5),d=Math.hypot(x-cx,z-cz),q=sh(x);let y=farY(x,z);y*=1-ss(q-22,q-3,z);y-=ss(q-6,q+9,z)*3.4;return lerp(h(cx,cz),y,ss(0,Math.abs(cz)<s*Y.hw+3?9:26,d))-(d>1?.12:0)};
+    const strip=(x0,x1,z0,z1)=>{const n=Math.max(1,Math.round((x1-x0)/D)),m=Math.max(1,Math.round((z1-z0)/D));for(let i=0;i<n;i++)for(let j=0;j<m;j++){const P=(i,j)=>{const x=lerp(x0,x1,i/n),z=lerp(z0,z1,j/m);return V(x,top(x,z),z)},a=P(i,j),b=P(i+1,j),c=P(i,j+1),d=P(i+1,j+1);B.tri(a,c,d,farC(c.x,c.z),{jit:.05});B.tri(a,d,b,farC(b.x,b.z),{jit:.05})}};
+    const fine=(x0,x1,z0,z1,N,M)=>{for(let i=0;i<N;i++)for(let j=0;j<M;j++){const P=(i,j)=>{const x=lerp(x0,x1,i/N),z=lerp(z0,z1,j/M);return V(x,top(x,z),z)},a=P(i,j),b=P(i+1,j),c=P(i,j+1),d=P(i+1,j+1),k=Math.min(a.y,b.y,c.y,d.y)<-1.5&&Math.abs(a.z)<s*8?'#6c6f7a':farC(a.x,a.z);B.tri(a,c,d,k,{jit:.06});B.tri(a,d,b,k,{jit:.06})}};
+    strip(-280,280,-330,ZE-24);fine(-X-28,X+28,ZE-24,ZE+.6,26,5);for(const q of[-1,1]){const a=q*X-q*.6,b=q*(X+28);fine(Math.min(a,b),Math.max(a,b),ZE+.6,ZS,5,Math.round((ZS-ZE)/3.2))}for(const q of[-1,1])strip(q<0?-280:X+28,q<0?-X-28:280,ZE-24,ZS);
+    for(let i=0,n=0;i<4000&&n<1150;i++){B.R=rng(i*71+3);const x=B.r(-235,235),z=B.r(-275,shore-20);if(Math.abs(x)<X+2&&z>ZE-1||Math.hypot(x,z+40)>250||Math.abs(z)<s*Y.hw+4&&Math.abs(x)<X+26)continue;const y=top(x,z);if(y<-.4)continue;farTree(B,x,y,z,B.r(1.8,3));n++}
+    const q0=(x,z)=>-.62+noise(x*.3,z*.3)*.1,cw=(x,z)=>new THREE.Color('#58c2c2').lerp(new THREE.Color('#1c6488'),clamp((z-sh(x)-2)/26));for(let x=-280;x<280;x+=8)for(let j=0;j<22;j++){const zz=(x,j)=>sh(x)-7.5+(j<10?j*3.2:32+(j-10)*20),P=(x,j)=>V(x,q0(x,zz(x,j)),zz(x,j)),a=P(x,j),b=P(x+8,j),c=P(x,j+1),d=P(x+8,j+1);B.tri(a,c,d,cw(c.x,(a.z+d.z)/2),{layer:'water',jit:.01});B.tri(a,d,b,cw(b.x,(a.z+d.z)/2),{layer:'water',jit:.01})}
+    out.far=B}
   return out}
 
-const farY=(x,z)=>1.2+noise(x*.02,z*.02)*3+ss(90,280,Math.hypot(x,z+40))*12-(Math.abs(x)<112&&z>-130?3.4:0)-ss(20,46,z)*9;
+const farY=(x,z)=>1.2+noise(x*.02,z*.02)*3+ss(90,280,Math.hypot(x,z+40))*12;
 const farC=(x,z)=>new THREE.Color('#4f8a3e').lerp(new THREE.Color('#6f9c45'),clamp(noise(x*.05,z*.05)*.9+.5));
-const farGround=(B,x0,x1,z0,z1,D,y,skip)=>{for(let x=x0;x<x1;x+=D)for(let z=z0;z<z1;z+=D){if(skip&&skip(x+D/2,z+D/2))continue;const a=V(x,y(x,z),z),b=V(x+D,y(x+D,z),z),c=V(x,y(x,z+D),z+D),d=V(x+D,y(x+D,z+D),z+D);B.tri(a,c,d,farC(x,z+D*.7),{jit:.05});B.tri(a,d,b,farC(x+D*.7,z),{jit:.05})}};
 const farTree=(B,x,y,z,S)=>{const c=B.pick(['#2c6350','#34705a','#25594c','#3f7d58']);for(let k=0;k<2;k++)B.add(new THREE.CylinderGeometry(.001,(1.45-k*.55)*S,(2.9-k*.3)*S,5,1,true).translate(0,1.5*S,0),c,{p:[x,y+k*1.7*S-.3,z],r:[0,B.r(0,6),0],mul:.85+k*.25,layer:'leaf'})};
-// Far scenery and the sea. Built once.
-export function backdrop(){const B=new Builder(9);B.lite=B.nh=true;const D=14;
-  farGround(B,-280,280,-330,40,D,farY,(x,z)=>Math.abs(x)<63&&z>-119);
-  for(let i=0;i<1500;i++){const a=B.r(0,6.283),r=B.r(84,250),x=Math.cos(a)*r,z=-40+Math.sin(a)*r;if(z>14||Math.abs(x)<106&&z>-127)continue;farTree(B,x,farY(x,z),z,B.r(1.8,3))}
+// Mountains and clouds. Built once.
+export function backdrop(){const B=new Builder(9);B.lite=B.nh=true;
   const mount=(x,z,H)=>{const n=9,m=6,W=H*B.r(.62,.85),sd=B.r(0,99),P=(i,j)=>{const u=j/m,a=i/n*6.283,k=(1-u)*(1+(hash(i%n,j,sd)-.5)*.5)*(1+.22*Math.sin(a*3+sd));return V(x+Math.cos(a)*W*k,-3+H*(u**1.12)*(1+(j<m?(hash(i%n,j,sd+5)-.5)*.12:0)),z+Math.sin(a)*W*k)};
     for(let i=0;i<n;i++)for(let j=0;j<m;j++){const a=P(i,j),b=P(i+1,j),c=P(i,j+1),d=P(i+1,j+1),K=y=>y>H*.52+hash(i,j,sd)*H*.16-3?'#f1f4f9':B.pick(['#5f7288','#6b7d92','#556680']);B.tri(a,c,b,K((a.y+b.y+c.y)/3),{jit:.07});if(j<m-1)B.tri(b,c,d,K((d.y+b.y+c.y)/3),{jit:.07})}};
   for(let i=0;i<40;i++){const a=Math.PI+.12+i/39*(Math.PI-.24),r=B.r(290,370);mount(Math.cos(a)*r,-40+Math.sin(a)*r,B.r(34,84))}
   for(let i=0;i<13;i++){const a=Math.PI+.2+i/12*(Math.PI-.4);cloud(B,Math.cos(a)*260,B.r(42,72),-40+Math.sin(a)*260,B.r(5,9))}
   return[B]}
-export function sea(){const B=new Builder(3),D=10;for(let x=-280;x<280;x+=D)for(let z=0;z<260;z+=D){const y=(x,z)=>-.62+noise(x*.3,z*.3)*.12,q=clamp((z-6)/34),c=new THREE.Color('#5cc4c4').lerp(new THREE.Color('#1c6488'),q),a=V(x,y(x,z),z),b=V(x+D,y(x+D,z),z),d=V(x,y(x,z+D),z+D),g=V(x+D,y(x+D,z+D),z+D);B.tri(a,d,g,c,{layer:'water',jit:.01});B.tri(a,g,b,c,{layer:'water',jit:.01})}return[B]}

@@ -26,7 +26,9 @@ export function pack(builders,o={}){
           G[v]=half(g[0]);G[v+1]=half(g[1]);G[v+2]=half(g[2])}}
       out.push({n:name,P,N,K,G,c:[(bx0+bx1)/2,(by0+by1)/2,(bz0+bz1)/2],r:Math.hypot(bx1-bx0,by1-by0,bz1-bz0)/2})}}
   if(occ)out.occ={d:occ,X0,Y0,Z0,NX,NY,NZ};return out}
+// one tier: detailed land with full light, plus the far part drawn plainly
+export function packTier(b){const n=pack(b),f=pack([b.far],{sky:false,chunk:false}),o=n.occ;for(const q of f)q.far=true;const l=[...n,...f];l.occ=o;return l}
 export const buffers=l=>l.flatMap(q=>[q.P.buffer,q.N.buffer,q.K.buffer,...(q.G?[q.G.buffer]:[])]);
 const hf=a=>new THREE.BufferAttribute(typeof Float16Array!=='undefined'?new Float16Array(a.buffer):Float32Array.from(a,THREE.DataUtils.fromHalfFloat),4); // older iPhones have no 16-bit float arrays
 export function meshes(list,mats){const G=new THREE.Group();for(const q of list){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(q.P,3));g.setAttribute('normal',new THREE.BufferAttribute(q.N,4,true));g.setAttribute('color',hf(q.K));if(q.G)g.setAttribute('gl',hf(q.G));g.boundingSphere=new THREE.Sphere(V(...q.c),q.r);
-    const m=new THREE.Mesh(g,mats[q.n]||mats.solid);m.castShadow=!['glow','water','beam','cloud'].includes(q.n);m.receiveShadow=!NOLIT(q.n);m.userData.n=q.n;m.matrixAutoUpdate=false;G.add(m)}return G}
+    const m=new THREE.Mesh(g,mats[q.n]||mats.solid);m.castShadow=!q.far&&!['glow','water','beam','cloud'].includes(q.n);m.receiveShadow=!q.far&&!NOLIT(q.n);m.userData.n=q.n;m.matrixAutoUpdate=false;G.add(m)}return G}
