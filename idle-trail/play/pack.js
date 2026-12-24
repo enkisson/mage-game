@@ -1,7 +1,7 @@
 // Turns builders into compact buffers: flat normals, lamp light and sky light baked per corner, split into chunks for culling.
 import * as THREE from 'three';
 import {V,clamp,lerp} from '../src/kit.js';
-const half=THREE.DataUtils.toHalfFloat,CHUNK=62,NOLIT=n=>n==='glow'||n==='beam';
+const half=THREE.DataUtils.toHalfFloat,CHUNK=96,NOLIT=n=>n==='glow'||n==='beam';
 const SAME={soft:'solid',skirt:'solid'}; // drawn with the same material, so merged into one draw
 const SKY=(()=>{const M=10,hal=(i,b)=>{let f=1,x=0;while(i>0){f/=b;x+=f*(i%b);i=Math.floor(i/b)}return x},zen=new THREE.Color('#7aa4f0'),hor=new THREE.Color('#bfa3c8');
   return Array.from({length:M},(_,i)=>{const y=.06+.94*Math.sqrt(1-(i+.5)/M),a=hal(i+1,5)*6.2832,h=Math.sqrt(1-y*y);return{d:V(Math.cos(a)*h,y,Math.sin(a)*h),c:hor.clone().lerp(zen,Math.min(1,y*1.5)).multiplyScalar(1.75/Math.PI/M*1.12)}})})();
@@ -10,12 +10,12 @@ export function pack(builders,o={}){
   // pieces of the obstacle carry a number saying when they drop into place; the sign says which obstacle they belong to
   const L={},lights=[];let lo=1e9,hi=-1e9;for(const B of builders)for(const l of Object.values(B.L))if(l.d)for(let i=0;i<l.d.length;i+=2){if(l.d[i]<lo)lo=l.d[i];if(l.d[i]>hi)hi=l.d[i]}const when=(l,i)=>l.d?half((o.sign||1)*(.03+.97*(.78*(l.d[i/9*2]-lo)/Math.max(1,hi-lo)+.22*l.d[i/9*2+1]))):0;for(const B of builders){lights.push(...B.lights);for(const[n,l]of Object.entries(B.L)){const k=SAME[n]||n;(L[k]??=[]).push(l)}}
   // which one-unit cells are filled, for sky light
-  const X0=-114,Y0=-42,Z0=-150,NX=228,NY=100,NZ=234,occ=o.sky===false?null:new Uint8Array(NX*NY*NZ),cell=(x,y,z)=>{const i=Math.floor(x)-X0,j=Math.floor(y)-Y0,k=Math.floor(z)-Z0;return i<0||j<0||k<0||i>=NX||j>=NY||k>=NZ?-1:(j*NZ+k)*NX+i};
+  const X0=-150,Y0=-60,Z0=-210,NX=300,NY=170,NZ=360,occ=o.sky===false?null:new Uint8Array(NX*NY*NZ),cell=(x,y,z)=>{const i=Math.floor(x)-X0,j=Math.floor(y)-Y0,k=Math.floor(z)-Z0;return i<0||j<0||k<0||i>=NX||j>=NY||k>=NZ?-1:(j*NZ+k)*NX+i};
   if(occ)for(const n in L){if(NOLIT(n)||n==='water'||n==='cloud')continue;for(const{p}of L[n])for(let i=0;i<p.length;i+=9){const ax=p[i],ay=p[i+1],az=p[i+2],bx=p[i+3]-ax,by=p[i+4]-ay,bz=p[i+5]-az,cx=p[i+6]-ax,cy=p[i+7]-ay,cz=p[i+8]-az,m=Math.max(Math.abs(bx),Math.abs(by),Math.abs(bz),Math.abs(cx),Math.abs(cy),Math.abs(cz));if(m<.45)continue;const q=Math.min(24,Math.ceil(m/.8));
       for(let a=0;a<=q;a++)for(let b=0;b<=q-a;b++){const u=a/q,v=b/q,c=cell(ax+bx*u+cx*v,ay+by*u+cy*v,az+bz*u+cz*v);if(c>=0)occ[c]=1}}}
   const CS=12,grid=new Map();for(const l of lights)for(let a=Math.floor((l.p.x-l.d)/CS);a<=Math.floor((l.p.x+l.d)/CS);a++)for(let b=Math.floor((l.p.z-l.d)/CS);b<=Math.floor((l.p.z+l.d)/CS);b++){const k=a*4096+b;grid.has(k)||grid.set(k,[]);grid.get(k).push(l)}
   const out=[],a=V(),b=V(),c=V(),n=V(),d=V(),g=[0,0,0];
-  for(const name in L){const cells=new Map();for(const l of L[name]){const p=l.p;for(let i=0;i<p.length;i+=9){const k=o.chunk===false?0:Math.floor((p[i]+31)/CHUNK)*999+Math.floor((p[i+2]+31)/CHUNK);let q=cells.get(k);q||cells.set(k,q=[]);q.push(l,i)}}
+  for(const name in L){const cells=new Map();for(const l of L[name]){const p=l.p;for(let i=0;i<p.length;i+=9){const k=o.chunk===false?0:Math.floor((p[i]+48)/CHUNK)*999+Math.floor((p[i+2]+48)/CHUNK);let q=cells.get(k);q||cells.set(k,q=[]);q.push(l,i)}}
     for(const q of cells.values()){const T=q.length/2,P=new Float32Array(T*9),N=new Int8Array(T*12),K=new Uint16Array(T*12),G=NOLIT(name)?null:new Uint16Array(T*12);let bx0=1e9,by0=1e9,bz0=1e9,bx1=-1e9,by1=-1e9,bz1=-1e9;
       for(let t=0;t<T;t++){const l=q[t*2],i=q[t*2+1],p=l.p,C=l.c,wh=when(l,i);a.set(p[i],p[i+1],p[i+2]);b.set(p[i+3],p[i+4],p[i+5]);c.set(p[i+6],p[i+7],p[i+8]);n.copy(b).sub(a).cross(d.copy(c).sub(a)).normalize();const mx=(a.x+b.x+c.x)/3,my=(a.y+b.y+c.y)/3,mz=(a.z+b.z+c.z)/3;
         for(let k=0;k<3;k++){const x=p[i+k*3],y=p[i+k*3+1],z=p[i+k*3+2],w=t*9+k*3,v=t*12+k*4;P[w]=x;P[w+1]=y;P[w+2]=z;N[v]=n.x*127;N[v+1]=n.y*127;N[v+2]=n.z*127;K[v]=half(C[i+k*3]);K[v+1]=half(C[i+k*3+1]);K[v+2]=half(C[i+k*3+2]);K[v+3]=wh;

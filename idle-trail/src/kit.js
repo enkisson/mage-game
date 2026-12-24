@@ -68,9 +68,9 @@ export class Builder{
       if(o.chunk){const m2=new Map(),cs=o.chunk;for(let i=0;i<P.length;i+=9){const k=Math.floor(P[i]/cs)+','+Math.floor(P[i+2]/cs);let a=m2.get(k);a||m2.set(k,a=[]);a.push(i)}for(const I of m2.values()){const h=new THREE.BufferGeometry();for(const[nm,A]of[['position',P],['normal',N],['color',C],['gl',W]]){const F=new Float32Array(I.length*9);I.forEach((i,j)=>F.set(A.subarray(i,i+9),j*9));h.setAttribute(nm,new THREE.BufferAttribute(F,3))}const q=new THREE.Mesh(h,mats[n]||mats.solid);q.castShadow=!['glow','water','soft','beam'].includes(n);q.receiveShadow=n!=='glow'&&n!=='beam';q.userData.n=n;G.add(q)}continue}const m=new THREE.Mesh(g,mats[n]||mats.solid);m.castShadow=!['glow','water','soft','beam'].includes(n);m.receiveShadow=n!=='glow'&&n!=='beam';G.add(m)}
     return G}
 }
-export function terrain(B,{x0,x1,z0,z1,step,h,col,skirt}){
-  const nx=Math.round((x1-x0)/step),nz=Math.round((z1-z0)/step),P=[];
-  for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){let x=x0+i*step,z=z0+j*step;const e=i===0||j===0||i===nx||j===nz;if(!e){x+=(hash(i,j,1)-.5)*step*.55;z+=(hash(i,j,2)-.5)*step*.55}P.push(V(x,h(x,z),z))}
+export function terrain(B,{x0,x1,z0,z1,step,h,col,skirt,xs}){ // xs: columns of uneven width, fine in the middle
+  const nx=xs?xs.length-1:Math.round((x1-x0)/step),nz=Math.round((z1-z0)/step),P=[];
+  for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){let x=xs?xs[i]:x0+i*step,z=z0+j*step;const e=i===0||j===0||i===nx||j===nz;if(!e){x+=(hash(i,j,1)-.5)*(xs?Math.min(xs[i+1]-xs[i],xs[i]-xs[i-1]):step)*.55;z+=(hash(i,j,2)-.5)*step*.55}P.push(V(x,h(x,z),z))}
   const at=(i,j)=>P[j*(nx+1)+i],n=V(),u=V();
   const T=(a,b,c)=>{n.copy(b).sub(a).cross(u.copy(c).sub(a)).normalize();const m=a.clone().add(b).add(c).divideScalar(3);B.tri(a,b,c,col(m.x,m.y,m.z,n.y),{jit:.045})};
   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const a=at(i,j),b=at(i+1,j),c=at(i,j+1),d=at(i+1,j+1);if((i+j)%2){T(a,c,b);T(b,c,d)}else{T(a,c,d);T(a,d,b)}}

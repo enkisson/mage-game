@@ -6,22 +6,22 @@ import {C,pine,bush,tuft,flower,cloud} from '../src/nature.js';
 import {gorge,gorgeH,gw} from '../src/gorge.js';
 import {gob,goblinH,cata} from '../src/goblin.js';
 import {ship,chest,goblin} from '../src/chars.js';
-import {sc,makeEnv,dress,plant,house} from '../src/env.js';
+import {sc,BIG,makeEnv,dress,plant,house} from '../src/env.js';
 import {filmClear} from '../src/film.js';
 import {CLIPS} from '../src/clips.js';
 
 const step=(t,a)=>{let v=a[0][1];for(const[k,x]of a)if(t>=k)v=x;return v};
 const curve=pts=>new THREE.CatmullRomCurve3(pts.map(([x,z])=>V(x,0,z)),false,'centripetal');
 // Land every piece shares: a function of the distance to the seam, so both sides of it match.
-const rolling=(x,w)=>noise(x*.045,w*.045)*3.2+2+noise(x*.16,w*.16)*.7+ss(34,75,Math.abs(x))*7;
+const rolling=(x,w)=>noise(x*.045,w*.045)*3.2+2+noise(x*.16,w*.16)*.7+ss(60,115,Math.abs(x))*8;
 const farY=(x,w)=>1.2+noise(x*.02,w*.02+3)*3+ss(90,280,Math.hypot(x,w))*12;
-const seamY=x=>{const a=Math.abs(x),k=clamp(x,-62,62);return lerp(rolling(k,0)*ss(3.5,9,a),farY(x,0),ss(0,26,a-62))};
+const seamY=x=>{const a=Math.abs(x),k=clamp(x,-84,84);return lerp(rolling(k,0)*ss(3.5,9,a),farY(x,0),ss(0,26,a-84))};
 export const FORT=t=>t<5?5:t<10?8.6:t<15?7.6:t<20?8.2:7.2; // half the width of the camp or fort, in its own units
 const grandAt=t=>t>=25;
 
 // Where everything is. Used by the builder and by the running game, so it stays cheap and repeatable. k: how rich the treasure is, as a tier.
 export function layout(i,t,k=1){
-  const s=i?t?sc(t):2.3:sc(t),grand=grandAt(t),X=grand?105:t>=10?77:63,cell=grand?7/3:1.75,Y={i,t,k,s,X,cell,grand};
+  const s=i?t?sc(t):2.3*BIG:sc(t),grand=grandAt(t),X=grand?142:t>=10?116:t>=5?96:84,cell=grand?2.4:2,Y={i,t,k,s,u:s/BIG,X,cell,grand}; // u: the size people are drawn at
   if(!i){const hw=gw(t)/2,L=t<5?2.5:t<10?hw+1.1:t<15?hw+1.4:hw+1.6; // L: half the length of the bridge, in gorge units
     const z0=(t>=20?14.5:L+4.4)*s,z1=-(grand?20.5:t>=20?18.2:L+4.4)*s,x1=grand?s:0,shore=z0+step(t,[[1,14],[10,16],[25,17]]);
     Object.assign(Y,{hw,L,z0,z1,x0:0,x1,shore,zs:Math.min(z1-14,-s*10.2),sh:x=>shore+noise(x*.07,2)*3.4,
@@ -47,11 +47,12 @@ export function layout(i,t,k=1){
 // Returns finished builders; pack.js turns them into compact buffers.
 export function build(i,t,k=1){
   const Y=layout(i,t,k),{s,h,e,pd,pw,pwAt,sh,cx,cz,X,ZE,ZT,zs,grand,cell}=Y,out=[],gobs=out.gobs=[];
-  const mk=seed=>{const B=new Builder(seed);B.lite=B.nh=B.play=true;B.film=!i?t>=20?'gorge':undefined:grand?'goblin':undefined;B.gobs=gobs;out.push(B);return B};
-  // ground
+  const mk=seed=>{const B=new Builder(seed);B.lite=B.nh=B.play=true;B.film=!i?t>=20?'gorge':undefined:grand?'goblin':undefined;B.gobs=gobs;B.gs=.72;out.push(B);return B};
+  // ground: fine near the trail, coarser towards the edges
+  const xs=[0];{const fine=grand?56:44;while(xs.at(-1)<X)xs.push(Math.min(X+cell,xs.at(-1)+cell*(1+Math.max(0,xs.at(-1)-fine)*.022)));for(const x of xs.slice(1,-1))xs.unshift(-x);xs.unshift(-X)}
   {const B=mk(5),col=(x,y,z,n)=>{if(!i){const q=sh(x);if(z>q-8+noise(x*.3,z*.3)*1.6&&y<1.7&&n>.6)return y<-.55?'#bfa676':'#e6cf9a'}const d=pd(x,z),w=pwAt(z);return e.ground(x,y,z,n,()=>d<w?1:d<w+.9?.4:0)};
-    terrain(B,{x0:-X,x1:X+cell,z0:ZE,z1:i?ZT:ZE+Math.ceil((ZT-ZE)/cell+1)*cell,step:cell,h,col});
-    for(let x=-X;x<X+.1;x+=cell){const a=V(x,h(x,zs)-.02,zs),b=V(x+cell,h(x+cell,zs)-.02,zs),c=col(x,a.y,zs,1),D=V(0,-3,0),E=V(0,0,i?.5:-.5);B.tri(a,a.clone().add(D).add(E),b,c);B.tri(b,a.clone().add(D).add(E),b.clone().add(D).add(E),c);B.tri(a,b,a.clone().add(D).add(E),c);B.tri(b,b.clone().add(D).add(E),a.clone().add(D).add(E),c)}}
+    terrain(B,{x0:-X,x1:X+cell,z0:ZE,z1:i?ZT:ZE+Math.ceil((ZT-ZE)/cell+1)*cell,step:cell,xs,h,col});
+    for(let n=0;n<xs.length-1;n++){const x=xs[n],x2=xs[n+1],a=V(x,h(x,zs)-.02,zs),b=V(x2,h(x2,zs)-.02,zs),c=col(x,a.y,zs,1),D=V(0,-3,0),E=V(0,0,i?.5:-.5);B.tri(a,a.clone().add(D).add(E),b,c);B.tri(b,a.clone().add(D).add(E),b.clone().add(D).add(E),c);B.tri(a,b,a.clone().add(D).add(E),c);B.tri(b,b.clone().add(D).add(E),a.clone().add(D).add(E),c)}}
   // the obstacle
   {const B=mk(11);B.drop=true;if(!i){B.at(0,0,0,{s},()=>gorge(B,t,{X:X/s,face:true}));if(grand)CLIPS.gorge.set(B,{G:[0,0],s})}else if(t)B.at(0,0,0,{s},()=>{gob(B,t);if(!grand)yard(B,t)})
     else{B.at(5.4,h(5.4,3),3,{s:1.5,ry:-.35},()=>{B.cyl(.12,.16,3,6,C.woodD);B.box(2.7,1.1,.16,C.plank,0,1.7,.1,{rz:.06});B.ball(.42,'#efe6d0',0,3.1,.1,{rough:.05});for(const q of[-1,1]){B.cone(.12,.8,5,'#d9cba9',q*.42,3.2,.1,{rz:-q*.9});B.ball(.12,'#2a1c1a',q*.16,3.15,.46,{d:0})}B.beam([-1,1.95,.22],[.9,2.6,.22],.09,'#8b1f2c');B.beam([.9,1.95,.22],[-1,2.55,.22],.09,'#8b1f2c')});goblin(B,8.6,h(8.6,1),1,-.9,1.6);goblin(B,-7,h(-7,-1),-1,.9,1.6)}}
@@ -67,8 +68,8 @@ export function build(i,t,k=1){
     P.forEach((p,j)=>{const d=p.z;if(t<10||!i&&p.z>Y.shore-9||i&&Math.hypot(p.x-cx,p.z-cz)<Y.plat)return;const a=P[Math.max(0,j-1)],b=P[Math.min(P.length-1,j+1)],ry=Math.atan2(b.x-a.x,b.z-a.z),nx=Math.cos(ry),nz=-Math.sin(ry);for(let q=-2;q<=2;q++)if(B.R()<.72){const x=p.x+nx*(q*.95+B.r(-.15,.15)),z=d+nz*q*.95;B.box(B.r(.7,1.15),.1,B.r(.5,.85),B.pick(i&&t<25?['#8f8478','#7f766d','#9b9184']:['#c0b69f','#b1a893','#cbc2ab']),x,h(x,z)+.02,z,{ry:ry+B.r(-.4,.4)})}
       if(j%14===7&&!(grand&&!i&&Math.abs(d-Y.z1)<7))for(const q of[-1,1]){const x=p.x+nx*(pw+1.1)*q,z=d+nz*(pw+1.1)*q,y=h(x,z);B.box(.6,.4,.6,C.stoneD,x,y,z);B.box(.3,2.4,.3,C.stone,x,y,z);B.lantern(x,y+2.4,z,2)}})}
   // plants keep their places from tier to tier
-  {const B=mk(41),n=(grand?760:t>=10?600:450)*(i?t?.85:.62:.8);for(let j=0,c=0;j<4200&&c<n;j++){B.R=rng(j*97+13+i*7e5);const x=B.r(-105,105),z=B.r(i?-128:-76,i?66:62);if(Math.abs(x)>X-2||z<ZE+2||z>ZT-2||!ok(x,z,1.4))continue;if(!i&&t>=10&&Math.abs(z)<s*6.5&&B.R()<.6)continue;plant(B,e,x,h(x,z)-.15,z,B.r(1.15,1.95)*(pd(x,z)<8?.75:1));c++}
-    for(let j=0;j<(i?360:300);j++){B.R=rng(j*131+7+i*5e5);const x=B.r(-44,44),z=B.r(ZE+4,i?ZT-1:Y.shore-9);if(!ok(x,z,0)||e.b(x,z)>.5)continue;const y=h(x,z),r=B.R();if(r<.3)bush(B,x,y,z,B.r(1,1.7));else if(r<.45)B.rock(B.r(.4,1.1),C.rock,x,y,z);else if(r<.75)B.at(x,y,z,{s:2},()=>tuft(B,0,0,0));else B.at(x,y,z,{s:2},()=>flower(B,0,0,0))}}
+  {const B=mk(41),n=(grand?900:t>=10?760:620)*(i?t?.95:.62:.8);for(let j=0,c=0;j<6500&&c<n;j++){B.R=rng(j*97+13+i*7e5);const x=B.r(-142,142),z=B.r(i?-190:-112,i?112:100);if(Math.abs(x)>X-2||z<ZE+2||z>ZT-2||!ok(x,z,1.4))continue;plant(B,e,x,h(x,z)-.15,z,B.r(1.3,2.25)*(pd(x,z)<8?.75:1));c++}
+    for(let j=0;j<(i?520:420);j++){B.R=rng(j*131+7+i*5e5);const x=B.r(-60,60),z=B.r(ZE+4,i?ZT-1:Y.shore-9);if(!ok(x,z,0)||e.b(x,z)>.5)continue;const y=h(x,z),r=B.R();if(r<.3)bush(B,x,y,z,B.r(1,1.7));else if(r<.45)B.rock(B.r(.4,1.1),C.rock,x,y,z);else if(r<.75)B.at(x,y,z,{s:2},()=>tuft(B,0,0,0));else B.at(x,y,z,{s:2},()=>flower(B,0,0,0))}}
   if(!i)harbour(mk(53),Y,t,H);else treasure(mk(61),Y,k);
   out.far=far(Y,i,t);return out}
 
@@ -79,7 +80,7 @@ function harbour(B,Y,t,H){const{h,sh,shore,X}=Y;
   { // foam where the sea meets the sand, and a thinner broken line further out
     const E=[];for(let x=-X+1;x<X;x+=1.15){let z=sh(x)-6;for(let k=0;k<80&&h(x,z)>-.6;k++)z+=.2;const n=noise(x*.42,7)*.55+noise(x*1.1,3)*.35,w=noise(x*.16,11);const y=(z,d)=>Math.max(d,h(x,z)+.05);E.push([V(x,y(z-.5+n*.5,-.5),z-.5+n*.5),V(x,-.5,z+.55+n*.8),V(x,-.49,z+2.5+n),V(x,-.49,z+2.5+n+Math.max(0,w)*.75)])}
     for(let i=0;i<E.length-1;i++)for(const k of[0,2]){const[a,c]=[E[i][k],E[i][k+1]],[b,d]=[E[i+1][k],E[i+1][k+1]];if(c.z-a.z+d.z-b.z<.12)continue;B.tri(a,c,d,'#e6f5f2',{layer:'soft',jit:.02});B.tri(a,d,b,'#e6f5f2',{layer:'soft',jit:.02})}}
-  for(let i=0;i<16;i++){const x=B.r(-44,44);if(Math.abs(x-4)<13)continue;B.rock(B.r(.9,2.6),C.rock,x,-.5,sh(x)+B.r(-3,4))}
+  for(let i=0;i<24;i++){const x=B.r(-70,70);if(Math.abs(x-4)<13)continue;B.rock(B.r(.9,2.6),C.rock,x,-.5,sh(x)+B.r(-3,4))}
   const dk=(x,a,b,w)=>{for(let z=a;z<b;z+=.62)B.box(w,.2,.55,B.pick([C.plank,'#94663e','#b98a58']),x,.85,z,{ry:B.r(-.03,.03)});for(let z=a+2;z<b+.1;z+=3.6)for(const q of[-1,1]){B.cyl(.24,.27,4.6,6,C.woodD,x+q*w/2,-2.8,z);if(t>=10)B.lantern(x+q*w/2,1.8,z,1.8)}};
   dk(2.5,shore-4,shore+(t<5?12:18),t<5?3:4.4);if(t<5)ship(B,6.6,-1.35,shore+9,-.5,1.9,1);else ship(B,9.4,-2.6,shore+12.5,-2.85,2,10);if(t>=20){dk(-16,shore-3,shore+14,3.6);ship(B,-22,-2.4,shore+9,2.95,1.7,10)}
   for(const[x,z,r]of H){house(B,x,Math.max(.1,h(x,z)),z,r,1.55)}

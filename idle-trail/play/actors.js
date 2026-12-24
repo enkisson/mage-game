@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import {Builder,V} from '../src/kit.js';
 import {rig} from '../src/film.js';
+import {MOVE,LAND,makeGear} from './ways.js';
 const ss=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
 // merge a builder's layers into one lit geometry; glowing parts light themselves
 function flat(B,M,bone,out){const a=V(),b=V(),c=V(),n=V(),d=V(),nm=new THREE.Matrix3().getNormalMatrix(M);
@@ -18,10 +19,10 @@ function kit(type){if(KIT[type])return KIT[type];const raw=fn=>{const o=new THRE
 // golden adventurers share the shape and only change colour
 const gilded=k=>{if(k.gold)return k.gold;const g=k.g.clone(),c=g.attributes.color;for(let i=0;i<c.count;i++){const l=.3*c.getX(i)+.59*c.getY(i)+.11*c.getZ(i),b=.34+1.15*Math.min(1,l);c.setXYZ(i,1.35*b,.86*b,.2*b)}const e=g.attributes.gl;for(let i=0;i<e.count;i++)e.setXYZ(i,e.getX(i)*1.7,e.getY(i)*1.5,e.getZ(i)*1.1);return k.gold=g};
 // How each kind of adventurer does things: a trail, a landing, and their own way of tumbling
-const air=a=>a==='jump'||a==='flip'||a==='skyfall',fl=u=>Math.sin(u*17)*.13+Math.sin(u*29)*.05,T2=Math.PI*2;
-const style=(trail,pw,sz,land,pose,during)=>({trail,pw,sz,pose,flair(fx,h,seg,c,x){const p=h.root.position,L=x.seg;x.seg=seg;if(L&&L!==seg&&air(L.a)&&!air(seg.a)&&seg.a!=='surf'&&seg.a!=='hang'&&!seg.free)land(fx,p.clone().add(V(0,.12,0)));if(during&&air(seg.a)&&Math.random()<.35)during(fx,p.clone().add(V(0,.8,0)))}});
+const air=a=>a==='jump'||a==='flip'||a==='skyfall'||a==='way',fl=u=>Math.sin(u*17)*.13+Math.sin(u*29)*.05,T2=Math.PI*2;
+const style=(trail,pw,sz,land,pose,during)=>({trail,pw,sz,pose,flair(fx,h,seg,c,x){const p=h.root.position,L=x.seg;x.seg=seg;if(L&&L!==seg&&air(L.a)&&!air(seg.a)&&seg.a!=='surf'&&seg.a!=='hang'&&!seg.free)(L.a==='way'?LAND[h.type]:land)(fx,p.clone().add(V(0,.1,0)));if(during&&air(seg.a)&&Math.random()<.35)during(fx,p.clone().add(V(0,.8,0)))}});
 export const STYLE={
-  knight:style('spark',1,1,(f,p)=>f.wave({at:p,s:1.9,c:'#cfe0ff',d:.45}),undefined),
+  knight:style('spark',1,1,(f,p)=>f.wave({at:p,s:1.2,c:'#cfe0ff',d:.45}),undefined),
   // floats and twirls instead of tumbling
   wizard:style('blue',.1,.5,(f,p)=>f.add({n:14,kind:'blue',t:0,pw:.45,sz:.8},p),(r,a,t,k,seg)=>{if(a!=='flip')return;const e=ss(.04,.95,k);r.mid.rotation.set(.35*Math.sin(k*Math.PI),(seg.spin||1)*T2*2*e,0);r.armL.rotation.set(-2.5,0,-.9);r.armR.rotation.set(-2.5,0,.9);r.legL.rotation.set(-.35,0,-.1);r.legR.rotation.set(.3,0,.1);r.shinL.rotation.x=.9;r.shinR.rotation.x=.7;r.torso.rotation.x=0;r.cape.rotation.x=1.25},(f,p)=>f.add({n:1,kind:'blue',t:0,pw:.25,sz:.8},p)),
   // whirls the axe round on the way over
@@ -29,18 +30,18 @@ export const STYLE={
   // light on their feet: a twisting layout, arms out
   elf:style('leaf',.16,.45,(f,p)=>f.add({n:9,kind:'leaf',t:0,pw:.8,sz:.8},p),(r,a,t,k,seg,ph,u)=>{if(a==='flip'){const e=ss(.05,.93,k);r.mid.rotation.y=T2*e;const o=Math.sin(k*Math.PI);r.legL.rotation.x=-1.7+1.5*o;r.legR.rotation.x=-1.6+1.6*o;r.shinL.rotation.x=.25+(1-o)*.8;r.shinR.rotation.x=.2+(1-o)*.7;r.torso.rotation.x=.1;r.armL.rotation.set(-.4,0,-1.45);r.armR.rotation.set(-.4,0,1.45)}else if(a==='run')r.torso.rotation.x=.34}),
   // a cannonball that spins twice as fast and lands like a hammer
-  dwarf:style('rock',.06,.3,(f,p)=>{f.wave({at:p,s:3,c:'#ffb45a',d:.5});f.add({n:7,kind:'rock',t:0,pw:.55,sz:.55},p);f.add({n:7,kind:'dust',t:0,pw:.8,sz:1},p)},(r,a,t,k,seg)=>{if(a!=='flip')return;r.mid.rotation.x=(seg.spin||1)*T2*2*ss(.03,.95,k);r.legL.rotation.x=r.legR.rotation.x=-2;r.shinL.rotation.x=r.shinR.rotation.x=2.2;r.torso.rotation.x=.7}),
+  dwarf:style('dust',.06,.22,(f,p)=>{f.wave({at:p,s:1.9,c:'#ffb45a',d:.5});f.add({n:7,kind:'rock',t:0,pw:.55,sz:.55},p);f.add({n:7,kind:'dust',t:0,pw:.8,sz:1},p)},(r,a,t,k,seg)=>{if(a!=='flip')return;r.mid.rotation.x=(seg.spin||1)*T2*2*ss(.03,.95,k);r.legL.rotation.x=r.legR.rotation.x=-2;r.shinL.rotation.x=r.shinR.rotation.x=2.2;r.torso.rotation.x=.7}),
   // the horse does everything the knight does
-  rider:style('dust',.1,.35,(f,p)=>f.add({n:12,kind:'dust',t:0,pw:1,sz:1},p),(r,a,t,k,seg,ph,u)=>{const h=r.horse,L=h.legs,go=a==='run'||a==='tip'||a==='walk',S=(i,x,y)=>{L[i][0].rotation.x=x;L[i][1].rotation.x=y},w=ph*.62;for(const[l,q]of[[r.legL,-1],[r.legR,1]])l.rotation.set(-.75,0,q*.55);r.shinL.rotation.x=r.shinR.rotation.x=.85;h.trunk.rotation.set(0,0,0);h.neck.rotation.set(0,0,0);h.tail.rotation.set(.2+fl(u)*2,0,0);
+  rider:style('dust',.1,.35,(f,p)=>f.add({n:12,kind:'dust',t:0,pw:1,sz:1},p),(r,a,t,k,seg,ph,u)=>{const h=r.horse,L=h.legs,go=a==='run'||a==='tip'||a==='walk'||a==='way',S=(i,x,y)=>{L[i][0].rotation.x=x;L[i][1].rotation.x=y},w=ph*.62;for(const[l,q]of[[r.legL,-1],[r.legR,1]])l.rotation.set(-.75,0,q*.55);r.shinL.rotation.x=r.shinR.rotation.x=.85;h.trunk.rotation.set(0,0,0);h.neck.rotation.set(0,0,0);h.tail.rotation.set(.2+fl(u)*2,0,0);
     if(go){const s=Math.sin(w),c=Math.cos(w);S(0,-s*.95-.1,.5+.6*Math.max(0,c));S(1,-Math.sin(w+.5)*.95-.1,.5+.6*Math.max(0,Math.cos(w+.5)));S(2,Math.sin(w+.3)*.9,.4+.5*Math.max(0,-c));S(3,Math.sin(w+.8)*.9,.4+.5*Math.max(0,-Math.cos(w+.8)));r.mid.position.y=.74+.12*Math.abs(c);r.mid.rotation.x=.09*s;h.neck.rotation.x=.16*c+.1;h.tail.rotation.x=.9+fl(u)*2;r.torso.rotation.set(.3,0,0);r.armL.rotation.set(-.9,0,-.15);r.armR.rotation.set(-1.9+.15*s,0,.3)}
     else if(air(a)||a==='nova'||a==='glide'||a==='slash'){const o=Math.sin(Math.min(1,k)*Math.PI);S(0,-1.35*o-.2,1.5*o+.1);S(1,-1.1*o-.2,1.3*o+.1);S(2,.95*o,.5);S(3,1.15*o,.4);h.tail.rotation.x=1.1;h.neck.rotation.x=-.2*o}
     else if(a==='hang'){r.mid.position.y=.72-.55;const q=Math.sin(u*7);S(0,-.5+q*.6,.9);S(1,-.5-q*.6,.9);S(2,.2-q*.6,.7);S(3,.2+q*.6,.7);h.neck.rotation.x=-.25}
     else if(a==='slide'){r.mid.rotation.x=-.5;r.mid.position.y=.5;S(0,-1.2,.1);S(1,-1.05,.1);S(2,-1.25,1.2);S(3,-1.15,1.1);h.neck.rotation.x=.5;r.torso.rotation.x=-.75;r.head.rotation.x=.5}
-    else if(a==='cheer'){const j=Math.abs(Math.sin(t*5));r.mid.rotation.x=-.5*j;r.mid.position.y=.72+.12*j;S(0,-1.2*j,1.4*j);S(1,-.9*j,1.6*j);S(2,.45*j,0);S(3,.45*j,0)}
+    else if(a==='cheer'||a==='charge'){const j=a==='charge'?ss(0,.7,k):Math.abs(Math.sin(t*5));r.mid.rotation.x=-.5*j;r.mid.position.y=.72+.12*j;S(0,-1.2*j,1.4*j);S(1,-.9*j,1.6*j);S(2,.45*j,0);S(3,.45*j,0)}
     else{const q=Math.sin(u*2.2);S(0,0,0);S(1,Math.max(0,q)*-.5,Math.max(0,q)*.8);S(2,0,0);S(3,0,0);h.neck.rotation.x=.12*Math.sin(u*1.3);r.mid.position.y=Math.max(r.mid.position.y,.7)}})};
 const blobG=new THREE.CircleGeometry(1,18).rotateX(-Math.PI/2),blobM=new THREE.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,vertexShader:'varying vec2 p;void main(){p=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 p;void main(){float r=dot(p,p);gl_FragColor=vec4(.05,.05,.12,.5*(1.-r)*(1.-r*.3));}'});
-export function makeHero(type,mats,scene,gold=false){const k=kit(type),none=()=>new THREE.Object3D(),r=rig(type,none),bones=[];r.root.traverse(g=>{if(g.isGroup)bones.push(g)});
-  const m=new THREE.SkinnedMesh(gold?gilded(k):k.g,mats.actor.solid);m.bindMode='detached';m.bind(new THREE.Skeleton(bones,k.inv),new THREE.Matrix4());m.frustumCulled=false;m.receiveShadow=true;const blob=new THREE.Mesh(blobG,blobM);blob.visible=false;scene.add(m,blob);r.mesh=m;r.blob=blob;r.type=type;r.gold=gold;r.after=STYLE[type].pose;r.show=v=>{m.visible=v;if(!v)blob.visible=false};r.show(false);return r}
+export function makeHero(type,mats,scene,gold=false,mk=null){const k=kit(type),none=()=>new THREE.Object3D(),r=rig(type,none),bones=[];r.root.traverse(g=>{if(g.isGroup)bones.push(g)});
+  const m=new THREE.SkinnedMesh(gold?gilded(k):k.g,mats.actor.solid);m.bindMode='detached';m.bind(new THREE.Skeleton(bones,k.inv),new THREE.Matrix4());m.frustumCulled=false;m.receiveShadow=true;const blob=new THREE.Mesh(blobG,blobM);blob.visible=false;scene.add(m,blob);r.mesh=m;r.blob=blob;r.type=type;r.gold=gold;{const p=STYLE[type].pose;r.after=(r,a,...o)=>{if(MOVE[type]&&(a==='way'||a==='charge'))MOVE[type](r,a,...o);else p?.(r,a,...o)}}r.show=v=>{m.visible=v;if(!v)blob.visible=false};r.show(false);return mk?makeGear(r,type,mk):r}
 // The eagle: a body and two wings, each wing with an elbow, so it really flaps
 const INNER=1.7;
 function wingPart(B,q,outer){const top='#8a5a34',mid='#6f4628',dark='#4c2f1b',tip='#33200f',quad=(a,b,c,d,col,th=.07)=>{const f=(p,y)=>V(q*p[0],p[1]+y,p[2]),T=[a,b,c,d].map(p=>f(p,th/2)),U=[a,b,c,d].map(p=>f(p,-th/2)),t=(x,y,z,k=col)=>q>0?B.tri(x,y,z,k,{jit:.05}):B.tri(x,z,y,k,{jit:.05});t(T[0],T[2],T[1]);t(T[0],T[3],T[2]);t(U[0],U[1],U[2],dark);t(U[0],U[2],U[3],dark);for(let i=0;i<4;i++){const j=(i+1)%4;t(T[i],T[j],U[j]);t(T[i],U[j],U[i])}};
