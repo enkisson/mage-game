@@ -5,7 +5,7 @@ const DO=[['See {n} running leaps','Splash {n} adventurers','Outrun the collapse
 const PLACE=['gorge','stronghold'],hash=n=>{const s=Math.sin(n*127.1+3.7)*43758.5453;return s-Math.floor(s)};
 export const best=s=>Math.max(...s.o.map((o,i)=>o.tier?SITE[i].moments(o.tier,o.thrill):0));
 // Everything that can be asked for right now
-export function choices(s,n){const c=[],k=2+n%3;
+export function choices(s,n){const c=[],k=2+n%3;if(s.o.some(o=>o.tier===MAX_TIER)){const i=s.o[1].tier===MAX_TIER?1:0,L=s.o[i].lv;c.push({k:'legend',i,need:(Math.floor(L/10)+1)*10,t:`Reach legend level {n} at the ${PLACE[i]}`})}
   s.o.forEach((o,i)=>{if(!o.tier)return;if(o.tier<MAX_TIER)c.push({k:'tier',i,need:Math.min(MAX_TIER,o.tier+(o.tier<8?2:1)),t:`Grow the ${PLACE[i]} to tier {n}`});for(let h=0;h<o.thrill;h++)c.push({k:'do',i,h,need:k,t:DO[i][h]});if(o.thrill<MAX_THRILL&&canThrill(o))c.push({k:'thrill',i,need:o.thrill+1,t:`Own {n} thrills at the ${PLACE[i]}`})});
   const b=best(s);if(b<8&&s.o.some(o=>o.tier&&canThrill(o)))c.push({k:'chain',need:b+1,t:'Reach a x{n} chain'});
   c.push({k:'cheer',need:4+n%4,t:'Tap {n} adventurers to cheer them on'});if(n>1)c.push({k:'ride',need:1+n%2,t:n%2?'Ride along for {n} crossings':'Ride along for a crossing'});if(n>3)c.push({k:'gold',need:1,t:'Catch a golden adventurer'});if(n>3)c.push({k:'perfect',need:1+n%3,t:n%3?'Land {n} perfect taps on a ride':'Land a perfect tap on a ride'});c.push({k:'chest',need:k,t:'Send {n} heroes to the treasure'});return c}
@@ -13,7 +13,7 @@ const FIRST=[{k:'tier',i:0,need:2,t:'Grow the gorge to tier {n}'},{k:'cheer',nee
 export const all=s=>[s.goal,...(s.wait||[])].filter(Boolean);
 // old: the goal just finished, so the same kind does not come straight back
 export function next(s,n,old=null){const g=FIRST[n];if(g&&!done(s,{...g,have:0})&&!all(s).some(q=>q.k===g.k))return{...g,n,have:0};if(!s.o[1].tier&&s.o[0].tier>=OPEN.tier-2&&!all(s).some(g=>g.k==='open'))return{k:'open',i:1,need:1,t:'Open the goblin stronghold',n,have:0};const id=q=>q.k==='ride'||q.k==='perfect'||q.k==='chest'?'r':q.k+':'+(q.h??''),held=[old,...all(s)].filter(Boolean).map(id),c=choices(s,n).filter(q=>!held.includes(id(q)));return{...c[Math.floor(hash(n)*c.length)],n,have:0}}
-export const have=(s,g)=>g.k==='tier'?s.o[g.i].tier:g.k==='thrill'?s.o[g.i].thrill:g.k==='open'?+(s.o[1].tier>0):g.have;
+export const have=(s,g)=>g.k==='tier'?s.o[g.i].tier:g.k==='thrill'?s.o[g.i].thrill:g.k==='open'?+(s.o[1].tier>0):g.k==='legend'?s.o[g.i].lv:g.have;
 export const done=(s,g)=>have(s,g)>=g.need;
 export const text=g=>g.t.replace('{n}',g.need);
 // something happened: counts it if the goal asks for it
