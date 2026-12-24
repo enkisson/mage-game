@@ -25,10 +25,10 @@ export class Builder{
     const a=g.attributes.position,L=this.layer(layer),v=V(),c=new THREE.Color(color);let k=1,skip=false;const dy=this.drop?M.elements[13]:0,dr=this.drop?hash(M.elements[12],M.elements[14],dy):0;
     for(let i=0;i<a.count;i++){if(i%(quad?6:3)===0)k=(1+(this.R()-.5)*2*jit)*mul;
       if(i%3===0){skip=false;for(let e=0;e<3;e++){const A=i+e,Z=i+(e+1)%3;if(Math.abs(a.getX(A)-a.getX(Z))+Math.abs(a.getY(A)-a.getY(Z))+Math.abs(a.getZ(A)-a.getZ(Z))<.004)skip=true}} // slivers at cone tips are invisible
-      if(skip)continue;v.fromBufferAttribute(a,i).applyMatrix4(M);L.p.push(v.x,v.y,v.z);L.c.push(c.r*k,c.g*k,c.b*k);if(this.drop&&i%3===2)(L.d??=[]).push(dy,dr)}
+      if(skip)continue;v.fromBufferAttribute(a,i).applyMatrix4(M);L.p.push(v.x,v.y,v.z);L.c.push(c.r*k,c.g*k,c.b*k);if(this.drop&&layer!=='water'&&i%3===2)(L.d??=[]).push(dy,dr)}
     return this}
   tri(a,b,c,color,{layer='solid',jit=.05,mul=1}={}){const L=this.layer(layer),q=new THREE.Color(color),k=(1+(this.R()-.5)*2*jit)*mul,v=V();
-    for(const p of[a,b,c]){v.copy(p).applyMatrix4(this.m);L.p.push(v.x,v.y,v.z);L.c.push(q.r*k,q.g*k,q.b*k)}if(this.drop)(L.d??=[]).push(v.y,hash(Math.floor(v.x),Math.floor(v.z),3))}
+    for(const p of[a,b,c]){v.copy(p).applyMatrix4(this.m);L.p.push(v.x,v.y,v.z);L.c.push(q.r*k,q.g*k,q.b*k)}if(this.drop&&L!==this.L.water)(L.d??=[]).push(v.y,hash(Math.floor(v.x),Math.floor(v.z),3))}
   // y is always the base of the shape
   box(w,h,d,col,x=0,y=0,z=0,o={}){return this.add(new THREE.BoxGeometry(w,h,d).translate(0,h/2,0),col,{p:[x,y,z],r:[o.rx||0,o.ry||0,o.rz||0],quad:true,...o})}
   cyl(rt,rb,h,n,col,x=0,y=0,z=0,o={}){return this.add(new THREE.CylinderGeometry(rt,rb,h,n).translate(0,h/2,0),col,{p:[x,y,z],r:[o.rx||0,o.ry||0,o.rz||0],...o})}

@@ -31,15 +31,17 @@ Finished images are in `concepts/`.
 
 `models/` has the three tier 30 buildings as GLB files for use in other projects, with their own README. `export.mjs` makes them.
 
-## Playable gorge
+## Playable game: Gorge and Goblin Stronghold
 
-`play/` is the first playable piece: the Gorge on its own, made for an iPhone held upright. It reuses the obstacle, hero and film code in `src/`.
+`play/` is the playable game, made for an iPhone held upright. Adventurers land, cross the gorge, storm the stronghold (opens at gorge tier 10), touch the chest and leave by eagle. It reuses the obstacle, hero and film code in `src/`.
 
-- `node play/build.mjs` makes one self-contained page, `out/gorge.html`. Add `#test` to the address for the test hooks (the game then only moves when told to).
-- `economy.js`: all gold rules. Grandeur is many small upgrades per tier: 10 to leave tier 1, slowly rising to 500 to leave tier 29 (`STEPS`), priced by `FIRST`. `sim.mjs` prints the timeline (tier 10 in under 3 minutes, 20 in 12, 30 in 42), and `sim.mjs fit` works out new prices.
-- `land.js` builds the world for a tier, `pack.js` bakes its light and packs it. Both run in a worker, and the next tier is built ahead of time, so an upgrade swaps in at once.
-- `routes.js`: the route made from the thrills you own (tiers 1 to 24). From tier 25 it plays the film's route, and the boss needs the ninth thrill.
+- `node play/build.mjs` makes one self-contained page, `out/gorge.html`, with the Home Screen icon from `play/icon.png`. Add `#test` to the address for the test hooks (the game then only moves when told to), or `#test-live` for hooks on the running game.
+- `economy.js`: all gold rules, one entry per obstacle in `SITE`. Grandeur is many small upgrades per tier: 10 to leave tier 1, slowly rising to 500 to leave tier 29 (`STEPS`). `sim.mjs` prints the timeline (gorge tier 30 in about 41 minutes of play, everything in about 77) and lists any purchase that would lower income.
+- `land.js` builds the world as two strips that meet at z = 0, one per obstacle, so an upgrade rebuilds only its own strip. `pack.js` bakes its light and records when each piece drops into place for the build animation. Both run in a worker, one tier ahead.
+- `routes.js` (gorge) and `hold.js` (stronghold): the route made from the thrills you own, with three versions of each (`v` 0 to 2). From tier 25 they play the film's route, and the boss needs the ninth thrill.
+- `actors.js`: six kinds of adventurer, each with its own trail, landing and tumbling style, plus the golden ones. `weather.js`: a day of just under five minutes with sunset, night and storms. `goals.js`: the small targets. `sound.js`: effects and the music that builds with the chain.
 - `decor.js`: trail decorations that appear while the Grandeur bar fills, in wood, then stone, then gold.
-- `show.js` runs a crossing, its effects and the ride camera. `flow()` turns the camera wishes of a route into one unbroken move that keeps walls and trees out of the way; `glide` in `main.js` flies back to the next adventurer. The picture may only change size right before a frame is drawn (`size()`), because resizing wipes it to black.
-- Checks: `check.mjs` (every tier with every set of thrills), `robot.cjs climb|play|save|small|black|bugs` and `robot.cjs ride 12:5 ...` (real taps on the real page), `shots.cjs` (stills), `strip.cjs` (contact sheet of a ride), `sight.cjs` (is the hero hidden, does a route go through stone). The `.mjs` checks need bundling with esbuild first.
+- `show.js` runs a crossing, its effects and the ride camera. `flow()` turns the camera wishes of a route into one unbroken move that keeps walls and trees out of the way; `glide` in `main.js` joins it to the trail. The picture may only change size right before a frame is drawn (`size()`), because resizing wipes it to black.
+- Adding a third obstacle: a `SITE` entry, a routes file like `hold.js`, a strip in `land.js`, and an entry in `sites` in `main.js`.
+- Checks: `sh play/checks.sh` (every tier, thrill set and version of both obstacles, saves, goals, balance; a few seconds), `robot.cjs climb|play|save|small|black|bugs` and `robot.cjs ride 14:6:9:4 ...` (gorge tier:thrills:stronghold tier:thrills, real taps on the real page), `shots.cjs` (stills), `strip.cjs` (contact sheet of a ride), `sight.cjs` (is the hero hidden, does a route go through stone).
 - Speed on a real iPhone has to be read from the phone: Settings, Show frames per second.
