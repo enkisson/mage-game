@@ -1,6 +1,6 @@
 // What an adventurer does at the goblin stronghold. Tiers 1-24 use routes made here from the thrills you own; tier 25 and up play the film's route.
 import * as THREE from 'three';
-import {V,lerp,clamp,ss,hash} from '../src/kit.js';
+import {V,lerp,clamp,ss,hash,VIEW} from '../src/kit.js';
 import {C} from '../src/nature.js';
 import {goblin,troll} from '../src/chars.js';
 import {king} from '../src/goblin.js';
@@ -71,7 +71,7 @@ function fort(A,{t,S,T,P,on,m,beast,z0}){const N=t<5?22:46,e=ARR(t,on),D0=T.r0;
   const down=V();
   return(q,p,idle)=>{const off=!!idle;
     if(A.aro){let n=0;if(!off&&on(2))for(const a of aim){const u=(a.T-q)/.6;if(u>1||q>a.T+2.6)continue;a0.copy(a.to).addScaledVector(a.fr,Math.max(0,u));a1.copy(a.fr).negate().normalize();const s=q>a.T+2?1-(q-a.T-2)/.6:1;A.aro.setMatrixAt(n++,m4.compose(a0,qt.setFromUnitVectors(fwd,a1),down.setScalar(Math.max(.01,s))))}A.aro.count=n;if(n)A.aro.instanceMatrix.needsUpdate=true}
-    if(A.beast){const b=off?null:beast(q);A.beast.visible=!!b;if(b){A.beast.position.copy(b);if(!b.y)A.beast.position.y=Math.abs(Math.sin(q*11))*.35;A.beast.rotation.set(b.y?.055*(q-T.beast-.62)*10.5:Math.sin(q*22)*.05,-m*PI/2,0,'YXZ')}}
+    if(A.beast){const b=off?null:beast(q);A.beast.visible=!!b;if(b){A.beast.scale.setScalar(lerp(.6,1,VIEW.k));A.beast.position.copy(b);if(!b.y)A.beast.position.y=Math.abs(Math.sin(q*11))*.35;A.beast.rotation.set(b.y?.055*(q-T.beast-.62)*10.5:Math.sin(q*22)*.05,-m*PI/2,0,'YXZ')}}
     if(A.gb)A.gb.forEach((g,i)=>{g.visible=on(4);if(!g.visible)return;const b=P.b?P.b[i]:[i-1,S+4];if(off){g.position.set(b[0],Math.max(0,Math.sin(uTime()*5+i*2))*.12,b[1]);g.rotation.y=.2*(i-1);g.scale.set(1,1,1);return}const d=q-P.bt[i];let y=1;if(d>-.05&&d<.7){y=1-.55*Math.exp(-Math.max(0,d)*7)*Math.cos(d*16)}g.position.set(b[0],d<0?Math.max(0,Math.sin(q*7+i*2))*.12:0,b[1]);g.scale.set(1/Math.sqrt(y),y,1/Math.sqrt(y));g.rotation.y=Math.atan2(p.x-b[0],p.z-b[1])});
     if(A.frame){const v=on(5);A.frame.visible=A.arm.visible=A.lever.visible=v;if(v){const c=P.c||[cat(t),fireZ(t)],z=c[1]-3.05,sw=off||q<T.fly?0:q>T.fly+3?Math.max(0,1-(q-T.fly-3)/1.2):Math.min(1,(q-T.fly)/.16);A.frame.position.set(c[0],0,z-.1);A.arm.position.set(c[0],2.2,z);A.arm.rotation.x=-1.75*sw+(!off&&q>T.fly+.16&&q<T.fly+3?.2*Math.exp(-(q-T.fly)*3)*Math.sin((q-T.fly)*18):0);A.lever.position.set(c[0]-2,Math.abs(Math.sin((off?uTime():q)*6))*.12,z+1.4);A.lever.rotation.y=1.6}}
     if(A.troll){A.troll.visible=on(6);const w=off||!on(6)?-9:q-T.toss;A.troll.position.set(2.3,0,-S-7.6);A.troll.rotation.set(w<-.6||w>1.4?.05*Math.sin((off?uTime():q)*3):w<0?.36*ss(-.6,-.1,w):.36-.85*ss(0,.15,w)*(1-ss(.6,1.3,w)),w>.3&&w<5?ss(.3,1,w)*PI*.8:0,0,'YXZ')}

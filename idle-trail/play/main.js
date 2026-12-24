@@ -1,6 +1,6 @@
 // The adventurers' forest, playable. Two obstacles on one trail: the gorge, then the goblin stronghold, then the treasure.
 import * as THREE from 'three';
-import {V,lerp,clamp,ss} from '../src/kit.js';
+import {VIEW,V,lerp,clamp,ss} from '../src/kit.js';
 import {makeMats,skyDome} from '../src/look.js';
 import {pose} from '../src/film.js';
 import {layout,build,backdrop} from './land.js';
@@ -103,7 +103,7 @@ const gain=n=>{if(moving)return 0;const v=n*(S.boost?20:1);S.gold+=v;dirty=true;
 const mine=o=>ride?!!star&&(o.cross?.a===star):fo===o.i; // is this the obstacle being watched?
 // riding along pays half as much again; riding a golden adventurer pays triple
 const extra=a=>ride&&star===a&&rideK>.5?(a.gold?3:1.5):1;
-function fire(o){return(ev,sh)=>{const[t,k,a,b]=ev,ridden=rideK>.5&&star&&o.cross?.a===star,loud=ridden?.8:mine(o)?.32:.07,who=o.cross?.a;if(k==='fx')o.fx.add(a,a.at.isVector3?a.at:a.at(a.t));else if(k==='wave')o.fx.wave(a);else if(k==='sfx')sound.play(a,Math.min(1.4,b)*loud);else if(k==='shake'){if(!calm&&mine(o))shake=Math.max(shake,a*(ridden?.5:.14))}else if(k==='flash'){if(!calm&&mine(o))flash={a:a[1]*(ridden?.8:.12),d:a[3]||.35,t:0,c:new THREE.Color(a[2]||'#fff')}}else if(k==='card'){if(ridden)bossCard(a)}
+function fire(o){return(ev,sh)=>{const[t,k,a,b]=ev;if(raise?.o===o&&raise.t<raise.d*.75&&(k==='fx'||k==='wave'))return;const ridden=rideK>.5&&star&&o.cross?.a===star,loud=ridden?.8:mine(o)?.32:.07,who=o.cross?.a;if(k==='fx')o.fx.add(a,a.at.isVector3?a.at:a.at(a.t));else if(k==='wave')o.fx.wave(a);else if(k==='sfx')sound.play(a,Math.min(1.4,b)*loud);else if(k==='shake'){if(!calm&&mine(o))shake=Math.max(shake,a*(ridden?.5:.14))}else if(k==='flash'){if(!calm&&mine(o))flash={a:a[1]*(ridden?.8:.12),d:a[3]||.35,t:0,c:new THREE.Color(a[2]||'#fff')}}else if(k==='card'){if(ridden)bossCard(a)}
   else if(k==='moment'){const n=b+1,g=gain(o.gold.moment(o.s.tier,Math.min(b,o.gold.moments(o.s.tier,o.s.thrill)-1),o.s.lv)*extra(who)),p=sh.ch.pos(sh.t);if(ridden){if(tale?.a!==who||tale.o!==o)tale={a:who,o,n:0,p:0,g:0};tale.n++;tale.g+=g;lastM={t:uT,g:g,p:p.clone(),o,used:false};if(uT-tapAtT<.3)perfect()}if(mine(o)){chain=n;if(cardT<=0&&(ridden||banT<=0))call(a,n);sound.play('coin',b);if(n>=6)sound.play('crowd',ridden?.7:.3)}Goal.hit(S,'chain',{n});float('+'+E.fmt(g),o.grp.localToWorld(p.clone().add(V(0,1.5,0))),n);o.fx.add({n:10,kind:'coin',t:0},p.clone().add(V(0,.8,0)))}}}
 // Riding along, a tap right on the stunt doubles its gold
 // how the crossing you rode went: one star for riding, more for well-timed taps, and a little gold for each extra star
@@ -191,7 +191,7 @@ function camera(dt){panelT=ride?0:panelT+dt;const e=1-Math.exp(-dt*(view.slow>0?
   U.haze.value.x=lerp(D*1.65,45,k);U.haze.value.y=lerp(820,330,k);U.haze.value.z=lerp(.47-.27*ss(12,26,Math.max(A.s.tier,B.s.tier)),.47,k); // late tiers fill the distance, so less of it is veiled
   
   shake*=Math.exp(-dt*5);if(shake>.01){const a=shake*.35*(k>.5?1:D*.012);cp.x+=Math.sin(uT*61)*a;cp.y+=Math.sin(uT*73+1)*a}
-  weather.update(S.weather?dt:0,{camPos:cp,ride:mn,rideW:mw*k,calm,near:k>.5,target:()=>{const o=sites[open()&&Math.random()<.65?1:0];return V((Math.random()-.5)*12,(o.i?10:5)*Math.max(2,o.Y.s)*.8,o.oz-6)},thunder:()=>setTimeout(()=>sound.play('thunder',.8),250+Math.random()*500)});if(!S.weather&&weather.clock!==20){weather.clock=20;weather.force=0}
+  VIEW.k=k;weather.update(S.weather?dt:0,{camPos:cp,look:cl,ride:mn,rideW:mw*k,calm,near:k>.5,target:()=>{const o=sites[open()&&Math.random()<.65?1:0];return V((Math.random()-.5)*12,(o.i?10:5)*Math.max(2,o.Y.s)*.8,o.oz-6)},thunder:()=>setTimeout(()=>sound.play('thunder',.8),250+Math.random()*500)});if(!S.weather&&weather.clock!==20){weather.clock=20;weather.force=0}
   cam.position.copy(cp);cam.fov=fov;cam.up.set(0,1,0);cam.lookAt(cl);const off=(padB-60)/2*(1-k)+(ride?30:0)*k;cam.setViewOffset(W,H,0,off,W,H);cam.updateMatrixWorld();lc.copy(cp);sky.position.copy(cp)}
 function draw(){post.F.fl.value.w=0;if(flash){const e=flash.t/flash.d;if(e>=1)flash=null;else post.F.fl.value.set(flash.c.r,flash.c.g,flash.c.b,flash.a*(1-e)**1.6)}
   const d=r.getPixelRatio(),hide=panelT>.5?panel:0;post.cut(Math.floor(hide*d));r.setScissorTest(hide>0);if(hide)r.setScissor(0,Math.floor(hide*d)/d,W,H);

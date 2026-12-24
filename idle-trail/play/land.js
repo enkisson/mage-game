@@ -45,7 +45,7 @@ export function layout(i,t,k=1){
   // the stone floor under the treasure: walkers climb onto it instead of sinking in
   let floor=h;if(i&&k>=5){const cy=h(Y.cx,Y.cz),q=k<15?1.5:2;floor=(x,z)=>{const y=h(x,z),d=Math.hypot(x-Y.cx,z-Y.cz)/q;return Math.max(y,d<6?cy+q*(k<15?.4*clamp((4.75-d)/.4):1.5*clamp((5.95-d)/1.75)):-99)}}
   // the strip of ground the ride camera looks across while a hero walks up to the citadel: from the trail to where the camera hangs
-  {const P=grand&&i?Y.inn.getSpacedPoints(50).filter(p=>p.z<Y.zf+4):[],ex=4.9*Y.u,ez=9.2*Y.u,l=ex*ex+ez*ez;Y.seen=(x,z)=>P.some(p=>{const dx=x-p.x,dz=z-p.z,k=clamp((dx*ex+dz*ez)/l);return Math.hypot(dx-ex*k,dz-ez*k)<1.6+1.6*k})}
+  {const P=grand&&i?Y.inn.getSpacedPoints(50).filter(p=>p.z<Y.zf+4):t>=5?Y.inn.getSpacedPoints(60).filter(p=>p.z<Y.z0+3*Y.u):[],ex=4.9*Y.u,ez=9.2*Y.u,l=ex*ex+ez*ez;Y.seen=(x,z)=>P.some(p=>{const dx=x-p.x,dz=z-p.z,k=clamp((dx*ex+dz*ez)/l);return Math.hypot(dx-ex*k,dz-ez*k)<1.6+1.6*k})}
   const pw=t<5?1.3:t<15?1.9:2.5;return Object.assign(Y,{all,pd,e,h,floor,pw,pwAt:z=>lerp(1.7,pw,ss(0,12,Math.abs(z-zs))),plat:!i?-1:k<5?0:k<15?7.2:12.4})}
 
 // Returns finished builders; pack.js turns them into compact buffers.

@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 export const V=(x,y,z)=>new THREE.Vector3(x,y,z);
 export function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+// how close the camera is: 1 while riding along, 0 in the view from above, where the biggest creatures are drawn smaller so they do not hide the place
+export const VIEW={k:1};
 export const lerp=(a,b,t)=>a+(b-a)*t, clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
 export const ss=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
 export function hash(x,y,z=0){const s=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return s-Math.floor(s)}

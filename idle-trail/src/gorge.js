@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {V,lerp,ss,noise,clamp,hash} from './kit.js';
 import {C,fall} from './nature.js';
 import {hero,TYPES,serpent} from './chars.js';
-export const gw=t=>t<4?1.5:t<5?2.4:t<10?6.4:t<15?8.5:t<20?10:t<25?11:12, gd=t=>t<4?.75:t<5?1.1:t<10?6.5:t<15?8:t<18?9.5:13;
+export const gw=t=>t<4?3:t<5?3.5:t<10?6.4:t<15?8.5:t<20?10:t<25?11:12, gd=t=>t<4?1.8:t<5?2.3:t<10?6.5:t<15?8:t<18?9.5:13;
 const mid=x=>noise(x*.12,3)*1.2*ss(2,9,Math.abs(x));
 export function gorgeH(x,z,t){const w=gw(t)/2,d=gd(t),q=Math.abs(z-mid(x)),n=noise(x*.5+5,z*.2)*(t>=5?.55:.15)*ss(1.6,4,Math.abs(x));let k=1-ss(w-.55+n,w+.45+n,q);
   if(t>=5){const lip=1-ss(w*.55,w*.78+n*.4,q);k=k*.55+lip*.45}return -d*k}
@@ -13,6 +13,9 @@ export function gorge(B,t,o={}){
     if(B.R()<.8&&!B.play)B.box(B.r(.5,1.3),.04,.09,'#dff5f8',x,yW+.08,mid(x)+B.r(-wd,wd)*.8,{layer:'water',ry:B.r(-.15,.15)})}
   if(t>=13)for(let i=0;i<X*1.6;i++){const x=B.r(-X+1,X-1);if(Math.abs(x)<2)continue;const z=mid(x)+B.r(-wd,wd)*.7;B.rock(B.r(.4,.9),C.rockD,x,yW+.1,z,{sq:[1,1.4,1]});for(let k=0;k<4;k++)B.ball(.22,'#eefafc',x+B.r(-.9,.9),yW+.08,z+B.r(-.7,.7),{layer:'soft'})}
   if(o.edge){fall(B,X-.05,mid(X),yW+.03,yW-3.2,wd*1.75,[1,0],{nofoam:true})}
+  // a lively brook from the first day: boulders with foam round them, reeds and stones on the banks
+  if(B.play&&t<5){for(let i=0;i<30;i++){const x=(i-14.5)*1.05+(hash(i,1)-.5);if(Math.abs(x)<1.5)continue;const z=mid(x)+(hash(i,2)-.5)*wd*1.3,r=.28+.34*hash(i,3);if(i%2===0){B.rock(r,'#7f8794',x,yW+.08,z,{sq:[1.1,1,1]});for(let k=0;k<4;k++)B.ball(.17,'#eefafc',x+.35*Math.cos(k*1.6)*(1+r),yW+.06,z+.35*Math.sin(k*1.6)*(1+r),{layer:'soft'})}
+    const q=i%2?1:-1,bz=mid(x)+q*(hw+.55+hash(i,4)*.5);if(hash(i,5)<.5)B.rock(.3+.4*hash(i,6),i%3?C.rock:C.rockD,x,.05,bz);else for(let k=0;k<4;k++)B.cone(.07,.7+.4*hash(i,k),3,k%2?'#8dbb55':'#6fa24a',x+(k-1.5)*.16,-.05,bz+.12*(k%2),{rx:(hash(k,i)-.5)*.3,rz:(k-1.5)*.12})}}
   if(t===3)for(let i=0;i<4;i++)B.rock(.32,C.rock,1.6+B.r(-.2,.2),-.45,-.9+i*.6);
   if(t>=7){const fx=t>=20?-7.5:-6;fall(B,fx,-hw+.35+mid(fx),-.05,yW,t>=18?2.6:1.9,[0,1]);if(t>=18)fall(B,7,-hw+.4+mid(7),-.1,yW,1.6,[0,1]);
     if(o.edge)for(let z=-X+.2;z<-hw;z+=.8){const q=(a)=>V(fx+noise(a*.4,1)*.8,.07,a);const a=q(z),b=q(z+.8);B.tri(a.clone().add(V(-.7,0,0)),b.clone().add(V(-.7,0,0)),b.clone().add(V(.7,0,0)),'#4bb0c2',{layer:'water'});B.tri(a.clone().add(V(-.7,0,0)),b.clone().add(V(.7,0,0)),a.clone().add(V(.7,0,0)),'#4bb0c2',{layer:'water'})}}
@@ -72,7 +75,7 @@ function gate(B,x,y,z,W,t){const h=t>=20?6:4.2;for(const q of[-1,1]){B.box(1.5,h
   B.box(W,1.1,1.3,'#a5a6ab',x,y+h-1.3,z);for(let i=-1;i<=1;i++)B.box(.42,.42,1.4,'#c4c5ca',x+i*W*.3,y+h-.2,z);for(let i=-2;i<=2;i++)B.cone(.07,.5,4,'#3c3f4a',x+i*W*.17,y+h-1.3,z,{rx:Math.PI});
   B.banner(x-W*.18,y+h-2.8,z+.75,'#2f5fb8',2.4,{w:1.1,l:1.7})}
 export function giant(B,x,y,z,ry,q,face,asleep){ // stone titan carrying the bridge on its shoulders; faces +z local
-  B.at(x,y,z,{ry,s:1.36},()=>{const c='#8b92a0',c2='#6c7280',m='#5f8d4a',o={rough:.16,jit:.1};
+  B.at(x,y,z,{ry,s:1.36},()=>{const c=B.play?'#a89c76':'#8b92a0',c2=B.play?'#7d7254':'#6c7280',m='#5f8d4a',o={rough:.16,jit:.1};
     for(const s of[-1,1]){B.beam([s*2,2.2,.4],[s*1.5,4.6,0],1.25,c2,{n:7,t2:1.1,jit:.1});B.ball(1.25,c,s*1.8,3,.5,o)}
     B.ball(2.2,c2,0,5.6,0,{...o,sq:[1.15,.8,.85]});B.ball(3,c,0,9,.1,{...o,sq:[1.15,1,.82],d:2});B.ball(1.5,c,-1.25,10,1.35,{...o,sq:[1,.8,.7]});B.ball(1.5,c,1.25,10,1.35,{...o,sq:[1,.8,.7]});for(let i=0;i<3;i++)for(const s of[-1,1])B.ball(.75,c,s*.75,8.1-i*1,1.9-i*.12,{...o,sq:[1,.75,.6]});
     for(const s of[-1,1]){B.ball(1.7,c,s*3.5,11,-.2,o);if(B.film&&q>0&&s>0)continue;if(face&&s===q){B.beam([s*3.7,10.8,0],[s*5.6,8.2,1],1.15,c2,{n:7,t2:1,jit:.1});B.beam([s*5.6,8.2,1],[s*6.2,10,3.6],1,c,{n:7,t2:.85,jit:.1});B.ball(1.15,c2,s*5.6,8.2,1,o);B.ball(1.2,c,s*6.2,10.3,3.9,{...o,sq:[1.1,.7,1.2]});B.ball(.9,m,s*3.5,12.4,-.2,{sq:[1.5,.4,1.2]});continue}B.beam([s*3.7,10.8,-.1],[s*5.2,12.2,-.6],1.15,c2,{n:7,t2:1,jit:.1});B.beam([s*5.2,12,-.6],[s*4.8,15.2,-2],1,c,{n:7,t2:.8,jit:.1});B.ball(1.15,c2,s*5.25,12.1,-.5,o);B.ball(1.1,c,s*4.8,15.4,-2.2,{...o,sq:[1,.7,1.2]});for(let k=0;k<4;k++)B.box(.42,1.1,.5,c,s*4.8+(k-1.5)*.5,15.1,-1.25,{rx:-.25});

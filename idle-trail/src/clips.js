@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {V,lerp,clamp,ss} from './kit.js';
+import {V,lerp,clamp,ss,VIEW} from './kit.js';
 import {C,fall,pine,bush} from './nature.js';
 import {goblin,troll} from './chars.js';
 import {deckSeg} from './gorge.js';
@@ -147,7 +147,7 @@ const goblinC={origin:[24,0,-60],title:'The Goblin Stronghold',hero:'barb',hs:.7
       const roar=ss(T.top+.45,T.top+.8,t)*(1-ss(T.top+1.7,T.top+2.0,t)),bonk=t>T.hop-.12?Math.exp(-(t-T.hop+.12)*2.2):0;hdg.rotation.set(-.35*roar+.4*bonk,Math.sin(t*1.7)*.12*(1-bonk),t>T.hop?Math.sin((t-T.hop)*7)*.1:0);aR.rotation.set(...armRot(t));aL.rotation.set(-.2-1.0*roar-.5*(t>T.hop?1:0),0,-.25*roar);
       const top=K.localToWorld?hdg.localToWorld(V(0,4.35,.2)):null;grp.worldToLocal(top);if(t<T.crown+.7){cr.position.copy(top);{const q=clamp((t-T.hop+.12)/(T.crown+.7-T.hop+.12));if(q>0)cr.position.lerp(p.clone().add(V(0,1.45*HK,0)),q);cr.position.y+=5.5*4*q*(1-q);cr.userData.q=q}cr.quaternion.setFromEuler(new THREE.Euler(0,KR,0)).multiply(hdg.quaternion);cr.scale.setScalar(lerp(KS,.18*HK,Math.sqrt(cr.userData.q||0)));cr.visible=K.visible}else{const q=ss(T.crown+.7,T.crown+.9,t);cr.visible=true;cr.position.copy(top).lerp(p.clone().add(V(0,(t<T.dive?1.45:1.25)*HK,0)),q);cr.rotation.set(0,t*2,0);cr.scale.setScalar(.18*HK)}
       stars.visible=t>T.hop&&fall2<.5;stars.scale.setScalar(KS);stars.position.copy(top).add(V(0,.4,0));stars.rotation.y=t*4}
-      const c=clamp((t-BS)/2.1),B0=leapAt(t,s);beast.position.set(B0.x,B0.y||Math.abs(Math.sin(t*9))*.3*(c<1?1:0),12.6);beast.rotation.set(t<BS?-.12*Math.sin(t*5.7):B0.y?-.05*B0.d:Math.sin(t*18)*.05,-Math.PI/2+(c>=1?-ss(BS+2.1,BS+3.05,t)*1.4:0),0,'YXZ');
+      const c=clamp((t-BS)/2.1),B0=leapAt(t,s);beast.scale.setScalar(lerp(.58,1,VIEW.k));beast.position.set(B0.x,B0.y||Math.abs(Math.sin(t*9))*.3*(c<1?1:0),12.6);beast.rotation.set(t<BS?-.12*Math.sin(t*5.7):B0.y?-.05*B0.d:Math.sin(t*18)*.05,-Math.PI/2+(c>=1?-ss(BS+2.1,BS+3.05,t)*1.4:0),0,'YXZ');
       const sw=t<f.t0?0:Math.min(1,(t-f.t0)/.16);arm.rotation.x=-1.75*sw+(t>f.t0+.16?.2*Math.exp(-(t-f.t0)*3)*Math.sin((t-f.t0)*18):0);lever.position.y=Math.abs(Math.sin(t*6))*.12;
       for(const{g,p:q0,a,T,lim}of gs){const d=t-T+.06;if(d<0){g.position.copy(q0);g.rotation.set(0,-a+.3,0)}else{g.position.set(q0.x+Math.cos(a)*6*d,q0.y+7*d-9*d*d,q0.z+Math.sin(a)*6*d);g.rotation.set(d*9,d*5,0);const s=1+.22*Math.exp(-d*6)*Math.cos(d*22);g.scale.set(1/Math.sqrt(s),s,1/Math.sqrt(s));g.visible=g.position.y>-1}for(const{m,q,n}of lim){const f=ss(0,.12,d);m.rotation.set(Math.sin(t*(d<0?5:19)+q*1.3+n*2)*(d<0?.15:.7)+(n?0:-1.9*f),0,q*(n?.35*f:.25+1.6*f))}}
       const tw=t-toss.t0;tr.rotation.set(tw<-.6?.05*Math.sin(t*3):tw<0?.42*ss(-.6,-.1,tw):.42-.95*ss(0,.15,tw)*(1-ss(.6,1.3,tw)),1.12+.55,0,'YXZ');
