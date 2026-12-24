@@ -9,6 +9,7 @@ import {pack,packTier,meshes} from './pack.js';
 import {maker,makeHero,makeEagle} from './actors.js';
 import {basicClip,filmClip,makeProps,deckY,THRILLS,LOOKS,lookOf,BEHIND} from './routes.js';
 import {Show,Fx} from './show.js';
+import {makeDecor} from './decor.js';
 import {makePost} from './post.js';
 import {sound} from './sound.js';
 import * as E from './economy.js';
@@ -39,10 +40,10 @@ try{wk=new Worker(URL.createObjectURL(new Blob([WORKER],{type:'text/javascript'}
 const here=t=>t==='far'?pack(backdrop(),{sky:false,chunk:false}):packTier(build(t));
 const want=t=>{if(!ready.has(t))ready.set(t,new Promise(f=>{if(wk){jobs.set(t,f);wk.postMessage({id:t,t})}else setTimeout(()=>f(here(t)),30)}));return ready.get(t)};
 
-const mk=maker(mats),grp=new THREE.Group();scene.add(grp);let fx=new Fx(grp,mats,1);
+const mk=maker(mats),grp=new THREE.Group();scene.add(grp);let fx=new Fx(grp,mats,1);const decor=makeDecor(scene,mats);
 let occ=null,paths={},Y=null,land=null,shown=0,P=null,filmAct=null,filmTh=-1,actT=null,pop=1;
 const drop=o=>{o.traverse(m=>{m.geometry?.dispose();if(m.isInstancedMesh)m.dispose()});o.removeFromParent()};
-function place(t,list){if(land)drop(land);occ=list.occ;paths={};land=meshes(list,mats);land.traverse(m=>m.updateMatrix());scene.add(land);shown=t;Y=layout(t);Y.t=t;Y.il=Y.inn.getLength();Y.ol=Y.out.getLength();Y.inn.getLengths(400);Y.out.getLengths(400);grp.scale.setScalar(Y.s);
+function place(t,list){if(land)drop(land);occ=list.occ;paths={};land=meshes(list,mats);land.traverse(m=>m.updateMatrix());scene.add(land);shown=t;Y=layout(t);Y.t=t;Y.il=Y.inn.getLength();Y.ol=Y.out.getLength();Y.inn.getLengths(400);Y.out.getLengths(400);grp.scale.setScalar(Y.s);decor.place(Y);decor.set(S.tier,S.lv,E.stepsOf(S.tier),true);
   if(P){drop(P.box);P=null}const box=new THREE.Group();grp.add(box);
   if(t<25){P=makeProps(t,mk,mats,Y,box);P.box=box;if(filmAct){drop(filmAct.box);filmAct=null}}else{box.removeFromParent()}
   const e=Y.X*1.02;Object.assign(sun.shadow.camera,{left:-e,right:e,top:e,bottom:-e,near:1,far:420});sun.shadow.camera.updateProjectionMatrix();sun.target.position.set(0,0,-8);sun.position.copy(sun.target.position).addScaledVector(SUN,200);r.shadowMap.needsUpdate=true}
@@ -81,7 +82,7 @@ function sim(dt){uT+=dt;U.tm.value=uT;
       if(k>=1){b.visible=false;a.b.busy=false;free(a.h);away.splice(i,1)}}}
   // soft shadows under feet
   for(const h of pool){if(!h.busy)continue;h.root.updateMatrixWorld(true);const p=sg.setFromMatrixPosition(h.root.matrixWorld);let g=Y.h(p.x,p.z);if(cross&&cross.a.h===h){const d=h.root.position;g=cross.show.ch.at(cross.show.t).free?-99:Math.max(g,d.y*Y.s-.02*Y.s)}else g=Math.max(g,Math.min(p.y,1.1));const hgt=p.y-g;h.blob.visible=hgt<6&&p.y>-3;if(h.blob.visible){h.blob.position.set(p.x,g+.06,p.z);h.blob.scale.setScalar(.62*Y.s*(1-hgt/9))}}
-  fx.update(dt,lc)}
+  if(decor.update(dt))r.shadowMap.needsUpdate=true;fx.update(dt,lc)}
 const bird=()=>{const g=makeEagle(mk);g.traverse(m=>{m.castShadow=false});g.visible=false;scene.add(g);const b={g,busy:false};birds.push(b);return b};
 
 // ---------- camera
@@ -129,7 +130,7 @@ function shudder(b){sound.play('no');if(!calm)b.animate([{transform:'translateX(
 // Grandeur: buys up to n small upgrades. The last one in a tier builds the next tier.
 let glint=0;
 function grade(n=1){let got=0;while(got<n&&!busy&&E.canGrade(S)&&S.gold>=E.stepCost(S.tier,S.lv)){S.gold-=E.stepCost(S.tier,S.lv);S.lv++;got++;if(S.lv>=E.stepsOf(S.tier)){tierUp();break}}
-  if(!got)return 0;dirty=true;uiT=0;const s=show||idleShow;if(s)S.rate=rateOf(s);if(!busy){sound.play('coin',Math.floor(S.lv/E.stepsOf(S.tier)*12));if(uT-glint>.09){glint=uT;const a=Math.random()*6.283;fx.add({n:5,kind:'gold',t:0,pw:.6,sz:1.3},V(Math.cos(a)*2.6,deckY(S.tier,0,Y)+.5,Math.sin(a)*Y.L));if(!calm)$('grade').animate([{transform:'scale(.96)'},{transform:'scale(1)'}],{duration:110})}}return got}
+  if(!got)return 0;dirty=true;uiT=0;const s=show||idleShow;if(s)S.rate=rateOf(s);if(!busy){for(const p of decor.set(S.tier,S.lv,E.stepsOf(S.tier))){fx.add({n:14,kind:'gold',t:0,pw:.7,sz:1.4},p.clone().divideScalar(Y.s).add(V(0,.6,0)));sound.play('chime',.8)}sound.play('coin',Math.floor(S.lv/E.stepsOf(S.tier)*12));if(uT-glint>.09){glint=uT;const a=Math.random()*6.283;fx.add({n:5,kind:'gold',t:0,pw:.6,sz:1.3},V(Math.cos(a)*2.6,deckY(S.tier,0,Y)+.5,Math.sin(a)*Y.L));if(!calm)$('grade').animate([{transform:'scale(.96)'},{transform:'scale(1)'}],{duration:110})}}return got}
 async function tierUp(){busy=true;S.tier++;S.lv=0;const t=S.tier;uiT=0;if(!ready.has(t))$('name').textContent='Building…';const l=await want(t);ready.delete(t);swap(t,l);const big=LOOKS.find(x=>x[0]===t);sound.play(big?'big':'build');banner(big?big[1]:'Tier '+t,big?'Tier '+t:'The bridge grows');busy=false;save(true);uiT=0;if(t<E.MAX_TIER)want(t+1)}
 // Hold the button to keep buying, faster and faster. It lets go when a new tier is built.
 let held=null;const letGo=()=>{held=null};
@@ -180,10 +181,10 @@ async function boot(d){const had=read(),hot=E.upgradeSave(d?.S);S={...fresh(),..
   place(S.tier,l);start(true);step(85,'Waking the adventurers');await new Promise(f=>setTimeout(f,20));
   // draw one of everything once, so nothing has to be prepared during play
   const warm=new THREE.Group(),g=l.find(o=>o.G)&&meshes([l.find(o=>o.G)],mats).children[0].geometry;for(const n of['solid','leaf','stone','metal','water','cloud','glow','beam']){for(const rs of[true,false]){const m=new THREE.Mesh(g,mats[n]);m.receiveShadow=rs;m.frustumCulled=false;warm.add(m)}}for(const f of[7,9,11,15,20]){const w=new THREE.Group();makeProps(f,mk,mats,layout(f),w);w.traverse(m=>{m.visible=true;m.frustumCulled=false});if(f===20||f===11)warm.add(w)}bird();bird();for(let i=0;i<3;i++)free(hero());
-  scene.add(warm);tick(.016);const hidden=[];scene.traverse(o=>{if(!o.visible){hidden.push(o);o.visible=true}});for(const m of fx.m)m.count=1;r.shadowMap.needsUpdate=true;draw();for(const o of hidden)o.visible=false;for(const m of fx.m)m.count=0;drop2(warm);r.shadowMap.needsUpdate=true;
+  scene.add(warm);tick(.016);const hidden=[];scene.traverse(o=>{if(!o.visible){hidden.push(o);o.visible=true}});for(const m of[...fx.m,...decor.meshes])m.count=1;r.shadowMap.needsUpdate=true;draw();for(const o of hidden)o.visible=false;for(const m of fx.m)m.count=0;decor.set(S.tier,S.lv,E.stepsOf(S.tier),true);drop2(warm);r.shadowMap.needsUpdate=true;
   if(had&&good(had)&&!hot)away2(had.at);S.rate=S.rate||0;step(100);padB=$('card').offsetHeight;$('load').classList.add('gone');setTimeout(()=>$('load').remove(),700);if(S.tier<E.MAX_TIER)want(S.tier+1);cloud();if(!TEST||/test-live/.test(location.href))requestAnimationFrame(loop)}
 const drop2=g=>{g.removeFromParent();g.traverse(m=>m.isMesh&&!m.isInstancedMesh&&m.geometry.dispose())};
 window.claude?.hot?.snapshot?.(()=>({S:pack1()}));
 const go=d=>boot(d).catch(e=>{console.error(e);$('lt').textContent='Something went wrong while loading. Please reload the page.'});
 window.claude?.hot?.ready?window.claude.hot.ready(go):go(window.claude?.hot?.data);
-if(TEST)window.__g={U,get S(){return S},set gold(v){S.gold=v},E,r,view,tick,draw,grade,thrill,rideOn,want,cloudState:()=>({ref:!!ref}),get cross(){return cross},get q(){return q},get Y(){return Y},setQ,get line(){return line},get away(){return away},get busy(){return busy},scene,cam,save,away2,get lastR(){return lastR},get solidAt(){return solidAt},get glide(){return glide},paths:()=>paths,jump:async(t,th,lv=0)=>{S.tier=t;S.thrill=th;S.lv=lv;const l=await want(t);ready.delete(t);swap(t,l)}};
+if(TEST)window.__g={U,get S(){return S},set gold(v){S.gold=v},E,r,view,tick,draw,grade,thrill,rideOn,want,cloudState:()=>({ref:!!ref}),get cross(){return cross},get q(){return q},get Y(){return Y},setQ,get line(){return line},get away(){return away},get busy(){return busy},scene,cam,save,away2,get lastR(){return lastR},get solidAt(){return solidAt},get glide(){return glide},decor,paths:()=>paths,jump:async(t,th,lv=0)=>{S.tier=t;S.thrill=th;S.lv=lv;const l=await want(t);ready.delete(t);swap(t,l)}};
