@@ -27,6 +27,10 @@ Finished images are in `concepts/`.
 - `onef.cjs` saves single frames for a quick look: `node onef.cjs gorge "4.9 12.2" 330 586`. `full.sh` renders all three films in parallel halves, joins them and adds the sound.
 - `node audit.cjs gorge` reports triangles, draw calls, shader counts, console messages and whether frames repeat exactly. Run it after any visual change.
 
+## Finished 3D files
+
+`models/` has the three tier 30 buildings as GLB files for use in other projects, with their own README. `export.mjs` makes them.
+
 ## Playable gorge
 
 `play/` is the first playable piece: the Gorge on its own, made for an iPhone held upright. It reuses the obstacle, hero and film code in `src/`.
