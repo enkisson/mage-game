@@ -18,5 +18,5 @@ export function fall(B,x,z,yT,yB,w,dir=[0,1],o={}){ // waterfall dropping from (
 export function cloud(B,x,y,z,s=1,col='#f4f1f2'){for(let i=0;i<7;i++){const u=(i-3)/3;B.ball(s*B.r(.6,1)*(1.25-Math.abs(u)*.7),col,x+u*s*2,y+B.r(-.1,.25)*s,z+B.r(-.6,.6)*s,{layer:'cloud',sq:[1,.62,1],d:B.lite?1:2,rough:.05,jit:.02})}}
 export function groundCol(x,y,z,ny,path){const p=path?path(x,z):0;
   if(ny<.62)return y<-1&&ny<.35?C.rockD:C.rock;if(ny<.8)return '#8a8068';
-  if(p>.5)return hash(Math.floor(x*2),Math.floor(z*2))>.5?C.path:'#bb9566';if(p>.28)return '#97a052';
+  if(p>.5)return hash(Math.floor(x*2),Math.floor(z*2))>.5?C.path:'#bb9566';if(p>.28)return '#84954a';
   const n=noise(x*.22,z*.22);return n>.25?C.grass[1]:n<-.3?C.grass[2]:C.grass[0]}

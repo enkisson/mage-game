@@ -57,21 +57,22 @@ export function basicClip(t,th,Y,v=0){const L=Y.L,m=v===2?-1:1,gm=v===1?-1:1,dro
   if(last>z1+.05)run(z1);
   // the serpent: which curve it is on and how far along, at any moment
   const F=t>=14?curve([[8,yW-7,1.4],[6.4,yW+1,1.1],[3.4,up?7.6:3.9,.5],[0,up?7.9:4.1,0],[-3.6,up?7:3.2,-.5],[-6.6,yW+1,-1],[-8,yW-9,-1.4]].map(([x,y,z])=>V(x*m,y,z+mid+1.6))):null;
-  const beast=q=>SP&&on(6)&&q>T.mount-.9?[SP,T.headA(q)]:F&&on(2)&&q>T.splash-.75&&q<T.splash+2.9?[F,(q-T.splash+.6)*(q<T.splash+.7?17:17+4*(q-T.splash-.7))]:[null,0];
+  const beast=q=>SP&&on(6)&&q>T.mount-.9?[SP,T.headA(q)]:F&&on(2)&&q>T.splash-.75&&q<T.splash+2.9?[F,(q-T.splash+.6)*(q<T.splash+.7?17:17+12*(q-T.splash-.7))]:[null,0];
   // cameras for riding along: position is relative to the hero
   const c=ev.cam;c.push({t:0,off:[...BEHIND],look:[0,.7,-.6],fov:54});
   if('gate' in T)c.push({t:T.gate-.2,off:[5,1.6,8],look:[0,1.2,0],fov:56},{t:T.gate+.8,off:[5.6,2.6,7],look:[0,.4,-1],fov:56});
   if(on(1))c.push({t:T.leap+.1,off:[6.4,1.8,4.2],look:[0,.5,-.6],fov:56});
   if(on(3))c.push({t:T.collapse-.02,off:[.7,1.7,-6.2],look:[0,.6,.6],fov:56},{t:T.collapse+.8,off:[-.6,1.5,-5.6],look:[0,.6,.4],fov:58});
-  if(on(2))c.push({t:T.splash+(on(3)?.0:-.2),off:[4.2*m,over?1.8:1.2,-4.6],look:[0,over?.3:1.1,0],fov:60});
+  if(on(2)&&t>=14)c.push({t:T.splash-.1,off:[1.2*m,1,7.5],look:[0,2.2,-.8],fov:74,low:1,far:1.3,hold:6,big:1},{t:T.splash+1,off:[1.6*m,1,7.5],look:[0,2.2,-.8],fov:74,low:1,far:1.3,hold:6,big:1});
+  else if(on(2))c.push({t:T.splash+(on(3)?.0:-.2),off:[4.2*m,over?1.8:1.2,-4.6],look:[0,over?.3:1.1,0],fov:60});
   if(on(4)&&drop)c.push({t:T.eagle+.05,off:[-6.5,2.2,8],look:[0,.8,0],fov:58},{t:T.dropped-.25,off:[-6.4,3.6,7],look:[0,.4,0],fov:62},{t:T.dropped+.6,off:[-4.6,4.6,7],look:[0,-.4,0],fov:66},{t:T.caught+.6,off:[-5.4,2.4,7.4],look:[0,.6,0],fov:62},{t:T.eagle+T.eD-.1,off:[-5.4,2.4,7],look:[0,.4,0],fov:56});
-  else if(on(4))c.push({t:T.eagle+.05,off:[-6.5*m,2.2,8],look:[0,.8,0],fov:58},{t:T.eagle+2,off:[-7.4*m,3.4,6.5],look:[0,.4,0],fov:62},{t:T.eagle+3.7,off:[-5.4*m,2.4,7],look:[0,.4,0],fov:56});
+  else if(on(4))c.push({t:T.eagle+.05,off:[-7*m,1.8,6.5],look:[0,.8,0],fov:62,far:1.15},{t:T.eagle+2,off:[-7.4*m,3.4,6.5],look:[0,.4,0],fov:62},{t:T.eagle+3.7,off:[-5.4*m,2.4,7],look:[0,.4,0],fov:56});
   if(on(5))c.push({t:T.dive+.02,off:[6.6*gm,4.6,5.2],look:[0,-.6,0],fov:62},{t:T.geyser+.3,off:[7.4*gm,-1.6,6.4],look:[0,1.0,0],fov:64},{t:T.geyser+1.5,off:[6*gm,2.6,7],look:[0,0,0],fov:58});
   if(on(6))c.push({t:T.mount+.1,off:[2.6*m,2.8,8.6],look:[0,.2,-.4],fov:60},{t:T.ride+.9,off:[-2.6*m,3.0,8.0],look:[.8*m,.2,0],fov:64},{t:T.ride+2,off:[-4*m,2.6,8.4],look:[.6*m,.4,0],fov:66},{t:T.ride+3.2,off:[4.4*m,3,8],look:[0,.3,-.4],fov:62});
   if(up&&on(8))c.push({t:T.grab+.1,off:[-5.6,2,4.6],look:[0,.4,-1],fov:58},{t:T.zip+.7,off:[-5.2,1.4,3.4],look:[0,.4,-1.4],fov:66},{t:T.zip+2.2,off:[-4.6,1.4,-5],look:[0,.6,0],fov:58});
   c.push({t:Math.max(now-.3,(c.at(-1)?.t||0)+.4),off:[...BEHIND],look:[0,.8,0],fov:54});
   return{hero:'knight',hs:.74,cz:1,start:[0,0,z0],route,T,basic:true,fx:()=>ev.fx,sfx:()=>ev.sfx,shakes:()=>ev.shakes,slow:()=>ev.slow,waves:()=>ev.waves,cam:()=>c,
-    foe:q=>{const[C,h]=beast(q),o=[];if(on(4)&&q>T.eagle-.5&&q<T.eagle+T.eD+.2&&!(drop&&q>T.dropped&&q<T.caught)&&T.pos){const p=T.pos(q),d=T.pos(q+.06).sub(T.pos(q-.06)),l=Math.hypot(d.x,d.z)||1;for(let w=-2;w<=2;w++)o.push([V(p.x-d.z/l*w*1.4,p.y+(w?1.7:1.5),p.z+d.x/l*w*1.4),.55,1])}if(on(2)&&t<14){const fk=(q-T.splash+(over?.05:.28))/1.05;if(fk>0&&fk<1)o.push([fishAt(fk,t,m,mid,Y,yW,over),1.1,1])}if(!C)return o;for(let i=-1;i<30;i+=2){const a=h-(i<0?-.6:.8+i*.82);if(a>.1&&a<C.len-.1)o.push([C.P(a),i<0?1.4:1,1])}return o},
+    foe:q=>{const[C,h]=beast(q),o=[];if(t>=20)for(let z=-6;z<6;z+=.9)for(const q of[-1.95,1.95])o.push([V(q,4.75,z),.5,1]);if(on(4)&&q>T.eagle-.5&&q<T.eagle+T.eD+.2&&!(drop&&q>T.dropped&&q<T.caught)&&T.pos){const p=T.pos(q),d=T.pos(q+.06).sub(T.pos(q-.06)),l=Math.hypot(d.x,d.z)||1;for(let w=-2;w<=2;w++)o.push([V(p.x-d.z/l*w*1.4,p.y+(w?1.7:1.5),p.z+d.x/l*w*1.4),.55,1])}if(on(2)&&t<14){const fk=(q-T.splash+(over?.05:.28))/1.05;if(fk>0&&fk<1)o.push([fishAt(fk,t,m,mid,Y,yW,over),1.1,1])}if(!C)return o;for(let i=-1;i<30;i+=2){const a=h-(i<0?-.6:.8+i*.82);if(a>.1&&a<C.len-.1)o.push([C.P(a),i<0?1.4:1,1])}return o},
     props:P=>basicProps(P,{t,th,Y,T,on,mid,yW,dy,SP,m,over,drop,zip,RB,up,beast})}}
 
 const fishAt=(k,t,m,mid,Y,yW,over)=>V(lerp(3.1,-3.1,k)*m,yW+(deckY(t,mid,Y)+(over?.75:2.1)-yW)*4*k*(1-k)*1.02,mid+.35-.6*k);

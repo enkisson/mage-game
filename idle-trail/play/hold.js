@@ -12,6 +12,8 @@ import {inStyle} from './ways.js';
 export const THRILLS=[{at:1,name:'Leap the campfire'},{at:3,name:'Storm of arrows'},{at:5,name:'Under the war beast'},{at:8,name:'Goblin bounce'},{at:11,name:'Catapult launch'},{at:14,name:'Troll toss'},{at:17,name:'Chased by explosions'},{at:20,name:'Dodge the green fire'},{at:30,name:'Final boss: Grumgar'}];
 export const LOOKS=[[1,'Goblin campfire'],[5,'Goblin camp'],[10,'Palisade fort'],[15,'War hall'],[20,'Stone fortress'],[25,'Mountain citadel'],[30,'Throne of Grumgar']];
 const PI=Math.PI,blast=(t,at,z=1)=>[{t,at,n:18,kind:'blast',pw:z,sz:1.1*z},{t:t+.05,at,n:12,kind:'smoke',pw:z,sz:1.1*z},{t,at,n:18,kind:'ember',pw:.8*z,sz:1.1*z},{t,at,n:12,kind:'rock',pw:1.1*z,sz:z}];
+// where the run through the arrows ends, with room left for the beast and the goblins
+const ARR=(t,on)=>t<5?3.6:FORT(t)+(on(3)?on(4)?13.8:8.6:on(4)?12:6.8);
 export const fireZ=t=>t<5?.2:t<10?-.5:t<15?-1.2:t<20?3.1:2.6;
 const wall=t=>t<20?[FORT(t)-1.05,t<15?2.24:3.04]:[FORT(t),4.78],cat=t=>t<15?4.3:5.3;
 
@@ -19,11 +21,11 @@ export function basicClip(t,th,Y,v=0){const S=FORT(t),s=Y.s,z0=Y.z0/s,z1=Y.z1/s,
   const add=(id,o)=>{T[id]=now;route.push(o);now+=o.d;return T[id]},way=(id,to,D,arc,o={})=>{if(!o.quick)add(id+'0',{d:o.c||.5,a:'charge'});add(id,{d:D,a:'way',to,arc,...(o.name?{name:o.name,gold:1,nt:D*.5}:{}),...o.s});x=to[0];z=to[2]},run=(X,Z,sp=4.9)=>{const d=Math.hypot(X-x,Z-z);if(d<.15)return;add('r'+now.toFixed(3),{d:d/sp,a:'run',to:[[X,0,Z]]});x=X;z=Z},C1=ev.cam;
   C1.push({t:0,off:[...BEHIND],look:[0,.7,-.6],fov:54});
   // 1. arrows on the way in
-  if(on(2)){const e=t<5?3.6:S+(on(4)?12:6.8),n=t<5?3:5,pts=[];for(let i=1;i<=n;i++)pts.push([i===n?0:m*(i%2?1.7:-1.5),0,lerp(z,e,i/n)]);add('arrows',{d:t<5?1.9:Math.max(2.2,(z-e)/3),a:'run',to:pts,name:'Storm of arrows',gold:1,nt:.7});z=e;ev.sfx.push([T.arrows,'arrows',1]);
+  if(on(2)){const e=ARR(t,on),n=t<5?3:5,pts=[];for(let i=1;i<=n;i++)pts.push([i===n?0:m*(i%2?1.7:-1.5),0,lerp(z,e,i/n)]);add('arrows',{d:t<5?1.9:Math.max(2.2,(z-e)/3),a:'run',to:pts,name:'Storm of arrows',gold:1,nt:.7});z=e;ev.sfx.push([T.arrows,'arrows',1]);
     C1.push({t:T.arrows+.1,off:[5.4,2,5.6],look:[0,.8,-1],fov:58},{t:T.arrows+(now-T.arrows)*.8,off:[4.6,1.4,6.6],look:[0,1,-1],fov:60});for(let i=0;i<4;i++)ev.sfx.push([T.arrows+.25+i*.4,'whoosh',.5])}
   // 2. flat on the back under a galloping beast
-  if(on(3)){if(!on(2))run(0,S+(on(4)?12:6.8));add('beast',{d:1.5,a:'slide',to:[0,0,z-4.2],ease:'out',name:'Under the war beast',gold:1,nt:.6});P.bz=z-1.9;z-=4.2;ev.sfx.push([T.beast-.7,'gallop',1.4],[T.beast+.05,'roar',.9]);ev.shakes.push([T.beast-.3,.7],[T.beast+.2,1.1],[T.beast+.8,.6]);
-    for(let i=0;i<7;i++)ev.fx.push({t:T.beast-.55+i*.3,at:V(m*lerp(9,-9,i/6),.2,P.bz),n:7,kind:'dust',pw:1.2,sz:1.3});ev.slow.push([T.beast+.5,T.beast+.8,.5]);C1.push({t:T.beast-.35,off:[-6.4*m,1.6,4.6],look:[0,1.4,-1],fov:62},{t:T.beast+.55,off:[-6.6*m,1.3,-2.6],look:[0,1.2,.4],fov:62},{t:T.beast+1.3,off:[-6*m,2,3],look:[0,.9,-1],fov:58})}
+  if(on(3)){if(!on(2))run(0,ARR(t,on));add('beast',{d:1.6,a:'slide',to:[0,0,z-6],ease:'out',name:'Under the war beast',gold:1,nt:.6});P.bz=z-2.8;z-=6;ev.sfx.push([T.beast-.7,'gallop',1.4],[T.beast+.05,'roar',.9]);ev.shakes.push([T.beast-.1,.8],[T.beast+1.38,1.3]);ev.sfx.push([T.beast+1.38,'boom',.8]);ev.fx.push({t:T.beast-.12,at:V(m*7.5,.2,P.bz),n:14,kind:'dust',pw:1.6,sz:1.6},{t:T.beast+1.38,at:V(-m*8,.2,P.bz),n:22,kind:'dust',pw:2,sz:1.9});
+    ev.slow.push([T.beast+.35,T.beast+.8,.42]);C1.push({t:T.beast-.5,off:[1.2*m,.9,8.5],look:[0,3.2,-1],fov:76,low:1,far:1.35,hold:7,big:1},{t:T.beast+1.1,off:[1.6*m,.9,8.5],look:[0,3.2,-1],fov:76,low:1,far:1.35,hold:7,big:1},{t:T.beast+1.9,off:[3*m,2.4,7.4],look:[0,.8,-1],fov:58})}
   // 3. off the guards' heads and over the gate
   if(on(4)){const H=t<10?3.6:t<15?6.4:t<20?6.6:7.6,q=pick(2,2)?-1:1;if(z>S+7.9)run(0,S+7.8);P.b=[[1*q,S+6],[-1*q,S+3.9],[.7*q,S+1.8]];P.bt=[];let p=[0,z];
     for(let i=0;i<3;i++){const[X,Z]=P.b[i];add('b'+i,{d:i?.62:.55,a:pick(3+i,2)?'flip':'jump',spin:i%2?-1:1,to:[X,.95,Z],arc:i?1.5:1.1,...(i===1?{name:'Goblin bounce',gold:1,nt:.4}:{})});P.bt.push(now);ev.fx.push({t:now,at:V(X,.95,Z),n:6,kind:'dust',pw:.8});ev.sfx.push([now,'boing',1+i*.2])}
@@ -40,7 +42,7 @@ export function basicClip(t,th,Y,v=0){const S=FORT(t),s=Y.s,z0=Y.z0/s,z1=Y.z1/s,
     add('fly',{d:w?2.1:2.4,a:k===1?'skyfall':'flip',spin:k===2?4:3,to:E,arc:w?8:t<15?9:t<20?11:13,name:'Catapult launch',gold:1,nt:.5});x=E[0];z=E[2];ev.fx.push({t:T.fly,at:V(cx,2,bz-1),n:22,kind:'dust',pw:1.4,sz:1.5},{t:T.fly+.6,at:V(cx,8,lerp(bz,z,.35)),n:16,kind:'gold',pw:.5},{t:now,at:V(...E).add(V(0,.1,0)),n:16,kind:'dust',pw:1.2});ev.sfx.push([T.fly,'boom',.8],[T.fly+.1,'whoosh',1.2]);ev.shakes.push([T.fly,1.5],[now,.8]);ev.slow.push([T.fly+.9,T.fly+1.2,.45]);ev.waves.push({t:now,at:V(...E).add(V(0,.08,0)),s:3.6,c:'#ffe6a0'});
     C1.push({t:T.hop,off:[-4.6,1.6,6.4],look:[0,.9,-1],fov:56},{t:T.fly+.45,off:[-6.4,-.6,7.4],look:[0,.6,0],fov:66},{t:now-.1,off:[-5.8,3.2,7],look:[0,0,0],fov:60});
     // 6. along the wall with the barrels going up behind
-    if(w){const e=-S+(t<20?1.9:2.6),D=2.5;add('boom',{d:D,a:'run',to:[[wx,wy,lerp(z,e,.33)],[wx,wy,lerp(z,e,.66)],[wx,wy,e]],hops:3,name:'Chased by explosions',gold:1,nt:.8});P.k=[0,1,2,3,4].map(i=>({z:lerp(z,e,.08+i*.2),t:T.boom+(.08+i*.2)*D+.24,x:wx+(t<20?.45:0)}));for(const q of P.k){ev.fx.push(...blast(q.t,V(q.x,wy+.4,q.z),.62));ev.sfx.push([q.t,'explode',.6]);ev.shakes.push([q.t,.8])}z=e;x=wx;C1.push({t:T.boom+.1,off:[6.6,2,-3.6],look:[0,.6,.8],fov:60},{t:now-.1,off:[7,2.4,-1],look:[0,.4,0],fov:60});
+    if(w){const e=-S+(t<20?1.9:2.6),D=2.5;add('boom',{d:D,a:'run',to:[[wx,wy,lerp(z,e,.33)],[wx,wy,lerp(z,e,.66)],[wx,wy,e]],hops:3,name:'Chased by explosions',gold:1,nt:.8});P.k=[0,1,2,3,4].map(i=>({z:lerp(z,e,.08+i*.2),t:T.boom+(.08+i*.2)*D+.24,x:wx-(t<20?.5:.95)}));for(const q of P.k){ev.fx.push(...blast(q.t,V(q.x,wy+.4,q.z),.62));ev.sfx.push([q.t,'explode',.6]);ev.shakes.push([q.t,.8])}z=e;x=wx;C1.push({t:T.boom+.1,off:[6.2,3.4,-3.6],look:[0,.6,.8],fov:60},{t:now-.1,off:[6.6,3.6,-1],look:[0,.4,0],fov:60});
       const G=[2.1,1.9,-S-4.7];way('club',G,t<20?1.35:1.6,t<20?2.2:4.6,{s:{free:1,...(t<20?{}:{warp:(k,v)=>{v.x-=2.4*Math.sin(k*PI)*(1-k*.6);return v}})}})}
     // 7. the troll
     if(on(6)){const k=pick(9,3),e=-S-(on(8)?11.6:11.8);add('held',{d:.22,a:'crouch',face:PI});add('toss',{d:1.9,a:k===1?'skyfall':'flip',spin:k===2?-3:2,to:[-.6,0,e],arc:6.4,name:'Troll toss',gold:1,nt:.45});x=-.6;z=e;ev.sfx.push([T.held-.2,'giant',.8],[T.toss,'boom',.8]);ev.fx.push({t:T.toss,at:V(2.1,1.6,-S-4.7),n:16,kind:'dust',pw:1.3},{t:now,at:V(x,.1,z),n:18,kind:'dust',pw:1.2});ev.shakes.push([T.toss,1.2],[now,.9]);ev.waves.push({t:now,at:V(x,.1,z),s:4,c:'#ffe6a0'});C1.push({t:T.held-.1,off:[-6,2.4,5.6],look:[0,.9,0],fov:58},{t:T.toss+.6,off:[-6.4,.4,6.4],look:[0,.2,0],fov:64},{t:now,off:[-4.6,2.6,7.4],look:[0,.5,-1],fov:58})}
@@ -48,15 +50,15 @@ export function basicClip(t,th,Y,v=0){const S=FORT(t),s=Y.s,z0=Y.z0/s,z1=Y.z1/s,
     if(on(8)){const n=5,e=z1+1.2,pts=[];for(let i=1;i<=n;i++)pts.push([i===n?0:m*(i%2?-1.9:1.7),0,lerp(z,e,i/n)]);add('green',{d:3.1,a:'run',to:pts,hops:0,name:'Dodge the green fire',gold:1,nt:1.1});z=e;x=0;P.g=[0,1,2,3,4,5].map(i=>T.green+.35+i*.46);for(const q of P.g)ev.sfx.push([q,'fire',.7]);C1.push({t:T.green+.2,off:[3.6,2.2,-6.6],look:[0,.7,1],fov:60},{t:now-.5,off:[4.2,2,-5.6],look:[0,.7,.6],fov:58})}}
   else if(t>=15)run(0,t<20?-6.6:-6.2,5.6);
   run(0,z1);C1.push({t:Math.max(now-.3,C1.at(-1).t+.4),off:[...BEHIND],look:[0,.8,0],fov:54});
-  // the beast: gallops in, brakes over the path, gallops off
-  const beast=q=>{if(!on(3))return null;const u=q-T.beast-.72,d=u<-.65?-2+(u+.65)*12:u<.65?u*3.08:2+(u-.65)*12;return Math.abs(d)>15?null:V(-m*d,0,P.bz)};
+  // the beast: gallops in, leaps clean over the hero, gallops off
+  const beast=q=>{if(!on(3))return null;const d=(q-T.beast-.62)*10.5;return Math.abs(d)>17?null:V(-m*d,Math.max(0,2.7*(1-(d/8)**2)),P.bz)};
   return{hero:'barb',hs:.74,cz:1,start:[0,0,z0],route,T,basic:true,fx:()=>{if(P.g)P.g.forEach(q=>ev.fx.push({t:q,at:()=>T.pos(q-.2),n:18,kind:'green',pw:1.1}));return ev.fx},sfx:()=>ev.sfx,shakes:()=>ev.shakes,slow:()=>ev.slow,waves:()=>ev.waves,cam:()=>C1,
-    foe:q=>{const o=[],b=beast(q);if(b)for(const e of[-1.8,0,1.8]){o.push([b.clone().add(V(e,4.2,0)),2.1,1]);if(e)for(const f of[-1.65,1.65])for(const y of[.8,2.5])o.push([b.clone().add(V(e*1.17,y,f)),1.05,1])}if(on(6)&&q>T.held-3.2&&q<T.toss+2.6)o.push([V(2.3,2.4,-S-7.6),2.5,1],[V(2.3,4.8,-S-7.4),1.8,1]);return o},
+    foe:q=>{const o=[],b=beast(q);if(b)for(const e of[-2.6,0,2.6]){o.push([b.clone().add(V(e,5.6,0)),2.7,1]);if(e)for(const f of[-2.1,2.1])for(const y of[.6,1.9,3.2])o.push([b.clone().add(V(e*1.06,y,f)),1.2,1])}if(on(6)&&q>T.held-3.2&&q<T.toss+2.6)o.push([V(2.3,2.4,-S-7.6),2.5,1],[V(2.3,4.8,-S-7.4),1.8,1]);return o},
     props:A=>fort(A,{t,S,T,P,on,m,beast,z0})}}
 
 export function makeProps(t,mk,mats,Y,grp,solidGeo){const A={grp},S=FORT(t),put=(k,g)=>{grp.add(g);g.visible=false;return A[k]=g},w='#6b4730';
   if(t>=3){const m=new THREE.InstancedMesh(solidGeo(B=>{B.beam([0,0,-.36],[0,0,.34],.028,C.woodD);B.cone(.07,.24,4,'#ffae3a',0,0,.32,{rx:1.57,layer:'glow',mul:2.4});B.box(.11,.02,.15,'#b8382c',0,0,-.32)}),mats.actor.solid,46);m.frustumCulled=false;m.setColorAt(0,new THREE.Color(1,1,1));for(let i=0;i<46;i++)m.setColorAt(i,new THREE.Color(1,1,1));m.count=0;put('aro',m);m.visible=true}
-  if(t>=5)put('beast',mk(B=>king(B,0,0,0,0,1.5)));
+  if(t>=5)put('beast',mk(B=>king(B,0,0,0,0,1.9)));
   if(t>=8)A.gb=[0,1,2].map(i=>{const g=mk(B=>goblin(B,0,0,0,0,.82,{raw:1,armor:t>=12}),i+3);g.visible=false;grp.add(g);return g});
   if(t>=11){put('frame',mk(B=>{for(const q of[-1,1]){B.box(.26,.36,3.6,C.woodD,q*.95,.5,.6);for(const v of[-.6,1.8])B.cyl(.6,.6,.24,9,w,q*1.2,.6,v,{rz:PI/2*q});B.beam([q*.95,.7,-.8],[q*.95,2.3,.1],.22,C.wood);B.beam([q*.95,.7,1.3],[q*.95,2.3,.1],.22,C.wood)}B.beam([-1.1,2.2,.1],[1.1,2.2,.1],.24,C.woodD)}));put('arm',mk(B=>{B.beam([0,.35,-1.1],[0,-1.5,3],.26,C.plank);B.cyl(.75,.55,.35,8,w,0,-1.75,3.15);B.box(.8,.8,.7,C.rockD,0,.1,-1.4)}));put('lever',mk(B=>goblin(B,0,0,0,0,.72,{raw:1})))}
   if(t>=14)put('troll',mk(B=>troll(B,0,0,0,0,2.1,{armor:t>=18})));
@@ -64,12 +66,12 @@ export function makeProps(t,mk,mats,Y,grp,solidGeo){const A={grp},S=FORT(t),put=
   if(t>=20){A.sh=[-4.6,0,4.6].map((x,i)=>{const g=mk(B=>goblin(B,0,0,0,0,.95,{raw:1,w:'staff',hood:1}),i+9);g.position.set(x,i===1?7:4.78,-S);g.rotation.y=PI;grp.add(g);return g});A.balls=[0,1,2,3,4,5].map(i=>{const g=mk(B=>{B.ball(.36,'#8dff4a',0,0,0,{layer:'glow',mul:3});B.cone(.27,1.2,5,'#45d820',0,.1,0,{layer:'glow',mul:1.6})});g.visible=false;grp.add(g);return g})}
   return A}
 const m4=new THREE.Matrix4(),qt=new THREE.Quaternion(),one=V(1,1,1),fwd=V(0,0,1),a0=V(),a1=V();
-function fort(A,{t,S,T,P,on,m,beast,z0}){const N=t<5?22:46,e=t<5?3.6:S+(on(4)?12:6.8),D0=T.r0;
+function fort(A,{t,S,T,P,on,m,beast,z0}){const N=t<5?22:46,e=ARR(t,on),D0=T.r0;
   const aim=Array.from({length:N},(_,i)=>{const k=(i+.5)/N,side=i%2?1:-1;return{T:(T.arrows||0)+k*(t<5?1.9:Math.max(2.2,(z0-e)/3))+.02,to:V(side*(.9+2.6*((i*.618)%1))+(side*m>0?.5:0),.3,lerp(z0,e,k)-1.2+2.2*((i*.377)%1)),fr:V((i%5-2)*2.2,15,-13)}});
   const down=V();
   return(q,p,idle)=>{const off=!!idle;
     if(A.aro){let n=0;if(!off&&on(2))for(const a of aim){const u=(a.T-q)/.6;if(u>1||q>a.T+2.6)continue;a0.copy(a.to).addScaledVector(a.fr,Math.max(0,u));a1.copy(a.fr).negate().normalize();const s=q>a.T+2?1-(q-a.T-2)/.6:1;A.aro.setMatrixAt(n++,m4.compose(a0,qt.setFromUnitVectors(fwd,a1),down.setScalar(Math.max(.01,s))))}A.aro.count=n;if(n)A.aro.instanceMatrix.needsUpdate=true}
-    if(A.beast){const b=off?null:beast(q);A.beast.visible=!!b;if(b){const fast=Math.abs(q-T.beast-.72)>.65;A.beast.position.copy(b);A.beast.position.y=Math.abs(Math.sin(q*(fast?11:6)))*(fast?.35:.12);A.beast.rotation.set(Math.sin(q*(fast?22:8))*.05,m>0?PI/2:-PI/2,0,'YXZ');A.beast.rotation.y=-m*PI/2+PI*(0)}}
+    if(A.beast){const b=off?null:beast(q);A.beast.visible=!!b;if(b){A.beast.position.copy(b);if(!b.y)A.beast.position.y=Math.abs(Math.sin(q*11))*.35;A.beast.rotation.set(b.y?.055*(q-T.beast-.62)*10.5:Math.sin(q*22)*.05,-m*PI/2,0,'YXZ')}}
     if(A.gb)A.gb.forEach((g,i)=>{g.visible=on(4);if(!g.visible)return;const b=P.b?P.b[i]:[i-1,S+4];if(off){g.position.set(b[0],Math.max(0,Math.sin(uTime()*5+i*2))*.12,b[1]);g.rotation.y=.2*(i-1);g.scale.set(1,1,1);return}const d=q-P.bt[i];let y=1;if(d>-.05&&d<.7){y=1-.55*Math.exp(-Math.max(0,d)*7)*Math.cos(d*16)}g.position.set(b[0],d<0?Math.max(0,Math.sin(q*7+i*2))*.12:0,b[1]);g.scale.set(1/Math.sqrt(y),y,1/Math.sqrt(y));g.rotation.y=Math.atan2(p.x-b[0],p.z-b[1])});
     if(A.frame){const v=on(5);A.frame.visible=A.arm.visible=A.lever.visible=v;if(v){const c=P.c||[cat(t),fireZ(t)],z=c[1]-3.05,sw=off||q<T.fly?0:q>T.fly+3?Math.max(0,1-(q-T.fly-3)/1.2):Math.min(1,(q-T.fly)/.16);A.frame.position.set(c[0],0,z-.1);A.arm.position.set(c[0],2.2,z);A.arm.rotation.x=-1.75*sw+(!off&&q>T.fly+.16&&q<T.fly+3?.2*Math.exp(-(q-T.fly)*3)*Math.sin((q-T.fly)*18):0);A.lever.position.set(c[0]-2,Math.abs(Math.sin((off?uTime():q)*6))*.12,z+1.4);A.lever.rotation.y=1.6}}
     if(A.troll){A.troll.visible=on(6);const w=off||!on(6)?-9:q-T.toss;A.troll.position.set(2.3,0,-S-7.6);A.troll.rotation.set(w<-.6||w>1.4?.05*Math.sin((off?uTime():q)*3):w<0?.36*ss(-.6,-.1,w):.36-.85*ss(0,.15,w)*(1-ss(.6,1.3,w)),w>.3&&w<5?ss(.3,1,w)*PI*.8:0,0,'YXZ')}

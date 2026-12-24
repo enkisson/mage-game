@@ -10,18 +10,18 @@ import {trailOf,gear} from './ways.js';
 import * as GORGE from './routes.js';
 import * as HOLD from './hold.js';
 import {goblin} from '../src/chars.js';
-import {Show,Fx,H as HU,HB} from './show.js';
+import {Show,Fx,H as HU,HB,PACE} from './show.js';
 import {makeDecor} from './decor.js';
 import {makePost} from './post.js';
 import {makeWeather} from './weather.js';
 import {sound} from './sound.js';
 import * as E from './economy.js';
-import * as Goal from './goals.js';
+import * as Goal from './goals.js';import {crown} from '../src/goblin.js';
 import WORKER from 'worker:./worker.js';
 
 const $=id=>document.getElementById(id),calm=matchMedia('(prefers-reduced-motion: reduce)').matches,TEST=/[?#&]test/.test(location.href),BEHIND=GORGE.BEHIND;
-const KEY='gorge-crossing-1',fresh=()=>({v:3,epoch:0,gold:0,o:[{tier:1,lv:0,thrill:0},{tier:0,lv:0,thrill:0}],goal:null,goals:0,runs:0,rate:0,at:Date.now(),sound:true,music:true,weather:true,quality:'auto',fps:false,boost:false});
-const mend=o=>{if(o){if(!['auto','high','medium','low'].includes(o.quality))o.quality='auto';for(const q of Array.isArray(o.o)?o.o:[])if(q?.tier>=25&&q.thrill<8)q.thrill=8;if(!Goal.okGoal(o.goal))o.goal=null}return o},read=()=>{try{return mend(E.upgradeSave(JSON.parse(localStorage.getItem(KEY)||'null')))}catch(e){return null}},good=E.good;
+const KEY='gorge-crossing-1',fresh=()=>({v:3,epoch:0,gold:0,o:[{tier:1,lv:0,thrill:0},{tier:0,lv:0,thrill:0}],goal:null,wait:[],goals:0,runs:0,rate:0,at:Date.now(),sound:true,music:true,weather:true,quality:'auto',fps:false,boost:false});
+const mend=o=>{if(o){if(!['auto','high','medium','low'].includes(o.quality))o.quality='auto';for(const q of Array.isArray(o.o)?o.o:[])if(q?.tier>=25&&q.thrill<8)q.thrill=8;if(!Goal.okGoal(o.goal))o.goal=null;o.wait=(Array.isArray(o.wait)?o.wait:[]).filter(Goal.okGoal).slice(0,2);if(o.goal&&!['tier','thrill','open','chain'].includes(o.goal.k))o.goal.need=Math.min(o.goal.need,Math.max(3,o.goal.have+1))}return o},read=()=>{try{return mend(E.upgradeSave(JSON.parse(localStorage.getItem(KEY)||'null')))}catch(e){return null}},good=E.good;
 let S=fresh();
 
 // ---------- picture
@@ -75,16 +75,19 @@ function bare(o,v,type){const{tier:t,thrill:th}=o.s,Y=o.Y,film=t>=25&&th>=8,clip
 function newShow(o,v=Math.floor(Math.random()*3),type=o.cross?.a.h.type||'knight'){const s=bare(o,v,type),{film,clip}=s,{tier:t,thrill:th}=o.s;
   if(film){const k=th>=9&&t>=30?'full':'part';if(o.filmTh!==k||!o.filmAct){if(o.filmAct)drop(o.filmAct.box);const box=new THREE.Group();o.grp.add(box);o.filmAct={box,act:clip.actors({mk,grp:box,ch:s.ch,mats,solo:clip.solo,game:true})};o.filmTh=k}s.act=(q,p,h)=>o.filmAct.act(q,p,h)}else{const f=clip.props(o.P);s.act=(q,p,h)=>f(q,p,h===true)}return s}
 const rateOf=(o,s)=>o.gold.perRun(o.s.tier,o.s.thrill,o.s.lv)/(s.dur+E.WAIT),rates=()=>{for(const o of sites){const s=o.show||o.idle;o.rate=o.s.tier&&s?rateOf(o,s):0}S.rate=A.rate+B.rate};
-const wall=o=>(x,y,z)=>solidAt(x,y,z+o.oz),path=(o,s)=>s.path||(s.path=o.paths[s.key]??=s.flow(wall(o),o.Y.s));
+// solid things around an obstacle: its land, and the lamps and statues along the trail
+const wall=o=>{const M=new Map();for(const{p,s}of o.decor.spots)for(const a of[-.55,.55])for(const b of[-.55,.55])M.set(Math.floor(p.x+a)*4096+Math.floor(p.z+b),p.y+2.9*s);return(x,y,z)=>solidAt(x,y,z+o.oz)||((M.get(Math.floor(x)*4096+Math.floor(z))??-99)>y?.5:0)},path=(o,s)=>s.path||(s.path=o.paths[s.key]??=s.flow(wall(o),o.Y.s));
 // the camera's move for whoever is next in line is worked out while they wait, a couple of thousandths of a second at a time, so a ride never starts with a stutter
 function plan(){const t0=performance.now();for(const o of sites){if(!o.s.tier||!o.Y)continue;const a=o.line.find(q=>!(q.drop>0));let c=o.cross?.show;if(c&&(o.paths[c.key]||c.path))c=null;if(!c&&!a)continue;const v=c?0:(o.nv??=Math.floor(Math.random()*3)),key=c?c.key:keyFor(o,v,a.h.type);if(o.paths[key]){o.job=null;continue}
     if(!o.job||o.job.key!==key||o.job.at!==o.paths){const s=c?bare(o,+key.split(':')[1][0],c.type):bare(o,v,a.h.type);o.job={key,at:o.paths,s,g:s.flowing(wall(o),o.Y.s)}}
     while(performance.now()-t0<(ride?1.6:.8))if(o.job.g.next().done){o.paths[key]=o.job.s.path;o.job=null;break}}}
 
 // ---------- adventurers
+// what was taken from the goblin king is carried to the treasure and up into the sky
+const trophy=mk(b=>{b.at(0,1.87,0,{s:.23},()=>crown(b));b.banner(.05,-.2,-.35,'#c2263a',2.2,{w:1.4})});trophy.visible=false;
 const TYPES=['knight','wizard','barb','elf','dwarf','rider'],pool=[],birds=[],lifts=[];let moving=false,era=0,seq=0,uT=0,chain=0,trail=0,star=null,goldIn=50,goldOne=null;
 const hero=(gold=false)=>{const ty=TYPES[seq++%TYPES.length];let h=pool.find(p=>!p.busy&&p.type===ty&&p.gold===gold);if(!h){h=makeHero(ty,mats,scene,gold,mk);pool.push(h)}h.busy=true;h.show(true);scene.add(h.root);return h},
-  free=h=>{h.busy=false;gear(h,0,0,0);h.show(false);h.root.removeFromParent()},
+  free=h=>{if(trophy.parent===h.root){trophy.removeFromParent();trophy.visible=false}h.busy=false;gear(h,0,0,0);h.show(false);h.root.removeFromParent()},
   bird=()=>{const g=makeEagle(mk);g.traverse(m=>{m.castShadow=false});g.visible=false;scene.add(g);const b={g,busy:false};birds.push(b);return b},callBird=()=>{const b=birds.find(b=>!b.busy)||bird();b.busy=true;return b},freeBird=b=>{b.busy=false;b.g.visible=false};
 const person=(d,ph=0,gold=false)=>({h:hero(gold),d,ph,gold,cheer:0});
 function*folk(){for(const o of sites){yield*o.line;if(o.cross)yield o.cross.a;yield*o.away;yield*o.pass}yield*lifts}
@@ -92,7 +95,7 @@ const spot=(c,len,d,o)=>{const k=clamp(d/len,0,1);c.getPointAt(k,o);const a=c.ge
 const big=o=>1+(o.Y.t>=20?.6:o.Y.t>=10?.5:.4)*(1-rideK); // seen from above, heroes are drawn a little larger so they are easy to follow
 function put(o,a,c,len,act,dt){const R=a.h.root,Y=o.Y,ry=spot(c,len,a.d,R.position),y=Y.floor(R.position.x,R.position.z);R.position.y=Math.max(y,!o.i&&R.position.z>Y.shore-4&&Math.abs(R.position.x-2.5)<2.4?1.02:-1);a.y=a.y===undefined?R.position.y:lerp(a.y,R.position.y,Math.min(1,dt*14));R.position.y=a.y;R.position.z+=o.oz;const s=.74*HB*Y.u*big(o);a.sc=a.sc===undefined?s:lerp(a.sc,s,Math.min(1,dt*2.6));
   a.ry=act==='cheer'?a.d*.7+Math.PI:ry;R.rotation.set(0,a.ry,0);R.scale.setScalar(a.sc);pose(a.h,act,uT,0,{},a.ph,uT)}
-const gapOf=o=>2.1*o.Y.u,speedOf=(o,a)=>4*o.Y.u*(o.i&&o.Y.t?1+.55*(1-ss(38,58,a.d)):1)*(a.cheer>0?1.6:1)*(star===a&&ride?1.35:1);
+const gapOf=o=>2.1*o.Y.u,speedOf=(o,a)=>4*o.Y.u*(o.i&&o.Y.t?1+(o.Y.t>=25?1.15:.55)*(1-ss(38,58,a.d)):1)*(a.cheer>0?1.6:1)*(star===a&&ride?1.35:1);
 const walk=(o,a,v,dt)=>{const s=v*dt;a.d+=s;a.ph+=s/o.Y.u*2.6};
 function clearAll(){for(const o of sites){o.line.length=o.away.length=o.pass.length=0;o.cross=null;o.nv=undefined;o.cool=0}lifts.length=0;star=goldOne=null;for(const h of pool)free(h);for(const b of birds)freeBird(b)}
 function start(){clearAll();for(let i=0;i<3;i++)A.line.push(person(A.Y.il-.5-i*gapOf(A)*1.5,i));if(open())for(let i=0;i<2;i++)B.line.push(person(B.Y.il-.5-i*gapOf(B)*1.5,i))}
@@ -101,7 +104,13 @@ const mine=o=>ride?!!star&&(o.cross?.a===star):fo===o.i; // is this the obstacle
 // riding along pays half as much again; riding a golden adventurer pays triple
 const extra=a=>ride&&star===a&&rideK>.5?(a.gold?3:1.5):1;
 function fire(o){return(ev,sh)=>{const[t,k,a,b]=ev,ridden=rideK>.5&&star&&o.cross?.a===star,loud=ridden?.8:mine(o)?.32:.07,who=o.cross?.a;if(k==='fx')o.fx.add(a,a.at.isVector3?a.at:a.at(a.t));else if(k==='wave')o.fx.wave(a);else if(k==='sfx')sound.play(a,Math.min(1.4,b)*loud);else if(k==='shake'){if(!calm&&mine(o))shake=Math.max(shake,a*(ridden?.5:.14))}else if(k==='flash'){if(!calm&&mine(o))flash={a:a[1]*(ridden?.8:.12),d:a[3]||.35,t:0,c:new THREE.Color(a[2]||'#fff')}}else if(k==='card'){if(ridden)bossCard(a)}
-  else if(k==='moment'){const n=b+1,g=gain(o.gold.moment(o.s.tier,Math.min(b,o.gold.moments(o.s.tier,o.s.thrill)-1),o.s.lv)*extra(who)),p=sh.ch.pos(sh.t);if(mine(o)){chain=n;call(a,n);sound.play('coin',b);if(n>=6)sound.play('crowd',ridden?.7:.3)}Goal.hit(S,'chain',{n});float('+'+E.fmt(g),o.grp.localToWorld(p.clone().add(V(0,1.5,0))),n);o.fx.add({n:10,kind:'coin',t:0},p.clone().add(V(0,.8,0)))}}}
+  else if(k==='moment'){const n=b+1,g=gain(o.gold.moment(o.s.tier,Math.min(b,o.gold.moments(o.s.tier,o.s.thrill)-1),o.s.lv)*extra(who)),p=sh.ch.pos(sh.t);if(ridden){lastM={t:uT,g:g,p:p.clone(),o,used:false};if(uT-tapAtT<.3)perfect()}if(mine(o)){chain=n;if(cardT<=0&&(ridden||banT<=0))call(a,n);sound.play('coin',b);if(n>=6)sound.play('crowd',ridden?.7:.3)}Goal.hit(S,'chain',{n});float('+'+E.fmt(g),o.grp.localToWorld(p.clone().add(V(0,1.5,0))),n);o.fx.add({n:10,kind:'coin',t:0},p.clone().add(V(0,.8,0)))}}}
+// Riding along, a tap right on the stunt doubles its gold
+let lastM=null,tapAtT=-9,streak=0;function perfect(){const m=lastM;if(!m||m.used)return false;m.used=true;streak++;tapAtT=-9;gain(m.g);const P=m.o.grp.localToWorld(m.p.clone().add(V(0,2.3,0)));float(streak>1?'Perfect x'+streak+'!':'Perfect!',P,20);sound.play('chime',.9);m.o.fx.add({n:26,kind:'gold',t:0,pw:1.1,sz:1.1},m.p.clone().add(V(0,.7,0)));m.o.fx.wave({at:m.p.clone().add(V(0,.5,0)),s:3.4,c:'#ffe28a',up:1});Goal.hit(S,'perfect');return true}
+function rideTap(){if(star?.gold&&!star.caught)return catchGold(star);if(uT-tapAtT<.35)return;if(lastM&&uT-lastM.t<.3&&!lastM.used){perfect();return}tapAtT=uT;if(star)cheer(star)}
+// the ring that closes in on the hero as a stunt comes up
+function ringUi(){const el=$('ring'),c=ride&&rideK>.9&&star&&siteOf(star)?.cross?.show;let k=-1;if(c&&cardT<=0){const e=c.ev.slice(c.i).find(e=>e[1]==='moment');if(e)k=(e[0]-c.t)/(PACE*Math.max(.3,c.rate(c.t)))/.9}const on=k>=0&&k<1;if(on){star.h.root.getWorldPosition(pv);pv.y+=.5*siteOf(star).Y.s*.6;pv.project(cam);el.style.transform=`translate(${((pv.x*.5+.5)*W).toFixed(1)}px,${((-pv.y*.5+.5)*H).toFixed(1)}px) scale(${(.8+1.7*k).toFixed(3)})`;el.style.opacity=pv.z>1?0:Math.min(1,(1-k)*3).toFixed(2)}set(el,'hid',!on);if(lastM&&!lastM.used&&uT-lastM.t>.35&&streak){streak=0}}
+const siteOf=a=>sites.find(o=>o.cross?.a===a);
 const sg=V(),wp=V();
 // An eagle carries someone off. wait: seconds spent cheering first.
 const lift=(o,a,wait,look=null)=>{a.up=-wait;a.o=o;a.p0=a.h.root.position.clone();a.b=null;a.face=look;lifts.push(a)};
@@ -122,13 +131,13 @@ function simSite(o,dt){const G=gapOf(o),Y=o.Y,N=o.i?3:o.s.tier<5?3:4,L=o.line;
   for(let i=o.away.length-1;i>=0;i--){const a=o.away[i];walk(o,a,speedOf(o,a)*1.15,dt);put(o,a,Y.out,Y.ol,'run',dt);if(a.d<Y.ol)continue;o.away.splice(i,1);if(!o.i)seam(a);else chest(a)}
   for(let i=o.pass.length-1;i>=0;i--){const a=o.pass[i];walk(o,a,speedOf(o,a)*1.15,dt);put(o,a,Y.inn,Y.il,'run',dt);if(a.d>=Y.il){o.pass.splice(i,1);a.d=0;o.away.push(a)}}
   gobSim(o,dt)}
-function finish(o,c,a,p){S.runs++;const g=gain((o.gold.cross(o.s.tier,o.s.lv)+(!o.i&&open()?o.gold.chestGold(o.s.tier,o.s.lv):0))*extra(a));float('+'+E.fmt(g),o.grp.localToWorld(p.clone().add(V(0,1.5,0))),0);Goal.hit(S,'do',{i:o.i});if(ride&&star===a)Goal.hit(S,'ride');o.cool=E.WAIT;a.d=0;a.ph=c.ph;a.y=undefined;scene.add(a.h.root);o.cross=null;gear(a.h,0,0,0);o.idle=c;o.away.push(a);c.act(0,c.ch.pos(0),a.h);if(!c.film)c.act(0,p,true);a.sc=undefined;put(o,a,o.Y.out,o.Y.ol,'run',0);if(star===a&&!open())star=null}
+function finish(o,c,a,p){if(o.i&&c.clip.full&&B.s.tier>=30){a.h.root.add(trophy);trophy.visible=true}S.runs++;const g=gain((o.gold.cross(o.s.tier,o.s.lv)+(!o.i&&open()?o.gold.chestGold(o.s.tier,o.s.lv):0))*extra(a));float('+'+E.fmt(g),o.grp.localToWorld(p.clone().add(V(0,1.5,0))),0);Goal.hit(S,'do',{i:o.i});if(ride&&star===a)Goal.hit(S,'ride');o.cool=E.WAIT;a.d=0;a.ph=c.ph;a.y=undefined;scene.add(a.h.root);o.cross=null;gear(a.h,0,0,0);o.idle=c;o.away.push(a);c.act(0,c.ch.pos(0),a.h);if(!c.film)c.act(0,p,true);a.sc=undefined;put(o,a,o.Y.out,o.Y.ol,'run',0);if(star===a&&!open())star=null}
 function seam(a){a.d=0;if(!open()){B.pass.push(a);return}
   if(star===a&&ride){for(const q of B.line){if(q.b&&q.drop>0)freeBird(q.b);q.drop=0;lift(B,q,.2)}B.line.length=0;B.line.push(a);return}
   if(B.line.length<3&&starBusy(B)>1e8)B.line.push(a);else lift(A,a,.7)}
 function chest(a){const Y=B.Y,o=open()?B:A,g=gain(o.gold.chestGold(o.s.tier,o.s.lv)*(open()?extra(a):1));Goal.hit(S,'chest');sg.set(Y.cx,Y.h(Y.cx,Y.cz)+2*Y.u,Y.cz);B.fx.add({n:46,kind:'coin',t:0,pw:1.2,sz:1.2},sg.clone().divideScalar(Y.s));float('+'+E.fmt(g),sg.clone().add(V(0,3,B.oz)),20);sound.play('chest',star===a&&ride?.8:fo===1||!open()?.5:.15);if(star===a&&ride)sound.play('crowd',.8);a.y=undefined;put(B,a,Y.out,Y.ol,'cheer',0);lift(B,a,1)}
 function liftSim(dt){for(let i=lifts.length-1;i>=0;i--){const a=lifts[i],R=a.h.root,s=a.o.Y.u*1.25;a.up+=dt;if(a.up<0){R.position.copy(a.p0);R.rotation.set(0,a.up*-3+(a.ry||0),0);pose(a.h,'cheer',uT,0,{},a.ph,uT)}if(a.up>-1&&!a.b)a.b=callBird();if(!a.b)continue;
-    const k=a.up/2.6,b=a.b.g,e=Math.max(0,k);b.visible=true;sg.copy(a.p0);if(k<0){const w=-k*2.6;sg.add(V(w*9*s,(2.0+w*w*5)*s,w*6*s))}else sg.add(V(-(e*e)*34,(2.0*s+e*e*46),-e*e*52));b.position.copy(sg);b.rotation.set(k<0?.25:-.25,k<0?Math.atan2(-9,-6):Math.atan2(-34,-52),0);b.scale.setScalar(1.05*s);b.flap(uT*8.5+i,k>1.6?.5:1);
+    const k=a.up/2.6,b=a.b.g,e=Math.max(0,k);b.visible=true;sg.copy(a.p0);if(k<0){const w=-k*2.6;sg.add(V(w*11*s,(2.0+w*w*5)*s,-w*6*s))}else sg.add(V(-(e*e)*34,(2.0*s+e*e*46),-e*e*52));b.position.copy(sg);b.rotation.set(k<0?.25:-.25,k<0?Math.atan2(-11,6):Math.atan2(-34,-52),0);b.scale.setScalar(1.05*s);b.flap(uT*8.5+i,k>1.6?.5:1);
     if(k>=0){R.position.set(b.position.x,b.position.y-1.95*s,b.position.z);R.rotation.set(0,b.rotation.y,0);pose(a.h,'hang',uT,0,{},a.ph,uT)}if(star===a&&k>.12)star=null;if(k>=1){freeBird(a.b);free(a.h);if(goldOne===a)goldOne=null;lifts.splice(i,1)}}}
 function dropIn(o,a,dt){a.drop-=dt;const s=o.Y.u*1.25,R=a.h.root,b=a.b?.g,k=clamp(1-a.drop/2.4);put(o,a,o.Y.inn,o.Y.il,'idle',0);const p=wp.copy(R.position),f=clamp((k-.8)/.2);
   if(b){const u=k/.8,e=u<1?1-u:(u-1)*2.4;b.visible=true;b.position.copy(p).add(V((u<1?30:-26)*e*e*1.2,2*s+3+(u<1?34:44)*e*e,(u<1?26:-30)*e*e*1.2));b.rotation.set(.12,Math.atan2(-30,-26),0);b.scale.setScalar(1.05*s);b.flap(uT*8.5,1);if(k<.8){R.position.copy(b.position);R.position.y-=1.95*s;R.rotation.set(0,b.rotation.y,0);pose(a.h,'hang',uT,0,{},a.ph,uT)}else{R.position.y=p.y+(3+.05*s)*(1-f*f);pose(a.h,'jump',uT,f,{},a.ph,uT)}}
@@ -143,7 +152,7 @@ function sim(dt){uT+=dt;U.tm.value=uT;HOLD.setClock(uT);goldIn-=dt;for(const a o
 
 // ---------- the build: pieces drop into place while the camera swings round
 let raise=null;function rise(o,d,look){raise={o,t:0,d,look};U.bS.value=o.i?-1:1;U.bT.value=0}
-function riseSim(dt){if(!raise)return;raise.t+=dt;const u=raise.t/raise.d;U.bT.value=u<1?u:9;if(!calm&&u<1&&Math.random()<dt*26){const Y=raise.o.Y,a=Math.random()*6.283,m=Y.L*.8;raise.o.fx.add({n:3,kind:'dust',t:0,pw:1.1,sz:1.5},V(Math.cos(a)*(raise.o.i?m:3),.5+u*3,Math.sin(a)*m));if(Math.random()<.35){sound.play('knock',mine(raise.o)||fo===raise.o.i?.8:.1)}}if(u>=1){U.bS.value=0;raise=null}}
+function riseSim(dt){if(!raise)return;raise.t+=dt;const u=raise.t/raise.d;U.bT.value=u<1?u:9;if(!calm&&u<1&&Math.random()<dt*13){const Y=raise.o.Y,a=Math.random()*6.283,m=Y.L*.8;raise.o.fx.add({n:3,kind:'dust',t:0,pw:1.1,sz:1.5},V(Math.cos(a)*(raise.o.i?m:3),.5+u*3,Math.sin(a)*m));if(Math.random()<.35){sound.play('knock',mine(raise.o)||fo===raise.o.i?.8:.1)}}if(u>=1){U.bS.value=0;raise=null}}
 const swing={t:9,d:1,k:0,s:1};
 
 // ---------- camera
@@ -151,6 +160,8 @@ const view={yaw:.42,pit:.72,zoom:1,x:0,z:0,tx:0,tz:0,tzoom:1,ty:.42},lc=V(),lv=V
 const chestZ=()=>B.oz+B.Y.cz,shoreZ=()=>A.oz+A.Y.shore,wide=()=>Math.max(1,.62/(W/H)*.78),mul=(t,i)=>i?t>=30?2.5:t>=25?2.35:t>=20?1.95:t>=15?1.9:t>=10?1.85:t>=5?1.7:1.45:t>=30?2.4:t>=25?2.25:t>=20?1.85:t>=15?1.65:t>=10?1.55:t>=5?1.5:1.4;
 const homeZ=i=>i?B.oz+(B.Y.zf+B.Y.cz)/2*.3:open()?A.oz+(A.Y.shore+A.Y.zs)/2*.3+4:A.oz+(A.Y.shore+chestZ()-A.oz)/2*.3+4;
 const distOf=i=>(i?mul(Math.max(1,B.Y.t),1)*((B.Y.zf-B.Y.cz)+12):mul(A.Y.t)*(open()?A.Y.shore-A.Y.zs+10:shoreZ()-chestZ()))*wide();
+// Seen from above, the camera steps back while the goblin king is on his feet
+let kingK=0;const kingUp=dt=>{const c=B.cross?.show,up=c?.clip.full&&B.s.tier>=30&&c.t>c.ch.byId('climb').t0&&c.t<c.ch.byId('glide').t0+.6;return ss(0,1,kingK=clamp(kingK+(up?1:-1)*dt/1.1))};
 const baseDist=()=>open()?lerp(distOf(0),distOf(1),ss(14,-14,view.z)):distOf(0);
 const lookAt=(i,now)=>{view.tx=0;view.tz=homeZ(i);if(now)Object.assign(view,{x:0,z:view.tz,zoom:1,tzoom:1,yaw:.42,ty:.42})},keep=()=>{view.tx=clamp(view.tx,-A.Y.X*.45,A.Y.X*.45);view.tz=clamp(view.tz,chestZ()*.95,shoreZ()*.9)};
 const glide={src:null,show:null,raw:false,c:1,cP:V(),cL:V(),rP:V(),rL:V(),P:V(),L:V(),f:0,t:1,d:1,arc:null,near:1},arcs=[];for(const y of[12,18,26,38,54])for(const x of[0,5,-5,10,-10])arcs.push(V(x,y,0));
@@ -159,7 +170,7 @@ function arc(P,Q){let best=null,m=1e9;const p=V(),s=siteAt(Q.z).Y.u*1.3,n0=Math.
 const pickStar=()=>{const o=open()&&fo===1&&!glide.src?B:A,L=o.line.find(a=>!(a.drop>0));return o.cross&&(!glide.src||o.cross.show.t<1)?o.cross.a:L||o.cross?.a||null};
 const ap=V(),aside=z=>B.Y.t<10?1:.12+.88*ss(19,40,Math.abs(z-B.oz-B.Y.zw)),freeAt=(p,s,q)=>{const x=p.x+BEHIND[0]*s*q*aside(p.z),y=p.y+(BEHIND[1]*(.45+.55*q)*(.7+.3*aside(p.z))+.1)*s,z=p.z+BEHIND[2]*s*q;for(const[a,b,c]of[[0,0,0],[1.4,0,0],[-1.4,0,0],[0,-1.2,0],[0,0,1.4],[0,0,-1.4]])if(solidAt(x+a,y+b,z+c))return false;return true};
 function camera(dt){panelT=ride?0:panelT+dt;const e=1-Math.exp(-dt*(view.slow>0?3:9));view.slow=Math.max(0,(view.slow||0)-dt);keep();view.x=lerp(view.x,view.tx,e);view.z=lerp(view.z,view.tz,e);view.zoom=lerp(view.zoom,view.tzoom,e);view.yaw=lerp(view.yaw,view.ty,e);if(!ride)fo=view.tz<(open()?0:homeZ(1)+4)?1:0;
-  swing.t+=dt;const su=clamp(swing.t/swing.d),sw=calm?0:Math.sin(su*Math.PI)*(1-su*.35)*swing.k,yaw=view.yaw+sw*1.15*swing.s,wB=open()?ss(14,-14,view.z):0,pit=view.pit+(A.Y.t>=24?.1*(1-wB):0)-sw*.3,tl=lerp(A.Y.t,B.Y.t,wB),D=baseDist()*view.zoom*(1-.3*sw);cl.set(view.x,lerp(A.Y.t>=25?13:A.Y.t>=20?7:2,B.Y.t>=28?29:B.Y.t>=25?26:B.Y.t>=24?13:B.Y.t>=20?8:2,wB),view.z);if(sw>0)cl.lerp(wp.set(0,tl>=20?5:2,sites[wB>.5?1:0].oz),sw*.6);cp.set(Math.sin(yaw)*Math.cos(pit)*D,Math.sin(pit)*D,Math.cos(yaw)*Math.cos(pit)*D).add(cl);let fov=34;
+  swing.t+=dt;const su=clamp(swing.t/swing.d),sw=calm?0:Math.sin(su*Math.PI)*(1-su*.35)*swing.k,yaw=view.yaw+sw*1.15*swing.s,wB=open()?ss(14,-14,view.z):0,pit=view.pit-lerp(.12*ss(20,26,A.Y.t),.14*ss(20,26,B.Y.t),wB)-sw*.3,tl=lerp(A.Y.t,B.Y.t,wB),D=baseDist()*view.zoom*(1-.3*sw)*(1+.24*kingUp(dt)*wB);cl.set(view.x,lerp(A.Y.t>=25?13:A.Y.t>=20?7:2,B.Y.t>=28?29:B.Y.t>=25?26:B.Y.t>=24?13:B.Y.t>=20?8:2,wB),view.z);if(sw>0)cl.lerp(wp.set(0,tl>=20?5:2,sites[wB>.5?1:0].oz),sw*.6);cp.set(Math.sin(yaw)*Math.cos(pit)*D,Math.sin(pit)*D,Math.cos(yaw)*Math.cos(pit)*D).add(cl);let fov=34;
   if(ride&&(!star||!star.h.busy))star=pickStar();const so=star&&sites.find(o=>o.cross?.a===star),show=so&&so.cross.show,zone=show&&show.ch.at(show.t).zone;if(ride&&star)fo=so?so.i:open()&&star.h.root.getWorldPosition(wp).z<0?1:0;
   if(zone&&rideK!==+ride){rideK=+ride;glide.src=null;lastR.on=false;flash={a:1,d:.45,t:0,c:new THREE.Color('#1a0a12')}}else rideK=clamp(rideK+(ride?1:-1)*dt*(calm?99:1.6));const k=ss(0,1,rideK);let mn='day',mw=0;
   if(k>0){if(star){let f=54;
@@ -173,7 +184,8 @@ function camera(dt){panelT=ride?0:panelT+dt;const e=1-Math.exp(-dt*(view.slow>0?
       if(glide.t<glide.d){glide.t+=dt;const u=clamp(glide.t/glide.d),w=1-u*u*u*(u*(6*u-15)+10);rp.addScaledVector(glide.P,w);const lu=clamp(u*1.5);rl.addScaledVector(glide.L,1-lu*lu*(3-2*lu));f+=glide.f*w;if(glide.arc){const a=Math.sin(u*Math.PI)**2;rp.addScaledVector(glide.arc,a);rl.y+=a*Math.min(7,glide.arc.y*.22)}rp.y=Math.max(rp.y,ground(rp.x,rp.z)+1.1)}
       lastR.P.copy(rp);lastR.L.copy(rl);lastR.f=f;lastR.on=true}
     cp.lerp(lastR.P,k);cl.lerp(lastR.L,k);fov=lerp(fov,Math.min(96,(lastR.f||54)*(W/H<.7?1.0:.8)),k)}else{lastR.on=false;glide.src=null;glide.show=null;if(!ride)star=null}
-  U.haze.value.x=lerp(D*1.65,45,k);U.haze.value.y=lerp(820,330,k);
+  U.haze.value.x=lerp(D*1.65,45,k);U.haze.value.y=lerp(820,330,k);U.haze.value.z=lerp(.47-.27*ss(12,26,Math.max(A.s.tier,B.s.tier)),.47,k); // late tiers fill the distance, so less of it is veiled
+  
   shake*=Math.exp(-dt*5);if(shake>.01){const a=shake*.35*(k>.5?1:D*.012);cp.x+=Math.sin(uT*61)*a;cp.y+=Math.sin(uT*73+1)*a}
   weather.update(S.weather?dt:0,{camPos:cp,ride:mn,rideW:mw*k,calm,near:k>.5,target:()=>{const o=sites[open()&&Math.random()<.65?1:0];return V((Math.random()-.5)*12,(o.i?10:5)*Math.max(2,o.Y.s)*.8,o.oz-6)},thunder:()=>setTimeout(()=>sound.play('thunder',.8),250+Math.random()*500)});if(!S.weather&&weather.clock!==20){weather.clock=20;weather.force=0}
   cam.position.copy(cp);cam.fov=fov;cam.up.set(0,1,0);cam.lookAt(cl);const off=(padB-60)/2*(1-k)+(ride?30:0)*k;cam.setViewOffset(W,H,0,off,W,H);cam.updateMatrixWorld();lc.copy(cp);sky.position.copy(cp)}
@@ -186,10 +198,10 @@ const floats=[],pv=V();
 function float(txt,p,size){if(document.hidden)return;let f=floats.find(o=>!o.on);if(!f){if(floats.length>10)return;const el=document.createElement('div');el.className='fl';$('fx').append(el);floats.push(f={el})}Object.assign(f,{on:true,p,t:0});f.el.textContent=txt;f.el.style.fontSize=(size>=20?26:17+Math.min(10,size*1.1))+'px';f.el.style.display='block'}
 function floaty(dt){for(const f of floats){if(!f.on)continue;f.t+=dt;if(f.t>1.3){f.on=false;f.el.style.display='none';continue}pv.copy(f.p).project(cam);const x=clamp((pv.x*.5+.5)*W,40,W-40),y=clamp((-pv.y*.5+.5)*H,150,H-padB-20)-ss(0,1.3,f.t)*46;f.el.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%) scale(${(1+.5*Math.max(0,1-f.t*7)).toFixed(2)})`;f.el.style.opacity=pv.z>1||Math.abs(pv.x)>1.06||Math.abs(pv.y)>1.06||banT>0&&y<270?0:Math.min(1,(1.3-f.t)*3)}
   // the tag over a golden adventurer
-  const t=$('tag'),g=goldOne;let on=false;if(g&&!g.caught&&g.h.busy&&!(rideK>.3&&star===g)){g.h.root.getWorldPosition(pv);pv.y+=2.1*siteAt(pv.z).Y.u*1.6;pv.project(cam);on=pv.z<1&&Math.abs(pv.x)<1&&Math.abs(pv.y)<1;if(on)t.style.transform=`translate(${((pv.x*.5+.5)*W).toFixed(1)}px,${(clamp((-pv.y*.5+.5)*H,130,H)).toFixed(1)}px) translate(-50%,-100%) translateY(${(Math.sin(uT*5)*4).toFixed(1)}px)`}set(t,'hid',!on)}
+  const t=$('tag'),g=goldOne;let on=false;if(g&&!g.caught&&g.h.busy&&rideK<.3){g.h.root.getWorldPosition(pv);pv.y+=2.1*siteAt(pv.z).Y.u*1.6;pv.project(cam);on=pv.z<1&&Math.abs(pv.x)<1&&Math.abs(pv.y)<1;if(on)t.style.transform=`translate(${((pv.x*.5+.5)*W).toFixed(1)}px,${(clamp((-pv.y*.5+.5)*H,130,H)).toFixed(1)}px) translate(-50%,-100%) translateY(${(Math.sin(uT*5)*4).toFixed(1)}px)`}set(t,'hid',!on)}
 let callT=0;function call(n,c){$('call').hidden=false;$('cn').textContent=n;$('cx').textContent=c>1?'x'+c:'';$('call').className=c>6?'hot':c>3?'warm':'';$('call').style.animation='none';void $('call').offsetWidth;$('call').style.animation='';callT=1.7}
 let banT=0;function banner(a,b){$('ban').hidden=false;$('b1').textContent=a;$('b2').textContent=b;$('ban').style.animation='none';void $('ban').offsetWidth;$('ban').style.animation='';banT=2.6}
-let cardT=0;function bossCard(c){$('boss').hidden=false;$('s1').textContent=c[2];$('s2').textContent=c[3];cardT=c[1]}
+let cardT=0;function bossCard(c){$('call').hidden=true;callT=0;$('boss').hidden=false;$('s1').textContent=c[2];$('s2').textContent=c[3];cardT=c[1]}
 let shownGold=0,uiT=0;const set=(el,k,v)=>{if(el['_'+k]!==v){el['_'+k]=v;k==='text'?el.textContent=v:k==='w'?el.style.width=v:k==='cls'?el.className=v:k==='hid'?el.hidden=v:0}};
 const lookOf=o=>o.def.LOOKS.filter(l=>l[0]<=o.s.tier).pop()?.[1]||'Goblin Stronghold',TITLE=['Gorge','Stronghold'];
 function ui(dt){shownGold+=(S.gold-shownGold)*Math.min(1,dt*9);if(Math.abs(S.gold-shownGold)<1)shownGold=S.gold;set($('gold'),'text',E.fmt(shownGold));
@@ -203,15 +215,19 @@ function ui(dt){shownGold+=(S.gold-shownGold)*Math.min(1,dt*9);if(Math.abs(S.gol
     const g=E.canGrade(s),top=s.tier>=30,c1=top?1:R.stepCost(s.tier,s.lv),last=s.lv===N-1;btn($('grade'),g,c1,'Grandeur',top?'Fully grown':g?last?'Builds tier '+(s.tier+1)+'!':'+'+E.fmt(R.perRun(s.tier,s.thrill,s.lv+1)-R.perRun(s.tier,s.thrill,s.lv))+' gold per run':o.def.LOOKS.find(l=>l[0]===25)[1],top?'Tier 30':g?E.fmt(c1):'Needs all 8 thrills');
     const T=o.def.THRILLS[s.thrill],c=E.canThrill(s);btn($('thrill'),c,R.thrillCost(s.thrill),'Thrills',T?T.name:'Every thrill added',T?c?E.fmt(R.thrillCost(s.thrill)):'Needs tier '+T.at:'9 of 9')}
   // the goal
-  if(!S.goal)S.goal=Goal.next(S,S.goals||0);const g=S.goal,ok=Goal.done(S,g),n=Math.min(g.need,Goal.have(S,g));if(ok&&!g.told){g.told=true;sound.play('chime',.8)}set($('goal'),'cls',ok?'done':'');set($('gt'),'text',ok?'Goal done! Tap to collect':Goal.text(g));set($('gn'),'text',ok?'+'+E.fmt(Goal.reward(S.rate)*(S.boost?20:1)):g.need>1?n+'/'+g.need:'');set($('gb'),'w',(n/g.need*100).toFixed(0)+'%');
+  Goal.fill(S);const g=S.goal,ok=Goal.done(S,g),n=Math.min(g.need,Goal.have(S,g));if(ok&&!g.told){g.told=true;sound.play('chime',.8)}set($('goal'),'cls',ok?'done':'');set($('gt'),'text',ok?'Goal done! Tap to collect':Goal.text(g));set($('gn'),'text',ok?'+'+E.fmt(Goal.reward(S.rate,g)*(S.boost?20:1)):g.need>1?n+'/'+g.need:'');set($('gb'),'w',(n/g.need*100).toFixed(0)+'%');
   if(S.fps){const n=r.info.render;set($('fps'),'text',`${(1000/avg).toFixed(0)} fps · ${avg.toFixed(1)} ms · ${q} · ${n.calls} draws · ${(n.triangles/1000).toFixed(0)}k`)}set($('fps'),'hid',!S.fps)}
-function collect(){const g=S.goal;if(!g||!Goal.done(S,g))return shudder($('goal'));const n=gain(Goal.reward(S.rate));sound.play('chest',.9);sound.play('crowd',.5);const b=$('goal').getBoundingClientRect(),el=$('gain');el.textContent='+'+E.fmt(n);el.style.left=b.left+60+'px';el.style.top=b.bottom+'px';el.hidden=false;el.style.animation='none';void el.offsetWidth;el.style.animation='';setTimeout(()=>el.hidden=true,1300);S.goals=(S.goals||0)+1;S.goal=Goal.next(S,S.goals);uiT=0;dirty=true}
+// a finished goal pays out; tapping an unfinished one shows the next
+function collect(){const g=S.goal;if(!g)return;if(!Goal.done(S,g)){Goal.turn(S);sound.play('tap');uiT=0;return}const n=gain(Goal.reward(S.rate,g));sound.play('chest',.9);sound.play('crowd',.5);const b=$('goal').getBoundingClientRect(),el=$('gain');el.textContent='+'+E.fmt(n);el.style.left=b.left+60+'px';el.style.top=b.bottom+'px';el.hidden=false;el.style.animation='none';void el.offsetWidth;el.style.animation='';setTimeout(()=>el.hidden=true,1300);S.goals=(S.goals||0)+1;S.goal=S.wait.shift()||null;S.wait.push(Goal.next(S,S.goals+1+S.wait.length,g));uiT=0;dirty=true}
 let busy=false,dirty=false;
 function shudder(b){sound.play('no');if(!calm)b.animate([{transform:'translateX(0)'},{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'translateX(0)'}],{duration:180})}
 // Grandeur: buys up to n small upgrades. The last one in a tier builds the next tier.
 let glint=0;
 function grade(n=1,o=sites[fo]){const s=o.s,R=o.gold;if(!s.tier)return n===1?+unlock():0;let got=0;while(got<n&&!busy&&E.canGrade(s)&&S.gold>=R.stepCost(s.tier,s.lv)){S.gold-=R.stepCost(s.tier,s.lv);s.lv++;got++;if(s.lv>=E.stepsOf(s.tier)){tierUp(o);break}}
-  if(!got)return 0;dirty=true;uiT=0;rates();if(!busy){for(const p of o.decor.set(s.tier,s.lv,E.stepsOf(s.tier))){o.fx.add({n:14,kind:'gold',t:0,pw:.7,sz:1.4},p.clone().divideScalar(o.Y.s).add(V(0,.6,0)));sound.play('chime',.8)}sound.play('coin',Math.floor(s.lv/E.stepsOf(s.tier)*12));if(uT-glint>.09){glint=uT;const a=Math.random()*6.283;o.fx.add({n:5,kind:'gold',t:0,pw:.6,sz:1.3},V(Math.cos(a)*(o.i?o.Y.L*.7:2.6),(o.i?1.5:GORGE.deckY(s.tier,0,o.Y))+.5,Math.sin(a)*o.Y.L));if(!calm)$('grade').animate([{transform:'scale(.96)'},{transform:'scale(1)'}],{duration:110})}}return got}
+  if(!got)return 0;dirty=true;uiT=0;rates();if(!busy){for(const p of o.decor.set(s.tier,s.lv,E.stepsOf(s.tier))){o.fx.add({n:14,kind:'gold',t:0,pw:.7,sz:1.4},p.clone().divideScalar(o.Y.s).add(V(0,.6,0)));sound.play('chime',.8)}sound.play('coin',Math.floor(s.lv/E.stepsOf(s.tier)*12));if(uT-glint>.09){glint=uT;const a=Math.random()*6.283;o.fx.add({n:5,kind:'gold',t:0,pw:.6,sz:1.3},V(Math.cos(a)*(o.i?o.Y.L*.7:2.6),(o.i?1.5:GORGE.deckY(s.tier,0,o.Y))+.5,Math.sin(a)*o.Y.L));if(!calm)pop($('grade'),held)}bought($('grade'),'+'+E.fmt(R.perRun(s.tier,s.thrill,Math.min(s.lv+got,E.stepsOf(s.tier)))-R.perRun(s.tier,s.thrill,s.lv)))}return got}
+// what a press feels like: the button dips and springs back, the gain jumps out of it, the purse nods
+const pop=(b,quick)=>{b.animate(quick?[{transform:'scale(.965)'},{transform:'scale(1)'}]:[{transform:'scale(.92)',filter:'brightness(1.5)'},{transform:'scale(1.045)',filter:'brightness(1.12)',offset:.5},{transform:'scale(1)',filter:'none'}],{duration:quick?90:240,easing:'ease-out'});$('purse').animate([{transform:'scale(1.06)'},{transform:'scale(1)'}],{duration:140})};
+let boughtT=0;function bought(b,t){if(uT-boughtT<.12)return;boughtT=uT;const el=document.createElement('i');el.className='plus';el.textContent=t;b.append(el);setTimeout(()=>el.remove(),700)}
 async function tierUp(o){busy=true;const s=o.s,k0=rich(S.o[0].tier);s.tier++;s.lv=0;const t=s.tier,e=era,k=rich(S.o[0].tier),also=!o.i&&k!==k0;uiT=0;if(!ready.has(keyOf(o.i,t,k)))$('name').textContent='Building…';const[l,l2]=await Promise.all([take(o.i,t),also?take(1,S.o[1].tier):null]);if(e!==era)return;swap(o,t,l,true);if(l2)swap(B,S.o[1].tier,l2);const nw=o.def.LOOKS.find(x=>x[0]===t);sound.play(nw?'big':'build');if(nw)sound.play('crowd',.5);banner(nw?nw[1]:'Tier '+t,nw?'Tier '+t:o.i?'The stronghold grows':'The bridge grows');busy=false;save(true);uiT=0;ahead1()}
 function unlock(){const s=B.s;if(s.tier||A.s.tier<E.OPEN.tier||S.gold<E.OPEN.cost||busy)return false;S.gold-=E.OPEN.cost;for(const a of B.pass.splice(0))lift(B,a,.3);tierUp(B);return true}
 // Hold the button to keep buying, faster and faster. It lets go when a new tier is built.
@@ -221,15 +237,15 @@ function swap(o,t,l,show){const c=o.cross&&o.cross.show,g=c&&c.ch.at(c.t),k=c&&(
   o.line.forEach((a,i)=>{a.d=Math.max(0,o.Y.il-fIn[i]*o.Y.s);a.y=undefined});o.away.forEach((a,i)=>{a.d=fOut[i]*o.Y.ol;a.y=undefined});o.pass.forEach((a,i)=>{a.d=fP[i]*o.Y.il;a.y=undefined});for(const a of lifts)if(a.o===o){a.p0.z+=o.oz-z0;if(a.up<0)a.p0.y=o.Y.floor(a.p0.x,a.p0.z-o.oz)}
   if(c){if(star===o.cross.a){glide.src=null;glide.raw=false}const n=newShow(o),m=g.name&&n.ch.segs.find(s=>s.name===g.name);n.seek(m?m.t0+m.d*k:f0*n.ch.T);n.ph=c.ph;o.cross.show=o.show=n}else if(o.s.tier){const n=newShow(o);o.show=null;o.idle=n;n.act(0,n.ch.pos(0),n.film?{root:new THREE.Object3D()}:true)}rates();
   if(!show)return;const nw=o.def.LOOKS.some(x=>x[0]===t);if(!calm)rise(o,nw?2.3:1.35,nw);if(fo===o.i&&!ride){swing.t=0;swing.d=nw?3.6:2.1;swing.k=nw?1:.3;swing.s*=-1}
-  if(!calm)shake=Math.max(shake,.8);const d=o.Y.L+2;for(let i=0;i<10;i++){const a=i/10*6.283;o.fx.add({n:9,kind:'dust',t:0,pw:1.7,sz:2.4},V(Math.cos(a)*(o.i?d:5),.6,Math.sin(a)*d*(o.i?1:1.3)))}o.fx.wave({at:V(0,.9,0),s:d*(o.i?1.7:2.4),c:'#ffe6a0',d:.7})}
-function thrill(){const o=sites[fo],s=o.s,c=o.gold.thrillCost(s.thrill);if(!E.canThrill(s)||S.gold<c)return shudder($('thrill'));S.gold-=c;const T=o.def.THRILLS[s.thrill++];dirty=true;uiT=0;sound.play('big');sound.play('crowd',.5);banner(T.name,'New thrill for the next adventurer');save(true);if(!E.canGrade(s))return;ahead1()}
-function rideOn(v){ride=v;if(v){star=null;glide.src=null;fo=view.tz<0&&open()?1:0}else lookAt(open()?fo:0);document.body.classList.toggle('ride',v);$('ride').setAttribute('aria-pressed',v);$('ridet').textContent=v?'Overview':'Ride along';sound.play('tap')}
+  if(!calm)shake=Math.max(shake,.8);const d=o.Y.L+2;for(let i=0;i<10;i++){const a=i/10*6.283;o.fx.add({n:5,kind:'dust',t:0,pw:1.7,sz:1.8},V(Math.cos(a)*(o.i?d:5),.6,Math.sin(a)*d*(o.i?1:1.3)))}o.fx.wave({at:V(0,.9,0),s:d*(o.i?1.7:2.4),c:'#ffe6a0',d:.7})}
+function thrill(){const o=sites[fo],s=o.s,c=o.gold.thrillCost(s.thrill);if(!E.canThrill(s)||S.gold<c)return shudder($('thrill'));S.gold-=c;const T=o.def.THRILLS[s.thrill++];dirty=true;uiT=0;if(!calm)pop($('thrill'));sound.play('big');sound.play('crowd',.5);banner(T.name,'New thrill for the next adventurer');save(true);if(!E.canGrade(s))return;ahead1()}
+function rideOn(v){ride=v;if(v){star=null;glide.src=null;fo=view.tz<0&&open()?1:0}else lookAt(open()?fo:0);document.body.classList.toggle('ride',v);$('ride').setAttribute('aria-pressed',v);$('ridet').textContent=v?'Overview':'Ride along';$('rx').hidden=v;streak=0;lastM=null;sound.play('tap')}
 function tab(i){if(ride)rideOn(false);sound.play('tap');lookAt(i);view.tzoom=1;view.slow=1.6;fo=i;uiT=0}
 
 // ---------- tapping people
 function cheer(a){if(a.cheer>1.5)return;a.cheer=2.4;Goal.hit(S,'cheer');sound.play('cheer',.7);const p=a.h.root.getWorldPosition(wp.clone()),o=siteAt(p.z);float('Go!',p.clone().add(V(0,2*o.Y.u,0)),6);o.grp.worldToLocal(p);o.fx.add({n:9,kind:'leaf',t:0,pw:.9,sz:.9},p.add(V(0,1,0)))}
 function catchGold(a){a.caught=true;const n=gain(Math.max(150,Math.round(S.rate*45))),p=a.h.root.getWorldPosition(wp.clone()),o=siteAt(p.z);Goal.hit(S,'gold');sound.play('chest',1);sound.play('crowd',.7);banner('Golden adventurer!','+'+E.fmt(n)+' gold');o.grp.worldToLocal(p);o.fx.add({n:50,kind:'coin',t:0,pw:1.4,sz:1.4},p.clone().add(V(0,1,0)));o.fx.wave({at:p.add(V(0,.1,0)),s:6,c:'#ffe28a'});cheer(a);uiT=0}
-function tapAt(x,y){if(ride){if(star)(star.gold&&!star.caught?catchGold:cheer)(star);return}let best=null,m=46;for(const a of folk()){if(!a.h.busy)continue;a.h.root.getWorldPosition(pv);pv.y+=.8*siteAt(pv.z).Y.u;pv.project(cam);if(pv.z>1)continue;const d=Math.hypot((pv.x*.5+.5)*W-x,(-pv.y*.5+.5)*H-y)*(a.gold&&!a.caught?.55:1);if(d<m){m=d;best=a}}if(best)(best.gold&&!best.caught?catchGold:cheer)(best)}
+function tapAt(x,y){if(ride)return rideTap();let best=null,m=46;for(const a of folk()){if(!a.h.busy)continue;a.h.root.getWorldPosition(pv);pv.y+=.8*siteAt(pv.z).Y.u;pv.project(cam);if(pv.z>1)continue;const d=Math.hypot((pv.x*.5+.5)*W-x,(-pv.y*.5+.5)*H-y)*(a.gold&&!a.caught?.55:1);if(d<m){m=d;best=a}}if(best)(best.gold&&!best.caught?catchGold:cheer)(best)}
 
 // ---------- saving
 let db=null,ref=null,wrote=0,writing=false;const pack1=()=>({...S,gold:Math.floor(S.gold),at:Date.now()}),further=(a,b)=>(a.epoch||0)-(b.epoch||0)||E.progress(a)-E.progress(b),ahead=(a,b)=>further(a,b)||a.gold-b.gold;
@@ -241,7 +257,7 @@ async function adopt(o){while(busy)await new Promise(f=>setTimeout(f,50));if(ahe
 async function pull(f){pulling=true;try{const s=await f.get();if(s.metadata?.fromCache)return false;if(s.exists){const o=mend(E.upgradeSave(JSON.parse(JSON.stringify(s.data()))));if(good(o)&&further(o,S)>0)await adopt(o)}return true}finally{pulling=false;if(owed){owed=false;save(true)}}}
 async function cloud(){try{const c=window.claude;if(!c?.use)return;const[d,u]=await Promise.all([c.use('db'),c.use('user')]);if(!d||!u)return;const id=await u.id();if(!id)return;const f=d.doc('data/users/'+id+'/save');if(!await pull(f))return;ref=f;db=d;save(true)}catch(e){}}
 async function awake(at){const o=read();if(good(o)&&further(o,S)>0)await adopt(o);else away2(at);if(ref&&Date.now()-at>2e4)await pull(ref).catch(()=>{})}
-function away2(at){const s=(Date.now()-at)/1000,g=E.offline(S,s);if(g>0){S.gold+=g*(S.boost?20:1);dirty=true;$('wg').textContent='+'+E.fmt(g*(S.boost?20:1));const m=Math.min(s,E.OFF_CAP)/60;$('wt').textContent=`Your adventurers kept going for ${m<60?Math.round(m)+' minutes':(m/60).toFixed(1)+' hours'}${s>E.OFF_CAP?' (the most that counts)':''}, at a tenth of the speed.`;if(!$('welcome').open)$('welcome').showModal()}else if(s>3&&S.rate)S.gold+=Math.floor(s*S.rate*E.OFF_RATE)}
+function away2(at){const s=(Date.now()-at)/1000,g=E.offline(S,s);if(g>0){S.gold+=g*(S.boost?20:1);dirty=true;$('wg').textContent='+'+E.fmt(g*(S.boost?20:1));const m=Math.min(s,E.OFF_CAP)/60;$('wt').textContent=`Your adventurers kept crossing for ${m<60?Math.round(m)+' minutes':(m/60).toFixed(1)+' hours'}${s>E.OFF_CAP?' (the most they do alone)':''}.`;if(!$('welcome').open)$('welcome').showModal()}else if(s>3&&S.rate)S.gold+=Math.floor(s*S.rate*E.OFF_RATE)}
 let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hid=Date.now();letGo();sound.hush();save(true)}else{last=0;sound.start();if(hid)awake(hid);hid=0}});addEventListener('pagehide',()=>save(true));
 
 // ---------- touch
@@ -268,7 +284,7 @@ $('c').addEventListener('webglcontextrestored',()=>{r.shadowMap.needsUpdate=true
 
 // ---------- loop
 let held30=false,was=0,calmT=0,tries=0,last=0,avg=16.7,slow=0,fr=0,winT=0,stop=false,saveT=0;
-function tick(dt){if(resized)size();riseSim(dt);sim(dt);plan();camera(dt);floaty(dt);hold(dt);ui(dt);sound.update(dt,{chain,max:8,ride:rideK>.5,night:weather.night,storm:weather.storm,site:fo});if(flash)flash.t+=dt}
+function tick(dt){if(resized)size();riseSim(dt);sim(dt);plan();camera(dt);floaty(dt);ringUi();hold(dt);ui(dt);sound.update(dt,{chain,max:8,ride:rideK>.5,night:weather.night,storm:weather.storm,site:fo});if(flash)flash.t+=dt}
 function loop(t){if(stop)return;requestAnimationFrame(loop);if(document.hidden){last=0;return}const raw=last?t-last:16.7;last=t;const beat=Math.round(raw/(1000/60)),dt=Math.min(.05,(beat&&Math.abs(raw-beat*1000/60)<2.6?beat/60:raw/1000));tick(dt);draw(); // the clock is read to the nearest millisecond; the screen is steadier than that
   if(raw<400){avg=lerp(avg,raw,.05);fr++;winT+=raw;if(winT>1500){const m=winT/fr;fr=winT=0;if(S.quality==='auto'&&!raise&&!busy){const lim=held30?38:18.2,i=ORDER.indexOf(q);slow=m>lim?slow+1:0;calmT=m<17.4?calmT+1:0;if(slow>=2&&q!=='low'){slow=0;if(!i)was=m;else if(tries)tries=9;setQ(ORDER[i+(m>24&&i<3?2:1)])}else if(slow>=3&&q==='low'&&!held30&&Math.abs(m-was)<2){slow=0;held30=true;setQ('fine')}else if(calmT>=30&&i&&tries<2){calmT=0;tries++;setQ(ORDER[i-1])}}}}
   saveT+=dt;if(saveT>5&&dirty){saveT=0;dirty=false;save()}}
@@ -284,6 +300,6 @@ const drop2=g=>{g.removeFromParent();g.traverse(m=>m.isMesh&&!m.isInstancedMesh&
 window.claude?.hot?.snapshot?.(()=>({S:pack1()}));
 const go=d=>boot(d).catch(e=>{console.error(e);$('lt').textContent='Something went wrong while loading. Please reload the page.'});
 window.claude?.hot?.ready?window.claude.hot.ready(go):go(window.claude?.hot?.data);
-if(TEST){let ti=0;const T=()=>sites[ti];window.__g={U,show:(i,v,ty)=>newShow(sites[i],v,ty),birds,sites,weather,Goal,view,tick,draw,E,r,scene,cam,grade,thrill,rideOn,tab,want,save,away2,setQ,lifts,tapAt,cheer,glide,lastR,get S(){return S},set gold(v){S.gold=v},get star(){return star},set star(v){star=v},get goldOne(){return goldOne},set goldIn(v){goldIn=v},get fo(){return fo},get cross(){return T().cross},get line(){return T().line},get away(){return T().away},get Y(){return T().Y},get oz(){return T().oz},get q(){return q},get busy(){return busy},get raise(){return raise},get rideK(){return rideK},solidAt,ground,floorAt,
+if(TEST){let ti=0;const T=()=>sites[ti];window.__g={U,THREE,show:(i,v,ty)=>newShow(sites[i],v,ty),birds,sites,weather,Goal,view,tick,draw,E,r,scene,cam,grade,thrill,rideOn,tab,want,save,away2,setQ,lifts,tapAt,cheer,glide,lastR,get S(){return S},set gold(v){S.gold=v},get star(){return star},set star(v){star=v},get goldOne(){return goldOne},set goldIn(v){goldIn=v},get fo(){return fo},get cross(){return T().cross},get line(){return T().line},get away(){return T().away},get Y(){return T().Y},get oz(){return T().oz},get q(){return q},get busy(){return busy},get raise(){return raise},get rideK(){return rideK},solidAt,ground,floorAt,
   // jump(tier, thrills, small upgrades, obstacle): 0 gorge, 1 stronghold (the gorge is grown to match if needed)
   jump:async(t,th,lv=0,i=0)=>{ti=i;const s=S.o[i],k0=rich(S.o[0].tier);if(i&&S.o[0].tier<10){Object.assign(S.o[0],{tier:10,thrill:4,lv:0});swap(A,10,await take(0,10))}for(const a of i&&!s.tier?B.pass.splice(0):[])lift(B,a,.1);Object.assign(s,{tier:t,thrill:th,lv});swap(sites[i],t,await take(i,t));if(!i&&rich(t)!==k0||i&&k0!==rich(S.o[0].tier))if(!i)swap(B,S.o[1].tier,await take(1,S.o[1].tier));if(!ride)lookAt(i,true)}}}

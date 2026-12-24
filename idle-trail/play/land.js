@@ -44,6 +44,8 @@ export function layout(i,t,k=1){
     return lerp(seamY(x),y,ss(0,12,Math.abs(w)))};
   // the stone floor under the treasure: walkers climb onto it instead of sinking in
   let floor=h;if(i&&k>=5){const cy=h(Y.cx,Y.cz),q=k<15?1.5:2;floor=(x,z)=>{const y=h(x,z),d=Math.hypot(x-Y.cx,z-Y.cz)/q;return Math.max(y,d<6?cy+q*(k<15?.4*clamp((4.75-d)/.4):1.5*clamp((5.95-d)/1.75)):-99)}}
+  // the strip of ground the ride camera looks across while a hero walks up to the citadel: from the trail to where the camera hangs
+  {const P=grand&&i?Y.inn.getSpacedPoints(50).filter(p=>p.z<Y.zf+4):[],ex=4.9*Y.u,ez=9.2*Y.u,l=ex*ex+ez*ez;Y.seen=(x,z)=>P.some(p=>{const dx=x-p.x,dz=z-p.z,k=clamp((dx*ex+dz*ez)/l);return Math.hypot(dx-ex*k,dz-ez*k)<1.6+1.6*k})}
   const pw=t<5?1.3:t<15?1.9:2.5;return Object.assign(Y,{all,pd,e,h,floor,pw,pwAt:z=>lerp(1.7,pw,ss(0,12,Math.abs(z-zs))),plat:!i?-1:k<5?0:k<15?7.2:12.4})}
 
 // Returns finished builders; pack.js turns them into compact buffers.
@@ -66,7 +68,8 @@ export function build(i,t,k=1){
   if(i&&t){spots.push({x:0,z:Y.zw/s,r:(t<10?11:12.5)/s});wayside(mk(19),Y,t)}
   // houses first, so nothing grows through their roofs
   const H=i?[]:[[10,-9,-.4],[-10,-9.5,.5],[17,-11,-.5],[-17.5,-10.5,.4],[24.5,-11,-.4],[-25.5,-11.5,.3],[32,-12.5,-.5],[-33,-12,.4]].slice(0,t<5?0:t<10?3:t<20?6:8).map(([x,d,r])=>[x,Y.shore+d,r]).filter(([x,z])=>!(z<s*Y.hw+5||grand&&x>5&&x<13));
-  const ok=(x,z,m=0)=>{if(z<ZE+1||z>ZT-(i?1:-2))return false;if(spots.some(p=>Math.hypot(x-p.x*s,z-p.z*s)<p.r*s+Math.max(0,m)))return false;if(m>-5&&H.some(a=>Math.hypot(x-a[0],z-a[1])<4.4+Math.max(0,m)))return false;if(clear(x,z)||!i&&t>=20&&!grand&&Math.abs(x)<s*3.8&&z<-s*7&&z>-s*19.5)return false;if(m<-5)return true;if(m>.9&&t&&x>0&&x<8*Y.u&&z>Y.z0-3*Y.u&&z<Y.z0+13*Y.u)return false;if(pd(x,z)<=pwAt(z)+1+m)return false;
+  const ok=(x,z,m=0)=>{if(z<ZE+1||z>ZT-(i?1:-2))return false;if(spots.some(p=>Math.hypot(x-p.x*s,z-p.z*s)<p.r*s+Math.max(0,m)))return false;if(m>-5&&H.some(a=>Math.hypot(x-a[0],z-a[1])<4.4+Math.max(0,m)))return false;if(clear(x,z)||!i&&t>=20&&!grand&&Math.abs(x)<s*3.8&&z<-s*7&&z>-s*19.5)return false;if(m<-5)return true;if(m>.9&&t&&x>0&&x<8*Y.u&&z>Y.z0-3*Y.u&&z<Y.z0+13*Y.u)return false;if(pd(x,z)<=pwAt(z)+1+m||m>.4&&Y.seen(x,z))return false; // no trees between the ride camera and the trail
+
     if(!i)return z<sh(x)-10&&Math.abs(z)>s*Y.hw+2&&!(Math.abs(x)<s*5&&Math.abs(z)<s*(t>=20?9:Y.L+2.2));
     if(t&&!grand&&(Math.max(Math.abs(x),Math.abs(z))<s*(Y.L+2.6)||Math.abs(x)<s*(t<5?2.4:5.4)&&z<s*(Y.L+14)&&z>-s*(Y.L+16)))return false;return Math.hypot(x-cx,z-cz)>10};
   {const B=mk(23);dress(B,e,h,ok,{half:X,cz:0,xr:i?0:X-4,norain:true})}
