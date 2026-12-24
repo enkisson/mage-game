@@ -36,9 +36,9 @@ Finished images are in `concepts/`.
 `play/` is the first playable piece: the Gorge on its own, made for an iPhone held upright. It reuses the obstacle, hero and film code in `src/`.
 
 - `node play/build.mjs` makes one self-contained page, `out/gorge.html`. Add `#test` to the address for the test hooks (the game then only moves when told to).
-- `economy.js`: all gold rules. `sim.mjs` prints how long a player who always buys the cheapest upgrade takes: tier 10 in about 2 minutes, 20 in 12, 30 in 40.
+- `economy.js`: all gold rules. Grandeur is many small upgrades per tier: 10 to leave tier 1, slowly rising to 500 to leave tier 29 (`STEPS`), priced by `FIRST`. `sim.mjs` prints the timeline (tier 10 in under 3 minutes, 20 in 12, 30 in 42), and `sim.mjs fit` works out new prices.
 - `land.js` builds the world for a tier, `pack.js` bakes its light and packs it. Both run in a worker, and the next tier is built ahead of time, so an upgrade swaps in at once.
 - `routes.js`: the route made from the thrills you own (tiers 1 to 24). From tier 25 it plays the film's route, and the boss needs the ninth thrill.
-- `show.js` runs a crossing, its effects and the ride camera, which steers around walls and trees.
-- Checks: `check.mjs` (every tier with every set of thrills), `robot.cjs climb|play|save|small` (real taps on the real page), `shots.cjs` (stills). The `.mjs` checks need bundling with esbuild first.
+- `show.js` runs a crossing, its effects and the ride camera. `flow()` turns the camera wishes of a route into one unbroken move that keeps walls and trees out of the way; `glide` in `main.js` flies back to the next adventurer. The picture may only change size right before a frame is drawn (`size()`), because resizing wipes it to black.
+- Checks: `check.mjs` (every tier with every set of thrills), `robot.cjs climb|play|save|small|black` and `robot.cjs ride 12:5 ...` (real taps on the real page), `shots.cjs` (stills), `strip.cjs` (contact sheet of a ride). The `.mjs` checks need bundling with esbuild first.
 - Speed on a real iPhone has to be read from the phone: Settings, Show frames per second.
