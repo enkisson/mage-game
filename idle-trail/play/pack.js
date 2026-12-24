@@ -1,35 +1,36 @@
 // Turns builders into compact buffers: flat normals, lamp light and sky light baked per corner, split into chunks for culling.
 import * as THREE from 'three';
 import {V,clamp,lerp} from '../src/kit.js';
-const half=THREE.DataUtils.toHalfFloat,CHUNK=96,NOLIT=n=>n==='glow'||n==='beam';
+import {PK_C,PK_G} from '../src/look.js';
+// colours and lamp light go into single bytes, finer in the dark where the eye is fussier; src/look.js unpacks them the same way
+const byte=(v,m)=>v<=0?0:v>=m?255:Math.round(Math.sqrt(v/m)*255),CHUNK=64,NOLIT=n=>n==='glow'||n==='beam';
 const SAME={soft:'solid',skirt:'solid'}; // drawn with the same material, so merged into one draw
 const SKY=(()=>{const M=10,hal=(i,b)=>{let f=1,x=0;while(i>0){f/=b;x+=f*(i%b);i=Math.floor(i/b)}return x},zen=new THREE.Color('#7aa4f0'),hor=new THREE.Color('#bfa3c8');
   return Array.from({length:M},(_,i)=>{const y=.06+.94*Math.sqrt(1-(i+.5)/M),a=hal(i+1,5)*6.2832,h=Math.sqrt(1-y*y);return{d:V(Math.cos(a)*h,y,Math.sin(a)*h),c:hor.clone().lerp(zen,Math.min(1,y*1.5)).multiplyScalar(1.75/Math.PI/M*1.12)}})})();
 const REACH=[1.3,2.4,3.8,5.6,8,12];
 export function pack(builders,o={}){
   // pieces of the obstacle carry a number saying when they drop into place; the sign says which obstacle they belong to
-  const L={},lights=[];let lo=1e9,hi=-1e9;for(const B of builders)for(const l of Object.values(B.L))if(l.d)for(let i=0;i<l.d.length;i+=2){if(l.d[i]<lo)lo=l.d[i];if(l.d[i]>hi)hi=l.d[i]}const when=(l,i)=>l.d?half((o.sign||1)*(.03+.97*(.78*(l.d[i/9*2]-lo)/Math.max(1,hi-lo)+.22*l.d[i/9*2+1]))):0;for(const B of builders){lights.push(...B.lights);for(const[n,l]of Object.entries(B.L)){const k=SAME[n]||n;(L[k]??=[]).push(l)}}
+  const L={},lights=[];let lo=1e9,hi=-1e9;for(const B of builders)for(const l of Object.values(B.L))if(l.d)for(let i=0;i<l.d.length;i+=2){if(l.d[i]<lo)lo=l.d[i];if(l.d[i]>hi)hi=l.d[i]}const when=(l,i)=>l.d?(o.sign||1)*(.03+.97*(.78*(l.d[i/9*2]-lo)/Math.max(1,hi-lo)+.22*l.d[i/9*2+1])):0;for(const B of builders){lights.push(...B.lights);for(const[n,l]of Object.entries(B.L)){const k=SAME[n]||n;(L[k]??=[]).push(l)}}
   // which one-unit cells are filled, for sky light
   const X0=-150,Y0=-60,Z0=-210,NX=300,NY=170,NZ=360,occ=o.sky===false?null:new Uint8Array(NX*NY*NZ),cell=(x,y,z)=>{const i=Math.floor(x)-X0,j=Math.floor(y)-Y0,k=Math.floor(z)-Z0;return i<0||j<0||k<0||i>=NX||j>=NY||k>=NZ?-1:(j*NZ+k)*NX+i};
   if(occ)for(const n in L){if(NOLIT(n)||n==='water'||n==='cloud')continue;for(const{p}of L[n])for(let i=0;i<p.length;i+=9){const ax=p[i],ay=p[i+1],az=p[i+2],bx=p[i+3]-ax,by=p[i+4]-ay,bz=p[i+5]-az,cx=p[i+6]-ax,cy=p[i+7]-ay,cz=p[i+8]-az,m=Math.max(Math.abs(bx),Math.abs(by),Math.abs(bz),Math.abs(cx),Math.abs(cy),Math.abs(cz));if(m<.45)continue;const q=Math.min(24,Math.ceil(m/.8));
       for(let a=0;a<=q;a++)for(let b=0;b<=q-a;b++){const u=a/q,v=b/q,c=cell(ax+bx*u+cx*v,ay+by*u+cy*v,az+bz*u+cz*v);if(c>=0)occ[c]=1}}}
   const CS=12,grid=new Map();for(const l of lights)for(let a=Math.floor((l.p.x-l.d)/CS);a<=Math.floor((l.p.x+l.d)/CS);a++)for(let b=Math.floor((l.p.z-l.d)/CS);b<=Math.floor((l.p.z+l.d)/CS);b++){const k=a*4096+b;grid.has(k)||grid.set(k,[]);grid.get(k).push(l)}
   const out=[],a=V(),b=V(),c=V(),n=V(),d=V(),g=[0,0,0];
-  for(const name in L){const cells=new Map();for(const l of L[name]){const p=l.p;for(let i=0;i<p.length;i+=9){const k=o.chunk===false?0:Math.floor((p[i]+48)/CHUNK)*999+Math.floor((p[i+2]+48)/CHUNK);let q=cells.get(k);q||cells.set(k,q=[]);q.push(l,i)}}
-    for(const q of cells.values()){const T=q.length/2,P=new Float32Array(T*9),N=new Int8Array(T*12),K=new Uint16Array(T*12),G=NOLIT(name)?null:new Uint16Array(T*12);let bx0=1e9,by0=1e9,bz0=1e9,bx1=-1e9,by1=-1e9,bz1=-1e9;
+  for(const name in L){const cells=new Map();for(const l of L[name]){const p=l.p;for(let i=0;i<p.length;i+=9){const k=o.chunk===false?0:Math.floor((p[i]+CHUNK/2)/CHUNK)*999+Math.floor((p[i+2]+CHUNK/2)/CHUNK);let q=cells.get(k);q||cells.set(k,q=[]);q.push(l,i)}}
+    for(const q of cells.values()){const T=q.length/2,P=new Float32Array(T*9),N=new Int8Array(T*12),lit=!NOLIT(name),K=lit?new Uint8Array(T*12):new Float32Array(T*12),G=lit?new Uint8Array(T*12):null;let bx0=1e9,by0=1e9,bz0=1e9,bx1=-1e9,by1=-1e9,bz1=-1e9;
       for(let t=0;t<T;t++){const l=q[t*2],i=q[t*2+1],p=l.p,C=l.c,wh=when(l,i);a.set(p[i],p[i+1],p[i+2]);b.set(p[i+3],p[i+4],p[i+5]);c.set(p[i+6],p[i+7],p[i+8]);n.copy(b).sub(a).cross(d.copy(c).sub(a)).normalize();const mx=(a.x+b.x+c.x)/3,my=(a.y+b.y+c.y)/3,mz=(a.z+b.z+c.z)/3;
-        for(let k=0;k<3;k++){const x=p[i+k*3],y=p[i+k*3+1],z=p[i+k*3+2],w=t*9+k*3,v=t*12+k*4;P[w]=x;P[w+1]=y;P[w+2]=z;N[v]=n.x*127;N[v+1]=n.y*127;N[v+2]=n.z*127;K[v]=half(C[i+k*3]);K[v+1]=half(C[i+k*3+1]);K[v+2]=half(C[i+k*3+2]);K[v+3]=wh;
+        for(let k=0;k<3;k++){const x=p[i+k*3],y=p[i+k*3+1],z=p[i+k*3+2],w=t*9+k*3,v=t*12+k*4;P[w]=x;P[w+1]=y;P[w+2]=z;N[v]=n.x*127;N[v+1]=n.y*127;N[v+2]=n.z*127;for(let e=0;e<3;e++)K[v+e]=lit?byte(C[i+k*3+e],PK_C):C[i+k*3+e];K[v+3]=lit?Math.round(127.5+wh*127.5):wh;
           if(x<bx0)bx0=x;if(x>bx1)bx1=x;if(y<by0)by0=y;if(y>by1)by1=y;if(z<bz0)bz0=z;if(z>bz1)bz1=z;
           if(!G)continue;g[0]=g[1]=g[2]=0;
           for(const l of grid.get(Math.floor(x/CS)*4096+Math.floor(z/CS))||[]){const X=l.p.x-x,Y=l.p.y-y,Z=l.p.z-z,r=Math.sqrt(X*X+Y*Y+Z*Z);if(r>l.d)continue;const f=l.i*clamp((X*n.x+Y*n.y+Z*n.z)/(r+.01)*.75+.25)*(1-r/l.d)**2/(1+.35*r*r/(l.k*l.k))*3.2;g[0]+=l.c.r*f;g[1]+=l.c.g*f;g[2]+=l.c.b*f}
           const lamp=g[0]+g[1]+g[2],sx=x*.72+mx*.28+n.x*.7,sy=y*.72+my*.28+n.y*.7,sz=z*.72+mz*.28+n.z*.7;
           for(const S of SKY){const w=n.x*S.d.x+n.y*S.d.y+n.z*S.d.z;if(w<=0)continue;let vis=1;if(occ)for(let e=0;e<6;e++){const r=REACH[e],k=cell(sx+S.d.x*r,sy+S.d.y*r,sz+S.d.z*r);if(k>=0&&occ[k]){vis=e<1?.2:.3+e*.05;break}}g[0]+=S.c.r*w*vis;g[1]+=S.c.g*w*vis;g[2]+=S.c.b*w*vis}
-          G[v]=half(g[0]);G[v+1]=half(g[1]);G[v+2]=half(g[2]);G[v+3]=half(1-lamp/(g[0]+g[1]+g[2]+1e-4))}} // last: how much of it is sky, so lamps can stay lit at night
+          for(let e=0;e<3;e++)G[v+e]=byte(g[e],PK_G);G[v+3]=255*(1-lamp/(g[0]+g[1]+g[2]+1e-4))}} // last: how much of it is sky, so lamps can stay lit at night
       out.push({n:name,P,N,K,G,c:[(bx0+bx1)/2,(by0+by1)/2,(bz0+bz1)/2],r:Math.hypot(bx1-bx0,by1-by0,bz1-bz0)/2})}}
   if(occ)out.occ={d:occ,X0,Y0,Z0,NX,NY,NZ};return out}
 // one tier: detailed land with full light, plus the far part drawn plainly
 export function packTier(b,sign=1){const n=pack(b,{sign}),f=pack([b.far],{sky:false,chunk:false}),o=n.occ;for(const q of f)q.far=true;const l=[...n,...f];l.occ=o;l.gobs=b.gobs;return l}
 export const buffers=l=>l.flatMap(q=>[q.P.buffer,q.N.buffer,q.K.buffer,...(q.G?[q.G.buffer]:[])]);
-const hf=a=>new THREE.BufferAttribute(typeof Float16Array!=='undefined'?new Float16Array(a.buffer):Float32Array.from(a,THREE.DataUtils.fromHalfFloat),4); // older iPhones have no 16-bit float arrays
-export function meshes(list,mats){const G=new THREE.Group();for(const q of list){if(!q.P)continue;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(q.P,3));g.setAttribute('normal',new THREE.BufferAttribute(q.N,4,true));g.setAttribute('color',hf(q.K));if(q.G)g.setAttribute('gl',hf(q.G));g.boundingSphere=new THREE.Sphere(V(...q.c),q.r);
+export function meshes(list,mats){const G=new THREE.Group();for(const q of list){if(!q.P)continue;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(q.P,3));g.setAttribute('normal',new THREE.BufferAttribute(q.N,4,true));g.setAttribute('color',new THREE.BufferAttribute(q.K,4,!!q.G));if(q.G)g.setAttribute('gl',new THREE.BufferAttribute(q.G,4,true));g.boundingSphere=new THREE.Sphere(V(...q.c),q.r);
     const m=new THREE.Mesh(g,mats[q.n]||mats.solid);m.castShadow=!q.far&&!['glow','water','beam','cloud'].includes(q.n);m.receiveShadow=!q.far&&!NOLIT(q.n);m.userData.n=q.n;m.matrixAutoUpdate=false;G.add(m)}return G}

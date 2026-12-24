@@ -32,14 +32,16 @@ export class Builder{
   // y is always the base of the shape
   box(w,h,d,col,x=0,y=0,z=0,o={}){return this.add(new THREE.BoxGeometry(w,h,d).translate(0,h/2,0),col,{p:[x,y,z],r:[o.rx||0,o.ry||0,o.rz||0],quad:true,...o})}
   cyl(rt,rb,h,n,col,x=0,y=0,z=0,o={}){return this.add(new THREE.CylinderGeometry(rt,rb,h,n).translate(0,h/2,0),col,{p:[x,y,z],r:[o.rx||0,o.ry||0,o.rz||0],...o})}
+  // a post whose ends are never seen; the spare draws keep every later random choice the same
+  trunk(rt,rb,h,n,col,x,y,z){if(!this.lite)return this.cyl(rt,rb,h,n,col,x,y,z);this.add(new THREE.CylinderGeometry(rt,rb,h,n,1,true).translate(0,h/2,0),col,{p:[x,y,z]});for(let i=0;i<n*2;i++)this.R();return this}
   cone(r,h,n,col,x=0,y=0,z=0,o={}){return this.cyl(0.001,r,h,n,col,x,y,z,o)}
   ball(r,col,x=0,y=0,z=0,o={}){let lo=o.d===undefined&&(o.layer==='soft'&&r<1||o.lo);const g=new THREE.IcosahedronGeometry(1,lo?0:o.d??1),a=g.attributes.position,k=o.rough??.12,sd=this.R()*99;
     for(let i=0;i<a.count;i++){const X=a.getX(i),Y=a.getY(i),Z=a.getZ(i),q=1+(hash(Math.round(X*50)+sd,Math.round(Y*50),Math.round(Z*50))-.5)*2*k;a.setXYZ(i,X*q,Y*q,Z*q)}
     const sq=o.sq||[1,1,1];if(lo)r*=1.12;this.add(g,col,{p:[x,y,z],...o,r:[o.rx||0,o.ry??this.R()*6,o.rz||0],s:[r*sq[0],r*sq[1],r*sq[2]]});if(lo)for(let i=0;i<60;i++)this.R();return this} // the extra draws keep every later random choice the same
   rock(r,col,x,y,z,o={}){return this.ball(r,col,x,y,z,{rough:.28,sq:[1,this.r(.6,.95),this.r(.75,1.1)],jit:.09,...o})}
   beam(a,b,t,col,o={}){a=Array.isArray(a)?V(...a):a;b=Array.isArray(b)?V(...b):b;const d=b.clone().sub(a),l=d.length(),q=new THREE.Quaternion().setFromUnitVectors(V(0,1,0),d.normalize());
-    const n=o.n||4,t2=o.t2??t,g=(n===4&&t2===t?new THREE.BoxGeometry(t,l,o.w||t):new THREE.CylinderGeometry(t2,t,l,n)).translate(0,l/2,0).applyQuaternion(q);
-    return this.add(g,col,{...o,p:[a.x,a.y,a.z]})}
+    const n=o.n||4,t2=o.t2??t,op=!!(o.open&&this.lite),g=(n===4&&t2===t?new THREE.BoxGeometry(t,l,o.w||t):new THREE.CylinderGeometry(t2,t,l,n,1,op)).translate(0,l/2,0).applyQuaternion(q);
+    this.add(g,col,{...o,p:[a.x,a.y,a.z]});if(op)for(let i=0;i<n*2;i++)this.R();return this}
   tube(pts,rad,n,col,o={}){pts=pts.map(p=>Array.isArray(p)?V(...p):p);const cv=new THREE.CatmullRomCurve3(pts,false,'centripetal'),S=o.seg||pts.length*4,rings=[];
     for(let i=0;i<=S;i++){const t=i/S,p=cv.getPoint(t),d=cv.getTangent(t);let up=Math.abs(d.y)>.95?V(1,0,0):V(0,1,0);const x=up.clone().cross(d).normalize(),y=d.clone().cross(x).normalize(),R=typeof rad==='function'?rad(t):rad,ring=[];
       for(let j=0;j<n;j++){const a=j/n*Math.PI*2+(o.tw||0)*t,k=R*(1+(o.rough||0)*(hash(i,j,3)-.5)*2);ring.push(p.clone().addScaledVector(x,Math.cos(a)*k).addScaledVector(y,Math.sin(a)*k))}
@@ -68,11 +70,15 @@ export class Builder{
       if(o.chunk){const m2=new Map(),cs=o.chunk;for(let i=0;i<P.length;i+=9){const k=Math.floor(P[i]/cs)+','+Math.floor(P[i+2]/cs);let a=m2.get(k);a||m2.set(k,a=[]);a.push(i)}for(const I of m2.values()){const h=new THREE.BufferGeometry();for(const[nm,A]of[['position',P],['normal',N],['color',C],['gl',W]]){const F=new Float32Array(I.length*9);I.forEach((i,j)=>F.set(A.subarray(i,i+9),j*9));h.setAttribute(nm,new THREE.BufferAttribute(F,3))}const q=new THREE.Mesh(h,mats[n]||mats.solid);q.castShadow=!['glow','water','soft','beam'].includes(n);q.receiveShadow=n!=='glow'&&n!=='beam';q.userData.n=n;G.add(q)}continue}const m=new THREE.Mesh(g,mats[n]||mats.solid);m.castShadow=!['glow','water','soft','beam'].includes(n);m.receiveShadow=n!=='glow'&&n!=='beam';G.add(m)}
     return G}
 }
-export function terrain(B,{x0,x1,z0,z1,step,h,col,skirt,xs}){ // xs: columns of uneven width, fine in the middle
+export function terrain(B,{x0,x1,z0,z1,step,h,col,skirt,xs,cut}){ // xs: columns of uneven width, fine in the middle
   const nx=xs?xs.length-1:Math.round((x1-x0)/step),nz=Math.round((z1-z0)/step),P=[];
   for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){let x=xs?xs[i]:x0+i*step,z=z0+j*step;const e=i===0||j===0||i===nx||j===nz;if(!e){x+=(hash(i,j,1)-.5)*(xs?Math.min(xs[i+1]-xs[i],xs[i]-xs[i-1]):step)*.55;z+=(hash(i,j,2)-.5)*step*.55}P.push(V(x,h(x,z),z))}
   const at=(i,j)=>P[j*(nx+1)+i],n=V(),u=V();
-  const T=(a,b,c)=>{n.copy(b).sub(a).cross(u.copy(c).sub(a)).normalize();const m=a.clone().add(b).add(c).divideScalar(3);B.tri(a,b,c,col(m.x,m.y,m.z,n.y),{jit:.045})};
+  // cut: how far a point is from lines the ground colour changes along. Faces are split there, so a path has a clean outline instead of teeth.
+  const C=new Map(),D=p=>{let v=C.get(p);if(!v)C.set(p,v=cut(p.x,p.z));return v},X=new Map(),mid=(p,q,k)=>{const K=p.x*7+p.z*131+q.x*7+q.z*131+k*.37;let m=X.get(K);if(!m){const a=D(p)[k],b=D(q)[k];let u=a/(a-b);const f=u=>cut(lerp(p.x,q.x,u),lerp(p.z,q.z,u))[k],v=f(u);u=clamp(Math.abs(v)<.02?u:v*a>0?u+(1-u)*v/(v-b):u*a/(a-v),.04,.96);const x=lerp(p.x,q.x,u),z=lerp(p.z,q.z,u);X.set(K,m=V(x,h(x,z),z));const d=cut(x,z);d[k]=0;C.set(m,d)}return m};
+  const T=(a,b,c,k=0)=>{if(!cut||k>1)return F(a,b,c);const s=[a,b,c].map(p=>D(p)[k]);if(Math.min(...s)>=0||Math.max(...s)<=0)return T(a,b,c,k+1);const P=[a,b,c],z=s.findIndex(v=>v===0);if(z>=0){const p=P[z],q=P[(z+1)%3],r=P[(z+2)%3],m=mid(q,r,k);T(p,q,m,k+1);T(p,m,r,k+1);return}
+    const o=s.findIndex((v,i)=>v*s[(i+1)%3]<0&&v*s[(i+2)%3]<0),p=P[o],q=P[(o+1)%3],r=P[(o+2)%3],m=mid(p,q,k),n=mid(p,r,k);T(p,m,n,k+1);T(m,q,r,k+1);T(m,r,n,k+1)};
+  const F=(a,b,c)=>{n.copy(b).sub(a).cross(u.copy(c).sub(a)).normalize();const m=a.clone().add(b).add(c).divideScalar(3);B.tri(a,b,c,col(m.x,m.y,m.z,n.y),{jit:.045})};
   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const a=at(i,j),b=at(i+1,j),c=at(i,j+1),d=at(i+1,j+1);if((i+j)%2){T(a,c,b);T(b,c,d)}else{T(a,c,d);T(a,d,b)}}
   if(skirt){let mn=1e9;for(const p of P)mn=Math.min(mn,p.y);const base=Math.min(-2.6,mn-1.8);
     const side=(a,b,ia,ib)=>{const lv=(p,i,f)=>{const y0=p.y-.45,y=f<=0?p.y:lerp(y0,base-(hash(i,7)*1.6),f-.0),cx=(x0+x1)/2,cz=(z0+z1)/2,k=f<=0?1:1-.05*f-(hash(i,Math.round(f*9))*.03);return V(cx+(p.x-cx)*k,y,cz+(p.z-cz)*k)};

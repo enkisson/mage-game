@@ -51,8 +51,9 @@ export function build(i,t,k=1){
   const mk=seed=>{const B=new Builder(seed);B.lite=B.nh=B.play=true;B.film=!i?t>=20?'gorge':undefined:grand?'goblin':undefined;B.gobs=gobs;B.gs=.72;out.push(B);return B};
   // ground: fine near the trail, coarser towards the edges
   const xs=[0];{const fine=grand?56:44;while(xs.at(-1)<X)xs.push(Math.min(X+cell,xs.at(-1)+cell*(1+Math.max(0,xs.at(-1)-fine)*.022)));for(const x of xs.slice(1,-1))xs.unshift(-x);xs.unshift(-X)}
-  {const B=mk(5),col=(x,y,z,n)=>{if(!i){const q=sh(x);if(z>q-8+noise(x*.3,z*.3)*1.6&&y<1.7&&n>.6)return y<-.55?'#bfa676':'#e6cf9a'}const d=pd(x,z),w=pwAt(z);return e.ground(x,y,z,n,()=>d<w?1:d<w+.9?.4:0)};
-    terrain(B,{x0:-X,x1:X+cell,z0:ZE,z1:i?ZT:ZE+Math.ceil((ZT-ZE)/cell+1)*cell,step:cell,xs,h,col});
+  const edge=(x,z)=>pwAt(z)+noise(x*.3,z*.3)*.34+noise(x*.9+5,z*.9)*.1,rim=(x,z)=>.7+noise(x*.4+9,z*.4)*.45,cut=(x,z)=>{const d=pd(x,z)-edge(x,z);return[d,d-rim(x,z)]};
+  {const B=mk(5),col=(x,y,z,n)=>{if(!i){const q=sh(x);if(z>q-8+noise(x*.3,z*.3)*1.6&&y<1.7&&n>.6)return y<-.55?'#bfa676':'#e6cf9a'}const d=pd(x,z)-edge(x,z);return e.ground(x,y,z,n,()=>d<0?1:d<rim(x,z)?.4:0)};
+    terrain(B,{x0:-X,x1:X+cell,z0:ZE,z1:i?ZT:ZE+Math.ceil((ZT-ZE)/cell+1)*cell,step:cell,xs,h,col,cut});
     for(let n=0;n<xs.length-1;n++){const x=xs[n],x2=xs[n+1],a=V(x,h(x,zs)-.02,zs),b=V(x2,h(x2,zs)-.02,zs),c=col(x,a.y,zs,1),D=V(0,-3,0),E=V(0,0,i?.5:-.5);B.tri(a,a.clone().add(D).add(E),b,c);B.tri(b,a.clone().add(D).add(E),b.clone().add(D).add(E),c);B.tri(a,b,a.clone().add(D).add(E),c);B.tri(b,b.clone().add(D).add(E),a.clone().add(D).add(E),c)}}
   // the obstacle
   {const B=mk(11);B.drop=true;if(!i){B.at(0,0,0,{s},()=>gorge(B,t,{X:X/s,face:true}));if(grand)CLIPS.gorge.set(B,{G:[0,0],s})}else if(t)B.at(0,0,0,{s},()=>{gob(B,t===24?23:t);if(!grand)yard(B,t)})
@@ -76,10 +77,17 @@ export function build(i,t,k=1){
     if(!i){if(r<.3)B.at(x,y,z,{s:2},()=>tuft(B,0,0,0));else if(r<.62)for(let k=0;k<3;k++)B.at(x+B.r(-1.2,1.2),y,z+B.r(-1.2,1.2),{s:2.2},()=>flower(B,0,0,0));else if(r<.9)bush(B,x,y,z,B.r(.8,1.5));else B.rock(B.r(.3,.8),C.rock,x,y,z)}
     else if(r<.34)B.rock(B.r(.4,1.3),'#5a5e6d',x,y,z);else if(r<.6)B.beam([x,y-.2,z],[x+B.r(-.9,.9),y+B.r(1.2,2.4),z+B.r(-.9,.9)],.13,C.woodD);else if(r<.75)for(let k=0;k<4;k++)B.beam([x+B.r(-.9,.9),y+.12,z+B.r(-.9,.9)],[x+B.r(-.9,.9),y+.2,z+B.r(-.9,.9)],.16,'#efe6d0');else if(r<.85)B.at(x,y,z,{s:1.2,ry:B.r(0,6)},()=>skull(B,0,0,0,1));else B.cone(B.r(.3,.6),B.r(1,2),5,'#33353f',x,y-.1,z,{rx:B.r(-.4,.4),rz:B.r(-.4,.4)})}}
   // plants keep their places from tier to tier
-  {const B=mk(41),n=(grand?900:t>=10?760:620)*(i?t?.95:.62:.8);for(let j=0,c=0;j<6500&&c<n;j++){B.R=rng(j*97+13+i*7e5);const x=B.r(-142,142),z=B.r(i?-190:-112,i?112:100);if(Math.abs(x)>X-2||z<ZE+2||z>ZT-2||!ok(x,z,1.4))continue;plant(B,e,x,h(x,z)-.15,z,B.r(1.3,2.25)*(pd(x,z)<8?.75:1));c++}
+  {const B=mk(41);B.far=(x,z)=>pd(x,z)>20;const n=(grand?900:t>=10?760:620)*(i?t?.95:.62:.8);for(let j=0,c=0;j<6500&&c<n;j++){B.R=rng(j*97+13+i*7e5);const x=B.r(-142,142),z=B.r(i?-190:-112,i?112:100);if(Math.abs(x)>X-2||z<ZE+2||z>ZT-2||!ok(x,z,1.4))continue;plant(B,e,x,h(x,z)-.15,z,B.r(1.3,2.25)*(pd(x,z)<8?.75:1));c++}
     for(let j=0;j<(i?520:420);j++){B.R=rng(j*131+7+i*5e5);const x=B.r(-60,60),z=B.r(ZE+4,i?ZT-1:Y.shore-9);if(!ok(x,z,0)||e.b(x,z)>.5)continue;const y=h(x,z),r=B.R();if(r<.3)bush(B,x,y,z,B.r(1,1.7));else if(r<.45)B.rock(B.r(.4,1.1),C.rock,x,y,z);else if(r<.75)B.at(x,y,z,{s:2},()=>tuft(B,0,0,0));else B.at(x,y,z,{s:2},()=>flower(B,0,0,0))}}
   if(!i)harbour(mk(53),Y,t,H);else treasure(mk(61),Y,k);
-  out.far=far(Y,i,t);return out}
+  bury(out);out.far=far(Y,i,t);return out}
+
+// Throws away what can never be seen: anything wholly under the ground, and undersides that rest on it.
+function bury(out){const N=340,O=170,low=new Float32Array(N*N).fill(-1e9),g=out[0].L.solid.p,at=(x,z)=>{const i=Math.floor(x)+O,j=Math.floor(z)+O+20;return i<0||j<0||i>=N||j>=N?-1:j*N+i};
+  for(let i=0;i<g.length;i+=9){const y=Math.min(g[i+1],g[i+4],g[i+7]),x0=Math.floor(Math.min(g[i],g[i+3],g[i+6])),x1=Math.floor(Math.max(g[i],g[i+3],g[i+6])),z0=Math.floor(Math.min(g[i+2],g[i+5],g[i+8])),z1=Math.floor(Math.max(g[i+2],g[i+5],g[i+8]));for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){const k=at(x,z);if(k>=0)low[k]=low[k]<-1e8?y:Math.min(low[k],y)}}
+  for(const B of out.slice(1))for(const[n,l]of Object.entries(B.L)){if(n==='water'||n==='beam')continue;const p=l.p,P=[],K=[],D=l.d&&[];for(let i=0;i<p.length;i+=9){let up=-1e9;for(let k=0;k<9;k+=3){const c=at(p[i+k],p[i+k+2]);up=Math.max(up,p[i+k+1]-(c<0?-1e9:low[c]))}
+      if(up<0)continue;if(up<.3){const ax=p[i+3]-p[i],ay=p[i+4]-p[i+1],az=p[i+5]-p[i+2],bx=p[i+6]-p[i],by=p[i+7]-p[i+1],bz=p[i+8]-p[i+2],nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx;if(ny<-.7*Math.hypot(nx,ny,nz))continue}
+      for(let k=0;k<9;k++){P.push(p[i+k]);K.push(l.c[i+k])}if(D)D.push(l.d[i/9*2],l.d[i/9*2+1])}l.p=P;l.c=K;if(D)l.d=D}}
 
 // Extra pieces for the playable stronghold: walkways to run along, a catapult frame base, and roofs and doors that let the runner through
 function yard(B,t){const S=FORT(t);if(t>=10&&t<20){const y=t<15?2.1:2.9;for(let z=-S+1.2;z<S-1.4;z+=.5)B.box(1.3,.14,.44,B.pick([C.plank,'#94663e','#b98a58']),S-1.05,y,z,{ry:B.r(-.03,.03)});for(let z=-S+1.6;z<S-1.2;z+=2.2)for(const q of[-1,1])B.cyl(.12,.15,y,5,C.woodD,S-1.05+q*.5,0,z)}}

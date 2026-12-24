@@ -25,17 +25,18 @@ const mend=o=>{if(o){if(!['auto','high','medium','low'].includes(o.quality))o.qu
 let S=fresh();
 
 // ---------- picture
-const QUAL={high:{dpr:1.5,ms:4,bloom:true,fx:1},medium:{dpr:1.25,ms:2,bloom:true,fx:.7},low:{dpr:1,ms:0,bloom:false,fx:.5}},ORDER=['high','medium','low'];
-const r=new THREE.WebGLRenderer({canvas:$('c'),antialias:false,powerPreference:'high-performance',preserveDrawingBuffer:TEST});
+// Auto starts at the top and takes small steps down when a phone can't keep up, so the change is hard to see.
+const QUAL={high:{dpr:1.5,ms:4,bloom:true,fx:1},fine:{dpr:1.32,ms:4,bloom:true,fx:.9},medium:{dpr:1.16,ms:4,bloom:true,fx:.75},lean:{dpr:1,ms:2,bloom:true,fx:.6},low:{dpr:.9,ms:0,bloom:false,fx:.5}},ORDER=Object.keys(QUAL);
+const r=new THREE.WebGLRenderer({canvas:$('c'),antialias:false,depth:false,powerPreference:'high-performance',preserveDrawingBuffer:TEST});
 r.toneMapping=THREE.NoToneMapping;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFShadowMap;r.shadowMap.autoUpdate=false;r.info.autoReset=false;
-const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.4,1300),mats=makeMats({lite:true,fog:'#c4b6c0',fogR:[430,1050],mist:'#c3d6e0',mistP:[-9,.06,.75,0],sky:1,haze:[110,330,.56,0]}),U=mats.U;
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.4,1300),mats=makeMats({lite:true,fog:'#c4b6c0',fogR:[430,1050],mist:'#c3d6e0',mistP:[-9,.06,.75,0],sky:1,haze:[110,330,.47,0],cloudShade:.34}),U=mats.U;
 const SUN=V(.45,.75,.5).normalize(),sun=new THREE.DirectionalLight('#ffc88c',5.2),amb=new THREE.AmbientLight('#9aa4bc',.24);U.sD.value.copy(SUN);
 sun.castShadow=true;sun.shadow.mapSize.set(2560,4096);sun.shadow.camera.up.set(0,0,-1);sun.shadow.bias=-.0012;sun.shadow.normalBias=.16;scene.add(sun,sun.target,amb);
 const sky=skyDome(U);scene.add(sky);const post=makePost(r),weather=makeWeather({U,sun,amb,scene});
-let q='high',W=1,H=1,padB=0,resized=true;
+let q='high',W=1,H=1,padB=0,panel=0,panelT=0,resized=true; // panel: how much of the screen's foot the upgrade card covers completely
 // Resizing wipes the canvas to black, so it waits until just before a frame is drawn (see draw).
-function size(){resized=false;W=innerWidth||W;H=innerHeight||H;const Q=QUAL[q],d=Math.min(devicePixelRatio||1,Q.dpr);r.setPixelRatio(d);r.setSize(W,H,false);post.size(Math.round(W*d),Math.round(H*d),Q.ms,Q.bloom);cam.aspect=W/H;padB=$('low').offsetHeight-54||250;document.documentElement.style.setProperty('--card',$('card').offsetHeight+'px')}
-if(window.ResizeObserver)new ResizeObserver(()=>document.documentElement.style.setProperty('--card',$('card').offsetHeight+'px')).observe($('card'));
+function size(){resized=false;W=innerWidth||W;H=innerHeight||H;const Q=QUAL[q],d=Math.min(devicePixelRatio||1,Q.dpr);r.setPixelRatio(d);r.setSize(W,H,false);post.size(Math.round(W*d),Math.round(H*d),Q.ms,Q.bloom);cam.aspect=W/H;padB=$('low').offsetHeight-54||250;panel=W<=560?Math.max(0,$('card').offsetHeight-24):0;document.documentElement.style.setProperty('--card',$('card').offsetHeight+'px')}
+if(window.ResizeObserver)new ResizeObserver(()=>{panel=W<=560?Math.max(0,$('card').offsetHeight-24):0;document.documentElement.style.setProperty('--card',$('card').offsetHeight+'px')}).observe($('card'));
 function setQ(n){q=n;for(const o of sites)o.fx.k=QUAL[n].fx;resized=true}
 
 // ---------- land: each piece is built off to the side, the next one ahead of time
@@ -78,7 +79,7 @@ const wall=o=>(x,y,z)=>solidAt(x,y,z+o.oz),path=(o,s)=>s.path||(s.path=o.paths[s
 // the camera's move for whoever is next in line is worked out while they wait, a couple of thousandths of a second at a time, so a ride never starts with a stutter
 function plan(){const t0=performance.now();for(const o of sites){if(!o.s.tier||!o.Y)continue;const a=o.line.find(q=>!(q.drop>0));let c=o.cross?.show;if(c&&(o.paths[c.key]||c.path))c=null;if(!c&&!a)continue;const v=c?0:(o.nv??=Math.floor(Math.random()*3)),key=c?c.key:keyFor(o,v,a.h.type);if(o.paths[key]){o.job=null;continue}
     if(!o.job||o.job.key!==key||o.job.at!==o.paths){const s=c?bare(o,+key.split(':')[1][0],c.type):bare(o,v,a.h.type);o.job={key,at:o.paths,s,g:s.flowing(wall(o),o.Y.s)}}
-    while(performance.now()-t0<2)if(o.job.g.next().done){o.paths[key]=o.job.s.path;o.job=null;break}}}
+    while(performance.now()-t0<(ride?1.6:.8))if(o.job.g.next().done){o.paths[key]=o.job.s.path;o.job=null;break}}}
 
 // ---------- adventurers
 const TYPES=['knight','wizard','barb','elf','dwarf','rider'],pool=[],birds=[],lifts=[];let moving=false,era=0,seq=0,uT=0,chain=0,trail=0,star=null,goldIn=50,goldOne=null;
@@ -157,7 +158,7 @@ const glide={src:null,show:null,raw:false,c:1,cP:V(),cL:V(),rP:V(),rL:V(),P:V(),
 function arc(P,Q){let best=null,m=1e9;const p=V(),s=siteAt(Q.z).Y.u*1.3,n0=Math.max(48,P.distanceTo(Q)/1.5|0);arcs.forEach((a,n)=>{let c=n*.12+Math.abs(a.x)*.05;const v=a.clone().multiplyScalar(s);for(let i=1;i<n0;i++){const u=i/n0,w=u*u*u*(u*(6*u-15)+10);p.lerpVectors(P,Q,w).addScaledVector(v,Math.sin(u*Math.PI)**2);for(const[x,y,z,w]of[[0,0,0,2],[1.5,0,0,.7],[-1.5,0,0,.7],[0,-1.5,0,.7],[4,0,0,.4],[-4,0,0,.4],[4,0,-4,.4],[-4,0,-4,.4],[0,0,-5,.6],[0,-4,0,.7],[0,-7,0,.5]])if(solidAt(p.x+x,p.y+y,p.z+z))c+=w}if(c<m){m=c;best=v}});return best}
 const pickStar=()=>{const o=open()&&fo===1&&!glide.src?B:A,L=o.line.find(a=>!(a.drop>0));return o.cross&&(!glide.src||o.cross.show.t<1)?o.cross.a:L||o.cross?.a||null};
 const ap=V(),freeAt=(p,s,q)=>{const x=p.x+BEHIND[0]*s*q,y=p.y+(BEHIND[1]*(.45+.55*q)+.1)*s,z=p.z+BEHIND[2]*s*q;for(const[a,b,c]of[[0,0,0],[1.4,0,0],[-1.4,0,0],[0,-1.2,0],[0,0,1.4],[0,0,-1.4]])if(solidAt(x+a,y+b,z+c))return false;return true};
-function camera(dt){const e=1-Math.exp(-dt*(view.slow>0?3:9));view.slow=Math.max(0,(view.slow||0)-dt);keep();view.x=lerp(view.x,view.tx,e);view.z=lerp(view.z,view.tz,e);view.zoom=lerp(view.zoom,view.tzoom,e);view.yaw=lerp(view.yaw,view.ty,e);if(!ride)fo=view.tz<(open()?0:homeZ(1)+4)?1:0;
+function camera(dt){panelT=ride?0:panelT+dt;const e=1-Math.exp(-dt*(view.slow>0?3:9));view.slow=Math.max(0,(view.slow||0)-dt);keep();view.x=lerp(view.x,view.tx,e);view.z=lerp(view.z,view.tz,e);view.zoom=lerp(view.zoom,view.tzoom,e);view.yaw=lerp(view.yaw,view.ty,e);if(!ride)fo=view.tz<(open()?0:homeZ(1)+4)?1:0;
   swing.t+=dt;const su=clamp(swing.t/swing.d),sw=calm?0:Math.sin(su*Math.PI)*(1-su*.35)*swing.k,yaw=view.yaw+sw*1.15*swing.s,wB=open()?ss(14,-14,view.z):0,pit=view.pit+(A.Y.t>=24?.1*(1-wB):0)-sw*.3,tl=lerp(A.Y.t,B.Y.t,wB),D=baseDist()*view.zoom*(1-.3*sw);cl.set(view.x,lerp(A.Y.t>=25?13:A.Y.t>=20?7:2,B.Y.t>=28?29:B.Y.t>=25?26:B.Y.t>=24?13:B.Y.t>=20?8:2,wB),view.z);if(sw>0)cl.lerp(wp.set(0,tl>=20?5:2,sites[wB>.5?1:0].oz),sw*.6);cp.set(Math.sin(yaw)*Math.cos(pit)*D,Math.sin(pit)*D,Math.cos(yaw)*Math.cos(pit)*D).add(cl);let fov=34;
   if(ride&&(!star||!star.h.busy))star=pickStar();const so=star&&sites.find(o=>o.cross?.a===star),show=so&&so.cross.show,zone=show&&show.ch.at(show.t).zone;if(ride&&star)fo=so?so.i:open()&&star.h.root.getWorldPosition(wp).z<0?1:0;
   if(zone&&rideK!==+ride){rideK=+ride;glide.src=null;lastR.on=false;flash={a:1,d:.45,t:0,c:new THREE.Color('#1a0a12')}}else rideK=clamp(rideK+(ride?1:-1)*dt*(calm?99:1.6));const k=ss(0,1,rideK);let mn='day',mw=0;
@@ -177,6 +178,7 @@ function camera(dt){const e=1-Math.exp(-dt*(view.slow>0?3:9));view.slow=Math.max
   weather.update(S.weather?dt:0,{camPos:cp,ride:mn,rideW:mw*k,calm,near:k>.5,target:()=>{const o=sites[open()&&Math.random()<.65?1:0];return V((Math.random()-.5)*12,(o.i?10:5)*Math.max(2,o.Y.s)*.8,o.oz-6)},thunder:()=>setTimeout(()=>sound.play('thunder',.8),250+Math.random()*500)});if(!S.weather&&weather.clock!==20){weather.clock=20;weather.force=0}
   cam.position.copy(cp);cam.fov=fov;cam.up.set(0,1,0);cam.lookAt(cl);const off=(padB-60)/2*(1-k)+(ride?30:0)*k;cam.setViewOffset(W,H,0,off,W,H);cam.updateMatrixWorld();lc.copy(cp);sky.position.copy(cp)}
 function draw(){post.F.fl.value.w=0;if(flash){const e=flash.t/flash.d;if(e>=1)flash=null;else post.F.fl.value.set(flash.c.r,flash.c.g,flash.c.b,flash.a*(1-e)**1.6)}
+  const d=r.getPixelRatio(),hide=panelT>.5?panel:0;post.cut(Math.floor(hide*d));r.setScissorTest(hide>0);if(hide)r.setScissor(0,Math.floor(hide*d)/d,W,H);
   r.info.reset();r.setRenderTarget(post.target);r.setClearColor(0,1);r.clear();r.render(scene,cam);post.run()}
 
 // ---------- words and buttons
@@ -267,8 +269,8 @@ $('c').addEventListener('webglcontextrestored',()=>{r.shadowMap.needsUpdate=true
 // ---------- loop
 let held30=false,was=0,calmT=0,tries=0,last=0,avg=16.7,slow=0,fr=0,winT=0,stop=false,saveT=0;
 function tick(dt){if(resized)size();riseSim(dt);sim(dt);plan();camera(dt);floaty(dt);hold(dt);ui(dt);sound.update(dt,{chain,max:8,ride:rideK>.5,night:weather.night,storm:weather.storm,site:fo});if(flash)flash.t+=dt}
-function loop(t){if(stop)return;requestAnimationFrame(loop);if(document.hidden){last=0;return}const raw=last?t-last:16.7;last=t;const dt=Math.min(.05,raw/1000);tick(dt);draw();
-  if(raw<400){avg=lerp(avg,raw,.05);fr++;winT+=raw;if(winT>2500){const m=winT/fr;fr=winT=0;if(S.quality==='auto'&&!raise){const lim=held30?38:21;slow=m>lim?slow+1:0;calmT=m<18.5?calmT+1:0;if(slow>=2&&q!=='low'){slow=0;if(q==='high')was=m;setQ(ORDER[ORDER.indexOf(q)+1])}else if(slow>=3&&q==='low'&&!held30&&m>31&&m<36&&Math.abs(m-was)<2){slow=0;held30=true;setQ('high')}else if(calmT>=24&&q!=='high'&&tries<2){calmT=0;tries++;setQ(ORDER[ORDER.indexOf(q)-1])}}}}
+function loop(t){if(stop)return;requestAnimationFrame(loop);if(document.hidden){last=0;return}const raw=last?t-last:16.7;last=t;const beat=Math.round(raw/(1000/60)),dt=Math.min(.05,(beat&&Math.abs(raw-beat*1000/60)<2.6?beat/60:raw/1000));tick(dt);draw(); // the clock is read to the nearest millisecond; the screen is steadier than that
+  if(raw<400){avg=lerp(avg,raw,.05);fr++;winT+=raw;if(winT>1500){const m=winT/fr;fr=winT=0;if(S.quality==='auto'&&!raise&&!busy){const lim=held30?38:18.2,i=ORDER.indexOf(q);slow=m>lim?slow+1:0;calmT=m<17.4?calmT+1:0;if(slow>=2&&q!=='low'){slow=0;if(!i)was=m;else if(tries)tries=9;setQ(ORDER[i+(m>24&&i<3?2:1)])}else if(slow>=3&&q==='low'&&!held30&&Math.abs(m-was)<2){slow=0;held30=true;setQ('fine')}else if(calmT>=30&&i&&tries<2){calmT=0;tries++;setQ(ORDER[i-1])}}}}
   saveT+=dt;if(saveT>5&&dirty){saveT=0;dirty=false;save()}}
 async function boot(d){const had=read(),hot=mend(E.upgradeSave(d?.S));S={...fresh(),...(good(hot)?hot:good(had)?had:{})};syncSet();shownGold=S.gold;setQ(S.quality==='auto'?'high':S.quality);size();
   const step=(n,s)=>{$('lb').style.width=n+'%';if(s)$('lt').textContent=s};step(12);let got=0;const part=p=>p.then(x=>(step(12+ ++got*20),x));
