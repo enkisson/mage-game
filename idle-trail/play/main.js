@@ -35,6 +35,7 @@ const sky=skyDome(U);scene.add(sky);const post=makePost(r),weather=makeWeather({
 let q='high',W=1,H=1,padB=0,resized=true;
 // Resizing wipes the canvas to black, so it waits until just before a frame is drawn (see draw).
 function size(){resized=false;W=innerWidth||W;H=innerHeight||H;const Q=QUAL[q],d=Math.min(devicePixelRatio||1,Q.dpr);r.setPixelRatio(d);r.setSize(W,H,false);post.size(Math.round(W*d),Math.round(H*d),Q.ms,Q.bloom);cam.aspect=W/H;padB=$('low').offsetHeight-54||250;document.documentElement.style.setProperty('--card',$('card').offsetHeight+'px')}
+if(window.ResizeObserver)new ResizeObserver(()=>document.documentElement.style.setProperty('--card',$('card').offsetHeight+'px')).observe($('card'));
 function setQ(n){q=n;for(const o of sites)o.fx.k=QUAL[n].fx;resized=true}
 
 // ---------- land: each piece is built off to the side, the next one ahead of time
@@ -68,10 +69,16 @@ function place(o,t,list){if(o.land)drop(o.land);o.occ=list.occ;o.paths={};o.land
 // one still shadow picture covers both stretches
 const sp=V(),sx=V(),sy=V();
 function shadows(){const X=Math.max(A.Y.X,B.Y.X)*.92,z0=B.oz+B.Y.ZE+4,z1=A.oz+A.Y.shore+8,c=sun.shadow.camera;sun.target.position.set(0,0,(z0+z1)/2);sun.position.copy(sun.target.position).addScaledVector(SUN,260);sx.set(0,0,-1).cross(SUN).normalize();sy.copy(SUN).cross(sx).normalize();let a=0,b=0;for(const x of[-X,X])for(const z of[z0,z1])for(const y of[-6,34]){sp.set(x,y,z).sub(sun.target.position);a=Math.max(a,Math.abs(sp.dot(sx)));b=Math.max(b,Math.abs(sp.dot(sy)))}Object.assign(c,{left:-a,right:a,top:b,bottom:-b,near:1,far:560});c.updateProjectionMatrix();r.shadowMap.needsUpdate=true}
-function newShow(o,v=Math.floor(Math.random()*3),type=o.cross?.a.h.type||'knight'){const{tier:t,thrill:th}=o.s,Y=o.Y,film=t>=25&&th>=8,clip=film?o.def.filmClip(th,t):o.def.basicClip(t,th,Y,v),s=new Show(clip,Y,type);s.film=film;s.key=th+':'+(film?0:v)+type;
-  if(film){const k=th>=9&&t>=30?'full':'part';if(o.filmTh!==k||!o.filmAct){if(o.filmAct)drop(o.filmAct.box);const box=new THREE.Group();o.grp.add(box);o.filmAct={box,act:clip.actors({mk,grp:box,ch:s.ch,mats,solo:clip.solo})};o.filmTh=k}s.act=(q,p,h)=>o.filmAct.act(q,p,h)}else{const f=clip.props(o.P);s.act=(q,p,h)=>f(q,p,h===true)}return s}
+const keyFor=(o,v,type)=>o.s.thrill+':'+(o.s.tier>=25&&o.s.thrill>=8?0:v)+type;
+function bare(o,v,type){const{tier:t,thrill:th}=o.s,Y=o.Y,film=t>=25&&th>=8,clip=film?o.def.filmClip(th,t):o.def.basicClip(t,th,Y,v),s=new Show(clip,Y,type);s.film=film;s.key=keyFor(o,v,type);return s}
+function newShow(o,v=Math.floor(Math.random()*3),type=o.cross?.a.h.type||'knight'){const s=bare(o,v,type),{film,clip}=s,{tier:t,thrill:th}=o.s;
+  if(film){const k=th>=9&&t>=30?'full':'part';if(o.filmTh!==k||!o.filmAct){if(o.filmAct)drop(o.filmAct.box);const box=new THREE.Group();o.grp.add(box);o.filmAct={box,act:clip.actors({mk,grp:box,ch:s.ch,mats,solo:clip.solo,game:true})};o.filmTh=k}s.act=(q,p,h)=>o.filmAct.act(q,p,h)}else{const f=clip.props(o.P);s.act=(q,p,h)=>f(q,p,h===true)}return s}
 const rateOf=(o,s)=>o.gold.perRun(o.s.tier,o.s.thrill,o.s.lv)/(s.dur+E.WAIT),rates=()=>{for(const o of sites){const s=o.show||o.idle;o.rate=o.s.tier&&s?rateOf(o,s):0}S.rate=A.rate+B.rate};
-const path=(o,s)=>s.path||(s.path=o.paths[s.key]??=s.flow((x,y,z)=>solidAt(x,y,z+o.oz),o.Y.s)); // worked out the first time someone rides along
+const wall=o=>(x,y,z)=>solidAt(x,y,z+o.oz),path=(o,s)=>s.path||(s.path=o.paths[s.key]??=s.flow(wall(o),o.Y.s));
+// the camera's move for whoever is next in line is worked out while they wait, a couple of thousandths of a second at a time, so a ride never starts with a stutter
+function plan(){const t0=performance.now();for(const o of sites){if(!o.s.tier||!o.Y)continue;const a=o.line.find(q=>!(q.drop>0));let c=o.cross?.show;if(c&&(o.paths[c.key]||c.path))c=null;if(!c&&!a)continue;const v=c?0:(o.nv??=Math.floor(Math.random()*3)),key=c?c.key:keyFor(o,v,a.h.type);if(o.paths[key]){o.job=null;continue}
+    if(!o.job||o.job.key!==key||o.job.at!==o.paths){const s=c?bare(o,+key.split(':')[1][0],c.type):bare(o,v,a.h.type);o.job={key,at:o.paths,s,g:s.flowing(wall(o),o.Y.s)}}
+    while(performance.now()-t0<2)if(o.job.g.next().done){o.paths[key]=o.job.s.path;o.job=null;break}}}
 
 // ---------- adventurers
 const TYPES=['knight','wizard','barb','elf','dwarf','rider'],pool=[],birds=[],lifts=[];let moving=false,era=0,seq=0,uT=0,chain=0,trail=0,star=null,goldIn=50,goldOne=null;
@@ -86,7 +93,7 @@ function put(o,a,c,len,act,dt){const R=a.h.root,Y=o.Y,ry=spot(c,len,a.d,R.positi
   a.ry=act==='cheer'?a.d*.7+Math.PI:ry;R.rotation.set(0,a.ry,0);R.scale.setScalar(a.sc);pose(a.h,act,uT,0,{},a.ph,uT)}
 const gapOf=o=>2.1*o.Y.u,speedOf=(o,a)=>4*o.Y.u*(a.cheer>0?1.6:1)*(star===a&&ride?1.35:1);
 const walk=(o,a,v,dt)=>{const s=v*dt;a.d+=s;a.ph+=s/o.Y.u*2.6};
-function clearAll(){for(const o of sites){o.line.length=o.away.length=o.pass.length=0;o.cross=null;o.cool=0}lifts.length=0;star=goldOne=null;for(const h of pool)free(h);for(const b of birds)freeBird(b)}
+function clearAll(){for(const o of sites){o.line.length=o.away.length=o.pass.length=0;o.cross=null;o.nv=undefined;o.cool=0}lifts.length=0;star=goldOne=null;for(const h of pool)free(h);for(const b of birds)freeBird(b)}
 function start(){clearAll();for(let i=0;i<3;i++)A.line.push(person(A.Y.il-.5-i*gapOf(A)*1.5,i));if(open())for(let i=0;i<2;i++)B.line.push(person(B.Y.il-.5-i*gapOf(B)*1.5,i))}
 const gain=n=>{if(moving)return 0;const v=n*(S.boost?20:1);S.gold+=v;dirty=true;return v};
 const mine=o=>ride?!!star&&(o.cross?.a===star):fo===o.i; // is this the obstacle being watched?
@@ -106,8 +113,8 @@ function simSite(o,dt){const G=gapOf(o),Y=o.Y,N=o.i?3:o.s.tier<5?3:4,L=o.line;
   else if(o.s.tier&&L.length+A.away.length<2&&starBusy(o)>6){const d=Math.min(Y.il*.45,L.length?L.at(-1).d-G:1e9);if(d>=0){const a=person(d);a.drop=2.4;a.b=callBird();L.push(a);dropIn(o,a,0)}}
   // one at a time
   o.cool-=dt;const next=L[0],gliding=rideK>.9&&star===next&&glide.t<glide.d*.72,held=star!==next&&starBusy(o)<(o.show||o.idle||{dur:9}).dur+1;
-  if(o.s.tier&&!o.cross&&!moving&&o.cool<=0&&!gliding&&!held&&next&&!(next.drop>0)&&next.d>=Y.il-.08){L.shift();o.show=newShow(o,undefined,next.h.type);o.cross={a:next,show:o.show,sparks:null};rates();if(mine(o)||star===next)chain=0;o.grp.add(next.h.root);next.y=undefined}
-  if(o.cross){const c=o.cross.show,a=o.cross.a,h=a.h,on=c.step(dt*(a.cheer>0?1.4:1),fire(o));c.hero(h,uT);h.root.scale.multiplyScalar(big(o));const p=h.root.position,seg=c.ch.at(c.t);STYLE[h.type].flair(o.fx,h,seg,c,o.cross);{const w=c.way(c.t);if(w.e>.05&&(seg.a==='way'||seg.a==='charge'))trailOf(h.type,o.fx,p,w.k,o.cross.w??={},dt);else o.cross.w=null}
+  if(o.s.tier&&!o.cross&&!moving&&o.cool<=0&&!gliding&&!held&&next&&!(next.drop>0)&&next.d>=Y.il-.08){L.shift();o.show=newShow(o,o.nv,next.h.type);o.nv=undefined;o.cross={a:next,show:o.show,sparks:null};rates();if(mine(o)||star===next)chain=0;o.grp.add(next.h.root);next.y=undefined}
+  if(o.cross){const c=o.cross.show,a=o.cross.a,h=a.h,on=c.step(dt*(a.cheer>0?1.4:1),fire(o));c.hero(h,uT);h.root.scale.multiplyScalar(big(o));const p=h.root.position,seg=c.ch.at(c.t);STYLE[h.type].flair(o.fx,h,seg,c,o.cross);{const w=c.way(c.t);if(w.e>.05&&w.k<1&&(seg.a==='way'||seg.a==='charge'))trailOf(h.type,o.fx,p,w.k,o.cross.w??={},dt);else o.cross.w=null}
     if((o.trail=(o.trail||0)-dt)<0&&!['idle','freeze'].includes(seg.a)){o.trail=.045;o.fx.add({n:1,kind:a.gold?'gold':STYLE[h.type].trail,t:0,pw:a.gold?.12:STYLE[h.type].pw,sz:rideK>.5?(a.gold?.4:STYLE[h.type].sz):2.4*(a.gold?.55:STYLE[h.type].sz)},p.clone().add(V(0,.7,0)))}
     c.act(c.t,p,h);if(!on)finish(o,c,a,p)}
   // past the obstacle: the seam or the treasure
@@ -145,13 +152,13 @@ const homeZ=i=>i?B.oz+(B.Y.zs+B.Y.cz)/2*.3:open()?A.oz+(A.Y.shore+A.Y.zs)/2*.3+4
 const distOf=i=>(i?mul(Math.max(1,B.Y.t),1)*((B.Y.zs-B.Y.cz)+12):mul(A.Y.t)*(open()?A.Y.shore-A.Y.zs+10:shoreZ()-chestZ()))*wide();
 const baseDist=()=>open()?lerp(distOf(0),distOf(1),ss(14,-14,view.z)):distOf(0);
 const lookAt=(i,now)=>{view.tx=0;view.tz=homeZ(i);if(now)Object.assign(view,{x:0,z:view.tz,zoom:1,tzoom:1,yaw:.42,ty:.42})},keep=()=>{view.tx=clamp(view.tx,-A.Y.X*.45,A.Y.X*.45);view.tz=clamp(view.tz,chestZ()*.95,shoreZ()*.9)};
-const glide={src:null,show:null,raw:false,c:1,cP:V(),cL:V(),rP:V(),rL:V(),P:V(),L:V(),f:0,t:1,d:1,arc:null,near:1},arcs=[];for(const y of[3,7,12,18,26,38,54])for(const x of[0,5,-5,10,-10])arcs.push(V(x,y,0));
+const glide={src:null,show:null,raw:false,c:1,cP:V(),cL:V(),rP:V(),rL:V(),P:V(),L:V(),f:0,t:1,d:1,arc:null,near:1},arcs=[];for(const y of[12,18,26,38,54])for(const x of[0,5,-5,10,-10])arcs.push(V(x,y,0));
 // the way back to the next adventurer: the lowest swing that misses the obstacle, its towers and the trees
-function arc(P,Q){let best=null,m=1e9;const p=V(),s=siteAt(Q.z).Y.u*1.3,n0=Math.max(48,P.distanceTo(Q)/1.5|0);arcs.forEach((a,n)=>{let c=n*.12+Math.abs(a.x)*.05;const v=a.clone().multiplyScalar(s);for(let i=1;i<n0;i++){const u=i/n0,w=u*u*u*(u*(6*u-15)+10);p.lerpVectors(P,Q,w).addScaledVector(v,Math.sin(u*Math.PI)**2);for(const[x,y,z,w]of[[0,0,0,2],[1.5,0,0,.7],[-1.5,0,0,.7],[0,-1.5,0,.7],[4,0,0,.4],[-4,0,0,.4],[4,0,-4,.4],[-4,0,-4,.4],[0,0,-5,.6]])if(solidAt(p.x+x,p.y+y,p.z+z))c+=w}if(c<m){m=c;best=v}});return best}
+function arc(P,Q){let best=null,m=1e9;const p=V(),s=siteAt(Q.z).Y.u*1.3,n0=Math.max(48,P.distanceTo(Q)/1.5|0);arcs.forEach((a,n)=>{let c=n*.12+Math.abs(a.x)*.05;const v=a.clone().multiplyScalar(s);for(let i=1;i<n0;i++){const u=i/n0,w=u*u*u*(u*(6*u-15)+10);p.lerpVectors(P,Q,w).addScaledVector(v,Math.sin(u*Math.PI)**2);for(const[x,y,z,w]of[[0,0,0,2],[1.5,0,0,.7],[-1.5,0,0,.7],[0,-1.5,0,.7],[4,0,0,.4],[-4,0,0,.4],[4,0,-4,.4],[-4,0,-4,.4],[0,0,-5,.6],[0,-4,0,.7],[0,-7,0,.5]])if(solidAt(p.x+x,p.y+y,p.z+z))c+=w}if(c<m){m=c;best=v}});return best}
 const pickStar=()=>{const o=open()&&fo===1&&!glide.src?B:A,L=o.line.find(a=>!(a.drop>0));return o.cross&&(!glide.src||o.cross.show.t<1)?o.cross.a:L||o.cross?.a||null};
 const ap=V(),freeAt=(p,s,q)=>{const x=p.x+BEHIND[0]*s*q,y=p.y+(BEHIND[1]*(.45+.55*q)+.1)*s,z=p.z+BEHIND[2]*s*q;for(const[a,b,c]of[[0,0,0],[1.4,0,0],[-1.4,0,0],[0,-1.2,0],[0,0,1.4],[0,0,-1.4]])if(solidAt(x+a,y+b,z+c))return false;return true};
 function camera(dt){const e=1-Math.exp(-dt*(view.slow>0?3:9));view.slow=Math.max(0,(view.slow||0)-dt);keep();view.x=lerp(view.x,view.tx,e);view.z=lerp(view.z,view.tz,e);view.zoom=lerp(view.zoom,view.tzoom,e);view.yaw=lerp(view.yaw,view.ty,e);if(!ride)fo=view.tz<(open()?0:homeZ(1)+4)?1:0;
-  swing.t+=dt;const su=clamp(swing.t/swing.d),sw=calm?0:Math.sin(su*Math.PI)*(1-su*.35)*swing.k,yaw=view.yaw+sw*1.15*swing.s,pit=view.pit-sw*.3,wB=open()?ss(14,-14,view.z):0,tl=lerp(A.Y.t,B.Y.t,wB),D=baseDist()*view.zoom*(1-.3*sw);cl.set(view.x,lerp(A.Y.t>=25?13:A.Y.t>=20?7:2,B.Y.t>=25?24:B.Y.t>=24?13:B.Y.t>=20?8:2,wB),view.z);if(sw>0)cl.lerp(wp.set(0,tl>=20?5:2,sites[wB>.5?1:0].oz),sw*.6);cp.set(Math.sin(yaw)*Math.cos(pit)*D,Math.sin(pit)*D,Math.cos(yaw)*Math.cos(pit)*D).add(cl);let fov=34;
+  swing.t+=dt;const su=clamp(swing.t/swing.d),sw=calm?0:Math.sin(su*Math.PI)*(1-su*.35)*swing.k,yaw=view.yaw+sw*1.15*swing.s,wB=open()?ss(14,-14,view.z):0,pit=view.pit+(A.Y.t>=24?.1*(1-wB):0)-sw*.3,tl=lerp(A.Y.t,B.Y.t,wB),D=baseDist()*view.zoom*(1-.3*sw);cl.set(view.x,lerp(A.Y.t>=25?13:A.Y.t>=20?7:2,B.Y.t>=28?29:B.Y.t>=25?26:B.Y.t>=24?13:B.Y.t>=20?8:2,wB),view.z);if(sw>0)cl.lerp(wp.set(0,tl>=20?5:2,sites[wB>.5?1:0].oz),sw*.6);cp.set(Math.sin(yaw)*Math.cos(pit)*D,Math.sin(pit)*D,Math.cos(yaw)*Math.cos(pit)*D).add(cl);let fov=34;
   if(ride&&(!star||!star.h.busy))star=pickStar();const so=star&&sites.find(o=>o.cross?.a===star),show=so&&so.cross.show,zone=show&&show.ch.at(show.t).zone;if(ride&&star)fo=so?so.i:open()&&star.h.root.getWorldPosition(wp).z<0?1:0;
   if(zone&&rideK!==+ride){rideK=+ride;glide.src=null;lastR.on=false;flash={a:1,d:.45,t:0,c:new THREE.Color('#1a0a12')}}else rideK=clamp(rideK+(ride?1:-1)*dt*(calm?99:1.6));const k=ss(0,1,rideK);let mn='day',mw=0;
   if(k>0){if(star){let f=54;
@@ -162,10 +169,10 @@ function camera(dt){const e=1-Math.exp(-dt*(view.slow>0?3:9));view.slow=Math.max
       if(glide.c<1){glide.c=Math.min(1,glide.c+dt/1.1);const w=1-ss(0,1,glide.c);rp.addScaledVector(glide.cP,w);rl.addScaledVector(glide.cL,w)}glide.rP.copy(rp);glide.rL.copy(rl);glide.raw=true;
       // Someone new to follow, or the scene changed under us: glide over instead of cutting.
       if(star!==glide.src){glide.src=star;glide.c=1;if(lastR.on){glide.P.copy(lastR.P).sub(rp);glide.L.copy(lastR.L).sub(rl);glide.f=lastR.f-f;const d=glide.P.length();glide.t=0;glide.d=clamp(.9+d/46,.9,d>90?4.2:2.5);glide.arc=d>14?arc(lastR.P,rp):null}else glide.t=glide.d=1}
-      if(glide.t<glide.d){glide.t+=dt;const u=clamp(glide.t/glide.d),w=1-u*u*u*(u*(6*u-15)+10);rp.addScaledVector(glide.P,w);const lu=clamp(u*1.5);rl.addScaledVector(glide.L,1-lu*lu*(3-2*lu));f+=glide.f*w;if(glide.arc)rp.addScaledVector(glide.arc,Math.sin(u*Math.PI)**2);rp.y=Math.max(rp.y,ground(rp.x,rp.z)+1.1)}
+      if(glide.t<glide.d){glide.t+=dt;const u=clamp(glide.t/glide.d),w=1-u*u*u*(u*(6*u-15)+10);rp.addScaledVector(glide.P,w);const lu=clamp(u*1.5);rl.addScaledVector(glide.L,1-lu*lu*(3-2*lu));f+=glide.f*w;if(glide.arc){const a=Math.sin(u*Math.PI)**2;rp.addScaledVector(glide.arc,a);rl.y+=a*Math.min(7,glide.arc.y*.22)}rp.y=Math.max(rp.y,ground(rp.x,rp.z)+1.1)}
       lastR.P.copy(rp);lastR.L.copy(rl);lastR.f=f;lastR.on=true}
     cp.lerp(lastR.P,k);cl.lerp(lastR.L,k);fov=lerp(fov,Math.min(96,(lastR.f||54)*(W/H<.7?1.0:.8)),k)}else{lastR.on=false;glide.src=null;glide.show=null;if(!ride)star=null}
-  U.haze.value.x=lerp(D*1.5,45,k);U.haze.value.y=lerp(620,330,k);
+  U.haze.value.x=lerp(D*1.65,45,k);U.haze.value.y=lerp(820,330,k);
   shake*=Math.exp(-dt*5);if(shake>.01){const a=shake*.35*(k>.5?1:D*.012);cp.x+=Math.sin(uT*61)*a;cp.y+=Math.sin(uT*73+1)*a}
   weather.update(S.weather?dt:0,{camPos:cp,ride:mn,rideW:mw*k,calm,near:k>.5,target:()=>{const o=sites[open()&&Math.random()<.65?1:0];return V((Math.random()-.5)*12,(o.i?10:5)*Math.max(2,o.Y.s)*.8,o.oz-6)},thunder:()=>setTimeout(()=>sound.play('thunder',.8),250+Math.random()*500)});if(!S.weather&&weather.clock!==20){weather.clock=20;weather.force=0}
   cam.position.copy(cp);cam.fov=fov;cam.up.set(0,1,0);cam.lookAt(cl);const off=(padB-60)/2*(1-k)+(ride?30:0)*k;cam.setViewOffset(W,H,0,off,W,H);cam.updateMatrixWorld();lc.copy(cp);sky.position.copy(cp)}
@@ -259,7 +266,7 @@ $('c').addEventListener('webglcontextrestored',()=>{r.shadowMap.needsUpdate=true
 
 // ---------- loop
 let held30=false,was=0,calmT=0,tries=0,last=0,avg=16.7,slow=0,fr=0,winT=0,stop=false,saveT=0;
-function tick(dt){if(resized)size();riseSim(dt);sim(dt);camera(dt);floaty(dt);hold(dt);ui(dt);sound.update(dt,{chain,max:8,ride:rideK>.5,night:weather.night,storm:weather.storm,site:fo});if(flash)flash.t+=dt}
+function tick(dt){if(resized)size();riseSim(dt);sim(dt);plan();camera(dt);floaty(dt);hold(dt);ui(dt);sound.update(dt,{chain,max:8,ride:rideK>.5,night:weather.night,storm:weather.storm,site:fo});if(flash)flash.t+=dt}
 function loop(t){if(stop)return;requestAnimationFrame(loop);if(document.hidden){last=0;return}const raw=last?t-last:16.7;last=t;const dt=Math.min(.05,raw/1000);tick(dt);draw();
   if(raw<400){avg=lerp(avg,raw,.05);fr++;winT+=raw;if(winT>2500){const m=winT/fr;fr=winT=0;if(S.quality==='auto'&&!raise){const lim=held30?38:21;slow=m>lim?slow+1:0;calmT=m<18.5?calmT+1:0;if(slow>=2&&q!=='low'){slow=0;if(q==='high')was=m;setQ(ORDER[ORDER.indexOf(q)+1])}else if(slow>=3&&q==='low'&&!held30&&m>31&&m<36&&Math.abs(m-was)<2){slow=0;held30=true;setQ('high')}else if(calmT>=24&&q!=='high'&&tries<2){calmT=0;tries++;setQ(ORDER[ORDER.indexOf(q)-1])}}}}
   saveT+=dt;if(saveT>5&&dirty){saveT=0;dirty=false;save()}}

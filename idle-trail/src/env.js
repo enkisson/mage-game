@@ -1,6 +1,6 @@
 // How each obstacle takes over the land around it as its tier rises. All in world units.
 import * as THREE from 'three';
-import {V,lerp,ss,noise,hash,clamp} from './kit.js';
+import {V,lerp,ss,noise,hash,clamp,rng} from './kit.js';
 import {C,pine,oak,bush,tuft,flower,mushroom,fall,cloud,groundCol} from './nature.js';
 import {goblin,troll,wolf,hero,TYPES} from './chars.js';
 const key=(t,a)=>{let i=0;while(i<a.length-1&&a[i+1][0]<=t)i++;const p=a[i],q=a[Math.min(i+1,a.length-1)];return p[0]===q[0]?p[1]:lerp(p[1],q[1],(t-p[0])/(q[0]-p[0]))};
@@ -43,9 +43,9 @@ export function dress(B,e,h,ok,o={}){const[tc,tb,tt]=e.T,{S,E,G}=e,edge=o.half||
     place(tb<10?4:10,inner,R*.8,skullT);place(tb<10?3:8,inner,R*.75,(x,y,z,r)=>{for(let i=0;i<2;i++)goblin(B,x+i*1.4,y,z+i,r+3.1,1.5,{armor:tb>=12,w:tb>=17&&B.R()<.5?'staff':''})});
     if(tb>=10)place(5,inner,R*.7,(x,y,z)=>{for(let i=0;i<4;i++)B.beam([x+i*.9-1.4,y-.2,z],[x+i*.9-1.4+.2,y+1.7,z+1.3],.2,C.woodD,{n:5,t2:.03});});
     if(tb>=15){place(tb>=20?26:12,inner,R*.85,(x,y,z)=>{const d=Math.hypot(x-X,z-Z);spire(B,x,y,z,B.r(.9,tb>=20?2.6:1.6),(x-X)/d,(z-Z)/d)});place(5,inner,R*.7,(x,y,z,r)=>wolf(B,x,y,z,r+3.1,1.7,true))}
-    if(tb>=20){for(let i=0;i<(tb>=25?12:9);i++){let a=i/(tb>=25?12:9)*6.28+B.r(-.15,.15),r=inner*.95;const P=[at(a,r)];for(let k=0;k<11;k++){a+=B.r(-.1,.1);r+=R*.06;const p=at(a,r);if(!inn(...p)||!ok(p[0],p[1],-9))break;P.push(p)}if(P.length<3)continue;ribbon(B,h,P,u=>.4*(1-u)+.05,['#45d820','#6fee3a','#8dff4a'],{layer:'glow',mul:.95},.12);P.forEach((p,j)=>j%2||B.light(p[0],h(...p)+.8,p[1],'#5dff2c',1.5,6))}
+    if(tb>=20){const keep=B.R;for(let i=0;i<(tb>=25?12:9);i++){B.R=rng(i*37+5);let a=i/(tb>=25?12:9)*6.28+B.r(-.15,.15),r=inner*.95;const P=[at(a,r)];for(let k=0;k<11;k++){a+=B.r(-.1,.1);r+=R*.06;const p=at(a,r);if(!inn(...p)||!ok(p[0],p[1],.6))break;P.push(p)}if(P.length<3)continue;ribbon(B,h,P,u=>.42*Math.sin(Math.PI*Math.min(1,u*.93+.07))**.7,['#3fbf22','#55cf33','#6fdd40'],{layer:'glow',mul:.6},.12);P.forEach((p,j)=>j%2||B.light(p[0],h(...p)+.8,p[1],'#5dff2c',1.1,6))}B.R=keep;
       place(6,inner,R*.75,(x,y,z)=>{B.cyl(.45,.8,4.6,4,'#2f313c',x,y-.2,z,{jit:.1});B.flame(x,y+4.4,z,1.5,'#5dff2c','#dcffa0');for(let k=0;k<3;k++)B.box(.16,.6,.05,'#8dff4a',x,y+1+k*1.1,z+.62-k*.1,{layer:'glow',mul:2})});place(3,inner,R*.6,(x,y,z,r)=>troll(B,x,y,z,r+3.1,1.7,{armor:true}))}
-    if(tb>=10&&!o.nosmoke){const n=tb<15?1:tb<20?2:3;for(let i=0;i<n;i++){const[x,z]=[X+[-.55,.6,.1][i]*inner,Z+[-.7,-.2,-.9][i]*inner];smoke(B,x,(tb>=25?10:tb>=20?12:3)*1.6,z,tb<15?.8:1.3,8,tb>=20?'#434a48':'#5c5a60',tb>=20?'#5dff2c':0)}}}
+    if(tb>=10&&!o.nosmoke){const P=tb<12?[[0,1.2,-1.2]]:tb<15?[[-11.2,3,-5.4]]:tb<20?[[0,7.6,-3.2],[-11.8,3,-5.4]]:tb<25?[[7.2,8,-7.2],[-7.2,8,-7.2]]:[[-13,1,-13.5],[14,1,-13]];for(const[a,y,b]of P){const[x,z]=[X+a*s,Z+b*s];smoke(B,x,y*s,z,tb<15?.7:.9,8,tb>=20?'#434a48':'#5c5a60',tb>=20?'#5dff2c':0)}}}
   if(E&&tt>=5){const s=sc(tt),[X,Z]=E,R=e.gR,at=(a,r)=>[X+Math.cos(a)*r,Z+Math.sin(a)*r],inner=s*(tt<15?4.5:7);
     const place=(n,r0,r1,fn,m=1.2)=>{for(let i=0,c=0;i<n*14&&c<n;i++){const[x,z]=at(B.r(0,6.28),B.r(r0,r1));if(!inn(x,z)||!ok(x,z,m))continue;fn(x,h(x,z),z);c++}};
     const F=n=>place(n,inner*.6,R*.95,(x,y,z)=>{const c=B.pick(['#ffe07a','#f5f2ff','#ef8fb6','#9db4ff','#ffb347']);for(let k=0;k<5;k++){const a=x+B.r(-.9,.9),b=z+B.r(-.9,.9);B.cyl(.03,.03,.4,3,'#4b7f42',a,y,b);B.ball(.2,c,a,y+.42,b,{d:0})}});F(tt<10?25:tt<15?60:110);
