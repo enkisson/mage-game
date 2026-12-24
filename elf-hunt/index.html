@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elf hunt prototype</title>
+<meta name="claude:search" content="A third-person 3D game prototype set in a golden forest of giant trees. The player is an elven archer who climbs trunks, runs along boughs, leaps from tree to tree, shoots a bow, and climbs onto a huge walking antlered beast. An early movement test for a monster hunting game in the vein of Monster Hunter and Horizon.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;700&family=Almendra&display=swap">
+</head>
+<body>
+<canvas id="view" tabindex="-1"></canvas>
+<div id="veil"></div>
+<ul id="goals" class="hud"></ul>
+<div id="reticle" class="hud"><i></i></div>
+<div id="stamina" class="bar hud"></div>
+<div id="focus" class="bar hud"></div>
+<div id="hint" class="hud" role="status"></div>
+<div id="menu"><div>
+  <h1>Elf hunt</h1>
+  <p>Step one: the forest, the bow, and one very large animal. Nothing here will hurt you yet. Needs a keyboard and a mouse or trackpad.</p>
+  <dl>
+    <dt>W A S D</dt><dd>Run. Run into a tree to climb it</dd>
+    <dt>Shift</dt><dd>Sprint, and leap off the ends of boughs</dd>
+    <dt>Space</dt><dd>Jump, or leap to the glowing ring</dd>
+    <dt>Hold click</dt><dd>Draw the bow. Let go to shoot</dd>
+    <dt>C</dt><dd>Let go and drop</dd>
+    <dt>M, Esc</dt><dd>Sound, pause</dd>
+  </dl>
+  <label for="sens">Look speed <input id="sens" type="range" min="0.3" max="2.5" step="0.1" value="1"></label>
+  <button id="go" disabled>Growing the forest</button>
+</div></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
