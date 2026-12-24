@@ -41,7 +41,7 @@ export function basicClip(t,th,Y,v=0){const S=FORT(t),s=Y.s,z0=Y.z0/s,z1=Y.z1/s,
     C1.push({t:T.hop,off:[-4.6,1.6,6.4],look:[0,.9,-1],fov:56},{t:T.fly+.45,off:[-6.4,-.6,7.4],look:[0,.6,0],fov:66},{t:now-.1,off:[-5.8,3.2,7],look:[0,0,0],fov:60});
     // 6. along the wall with the barrels going up behind
     if(w){const e=-S+(t<20?1.9:2.6),D=2.5;add('boom',{d:D,a:'run',to:[[wx,wy,lerp(z,e,.33)],[wx,wy,lerp(z,e,.66)],[wx,wy,e]],hops:3,name:'Chased by explosions',gold:1,nt:.8});P.k=[0,1,2,3,4].map(i=>({z:lerp(z,e,.08+i*.2),t:T.boom+(.08+i*.2)*D+.24,x:wx+(t<20?.45:0)}));for(const q of P.k){ev.fx.push(...blast(q.t,V(q.x,wy+.4,q.z),.62));ev.sfx.push([q.t,'explode',.6]);ev.shakes.push([q.t,.8])}z=e;x=wx;C1.push({t:T.boom+.1,off:[6.6,2,-3.6],look:[0,.6,.8],fov:60},{t:now-.1,off:[7,2.4,-1],look:[0,.4,0],fov:60});
-      const G=[2.1,1.9,-S-5.6];way('club',G,1.35,2.2,{s:{free:1}})}
+      const G=[2.1,1.9,-S-5.6];way('club',G,t<20?1.35:1.6,t<20?2.2:3.4,{s:{free:1,...(t<20?{}:{warp:(k,v)=>{v.x-=2.4*Math.sin(k*PI)*(1-k*.6);return v}})}})}
     // 7. the troll
     if(on(6)){const k=pick(9,3),e=-S-(on(8)?11.6:11.8);add('held',{d:.22,a:'crouch',face:PI});add('toss',{d:1.9,a:k===1?'skyfall':'flip',spin:k===2?-3:2,to:[-.6,0,e],arc:6.4,name:'Troll toss',gold:1,nt:.45});x=-.6;z=e;ev.sfx.push([T.held-.2,'giant',.8],[T.toss,'boom',.8]);ev.fx.push({t:T.toss,at:V(2.1,1.6,-S-5.6),n:16,kind:'dust',pw:1.3},{t:now,at:V(x,.1,z),n:18,kind:'dust',pw:1.2});ev.shakes.push([T.toss,1.2],[now,.9]);ev.waves.push({t:now,at:V(x,.1,z),s:4,c:'#ffe6a0'});C1.push({t:T.held-.1,off:[-6,2.4,5.6],look:[0,.9,0],fov:58},{t:T.toss+.6,off:[-6.4,.4,6.4],look:[0,.2,0],fov:64},{t:now,off:[-4.6,2.6,7.4],look:[0,.5,-1],fov:58})}
     // 8. green fire raining from the wall

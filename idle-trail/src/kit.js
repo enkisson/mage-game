@@ -7,7 +7,7 @@ export function hash(x,y,z=0){const s=Math.sin(x*127.1+y*311.7+z*74.7)*43758.545
 export function noise(x,y){const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j,a=u*u*(3-2*u),b=v*v*(3-2*v);
   return lerp(lerp(hash(i,j),hash(i+1,j),a),lerp(hash(i,j+1),hash(i+1,j+1),a),b)*2-1}
 // castle stone gets block courses drawn on it by the 'stone' material
-const STONE=new Set(['#a9adb8','#a5a6ab','#a3a4a8','#eee8dc','#3a3d4a','#454957','#3f424f','#4a4e5c','#474a57','#5a5e6d','#efe6cc']);
+const STONE=new Set(['#a9adb8','#a5a6ab','#a3a4a8','#eee8dc','#3a3d4a','#454957','#3f424f','#4a4e5c','#474a57','#5a5e6d','#5d6274','#757b90','#efe6cc']);
 const E=new THREE.Euler(),Q=new THREE.Quaternion();
 export class Builder{
   constructor(seed=1){this.R=rng(seed);this.L={};this.m=new THREE.Matrix4();this.lights=[]}

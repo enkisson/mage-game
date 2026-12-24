@@ -23,7 +23,7 @@ export function pack(builders,o={}){
           if(!G)continue;g[0]=g[1]=g[2]=0;
           for(const l of grid.get(Math.floor(x/CS)*4096+Math.floor(z/CS))||[]){const X=l.p.x-x,Y=l.p.y-y,Z=l.p.z-z,r=Math.sqrt(X*X+Y*Y+Z*Z);if(r>l.d)continue;const f=l.i*clamp((X*n.x+Y*n.y+Z*n.z)/(r+.01)*.75+.25)*(1-r/l.d)**2/(1+.35*r*r/(l.k*l.k))*3.2;g[0]+=l.c.r*f;g[1]+=l.c.g*f;g[2]+=l.c.b*f}
           const lamp=g[0]+g[1]+g[2],sx=x*.72+mx*.28+n.x*.7,sy=y*.72+my*.28+n.y*.7,sz=z*.72+mz*.28+n.z*.7;
-          for(const S of SKY){const w=n.x*S.d.x+n.y*S.d.y+n.z*S.d.z;if(w<=0)continue;let vis=1;if(occ)for(let e=0;e<6;e++){const r=REACH[e],k=cell(sx+S.d.x*r,sy+S.d.y*r,sz+S.d.z*r);if(k>=0&&occ[k]){vis=e<1?.12:.2+e*.05;break}}g[0]+=S.c.r*w*vis;g[1]+=S.c.g*w*vis;g[2]+=S.c.b*w*vis}
+          for(const S of SKY){const w=n.x*S.d.x+n.y*S.d.y+n.z*S.d.z;if(w<=0)continue;let vis=1;if(occ)for(let e=0;e<6;e++){const r=REACH[e],k=cell(sx+S.d.x*r,sy+S.d.y*r,sz+S.d.z*r);if(k>=0&&occ[k]){vis=e<1?.2:.3+e*.05;break}}g[0]+=S.c.r*w*vis;g[1]+=S.c.g*w*vis;g[2]+=S.c.b*w*vis}
           G[v]=half(g[0]);G[v+1]=half(g[1]);G[v+2]=half(g[2]);G[v+3]=half(1-lamp/(g[0]+g[1]+g[2]+1e-4))}} // last: how much of it is sky, so lamps can stay lit at night
       out.push({n:name,P,N,K,G,c:[(bx0+bx1)/2,(by0+by1)/2,(bz0+bz1)/2],r:Math.hypot(bx1-bx0,by1-by0,bz1-bz0)/2})}}
   if(occ)out.occ={d:occ,X0,Y0,Z0,NX,NY,NZ};return out}

@@ -4,10 +4,11 @@ import * as THREE from 'three';
 import {Builder,V,rng,terrain,noise,hash,ss,lerp,clamp} from '../src/kit.js';
 import {C,pine,bush,tuft,flower,cloud} from '../src/nature.js';
 import {gorge,gorgeH,gw} from '../src/gorge.js';
-import {gob,goblinH,cata} from '../src/goblin.js';
+import {gob,goblinH,cata,skull} from '../src/goblin.js';
 import {ship,chest,goblin} from '../src/chars.js';
 import {sc,BIG,makeEnv,dress,plant,house} from '../src/env.js';
 import {filmClear} from '../src/film.js';
+import {extras,pieces} from '../src/extras.js';
 import {CLIPS} from '../src/clips.js';
 
 const step=(t,a)=>{let v=a[0][1];for(const[k,x]of a)if(t>=k)v=x;return v};
@@ -54,12 +55,15 @@ export function build(i,t,k=1){
     terrain(B,{x0:-X,x1:X+cell,z0:ZE,z1:i?ZT:ZE+Math.ceil((ZT-ZE)/cell+1)*cell,step:cell,xs,h,col});
     for(let n=0;n<xs.length-1;n++){const x=xs[n],x2=xs[n+1],a=V(x,h(x,zs)-.02,zs),b=V(x2,h(x2,zs)-.02,zs),c=col(x,a.y,zs,1),D=V(0,-3,0),E=V(0,0,i?.5:-.5);B.tri(a,a.clone().add(D).add(E),b,c);B.tri(b,a.clone().add(D).add(E),b.clone().add(D).add(E),c);B.tri(a,b,a.clone().add(D).add(E),c);B.tri(b,b.clone().add(D).add(E),a.clone().add(D).add(E),c)}}
   // the obstacle
-  {const B=mk(11);B.drop=true;if(!i){B.at(0,0,0,{s},()=>gorge(B,t,{X:X/s,face:true}));if(grand)CLIPS.gorge.set(B,{G:[0,0],s})}else if(t)B.at(0,0,0,{s},()=>{gob(B,t);if(!grand)yard(B,t)})
+  {const B=mk(11);B.drop=true;if(!i){B.at(0,0,0,{s},()=>gorge(B,t,{X:X/s,face:true}));if(grand)CLIPS.gorge.set(B,{G:[0,0],s})}else if(t)B.at(0,0,0,{s},()=>{gob(B,t===24?23:t);if(!grand)yard(B,t)})
     else{B.at(5.4,h(5.4,3),3,{s:1.5,ry:-.35},()=>{B.cyl(.12,.16,3,6,C.woodD);B.box(2.7,1.1,.16,C.plank,0,1.7,.1,{rz:.06});B.ball(.42,'#efe6d0',0,3.1,.1,{rough:.05});for(const q of[-1,1]){B.cone(.12,.8,5,'#d9cba9',q*.42,3.2,.1,{rz:-q*.9});B.ball(.12,'#2a1c1a',q*.16,3.15,.46,{d:0})}B.beam([-1,1.95,.22],[.9,2.6,.22],.09,'#8b1f2c');B.beam([.9,1.95,.22],[-1,2.55,.22],.09,'#8b1f2c')});goblin(B,8.6,h(8.6,1),1,-.9,1.6);goblin(B,-7,h(-7,-1),-1,.9,1.6)}}
   const clear=(x,z)=>grand&&(i?filmClear('goblin',24+x/s*2.8,-60+z/s*2.8):filmClear('gorge',x/s*2.8,28+z/s*2.8));
+  // what this tier has built around it (src/extras.js), kept clear of the way the film route takes
+  const skip=p=>grand&&(clear((p.x-p.r)*s,p.z*s)||clear((p.x+p.r)*s,p.z*s)||clear(p.x*s,(p.z-p.r)*s)||clear(p.x*s,(p.z+p.r)*s)||clear(p.x*s,p.z*s))||pd(p.x*s,p.z*s)<p.r*s*.8+pw,spots=pieces(i,t).filter(p=>p.r&&!skip(p));
+  {const B=mk(17);B.drop=true;B.at(0,0,0,{s},()=>extras(B,i,t,(x,z)=>h(x*s,z*s)/s,skip))}
   // houses first, so nothing grows through their roofs
   const H=i?[]:[[10,-9,-.4],[-10,-9.5,.5],[17,-11,-.5],[-17.5,-10.5,.4],[24.5,-11,-.4],[-25.5,-11.5,.3],[32,-12.5,-.5],[-33,-12,.4]].slice(0,t<5?0:t<10?3:t<20?6:8).map(([x,d,r])=>[x,Y.shore+d,r]).filter(([x,z])=>!(z<s*Y.hw+5||grand&&x>5&&x<20));
-  const ok=(x,z,m=0)=>{if(z<ZE+1||z>ZT-(i?1:-2))return false;if(m>-5&&H.some(a=>Math.hypot(x-a[0],z-a[1])<4.4+Math.max(0,m)))return false;if(clear(x,z)||!i&&t>=20&&!grand&&Math.abs(x)<s*7&&z<-s*7&&z>-s*19.5)return false;if(m<-5)return true;if(pd(x,z)<=pwAt(z)+1+m)return false;
+  const ok=(x,z,m=0)=>{if(z<ZE+1||z>ZT-(i?1:-2))return false;if(spots.some(p=>Math.hypot(x-p.x*s,z-p.z*s)<p.r*s+Math.max(0,m)))return false;if(m>-5&&H.some(a=>Math.hypot(x-a[0],z-a[1])<4.4+Math.max(0,m)))return false;if(clear(x,z)||!i&&t>=20&&!grand&&Math.abs(x)<s*7&&z<-s*7&&z>-s*19.5)return false;if(m<-5)return true;if(pd(x,z)<=pwAt(z)+1+m)return false;
     if(!i)return z<sh(x)-10&&Math.abs(z)>s*Y.hw+2&&!(Math.abs(x)<s*5&&Math.abs(z)<s*(t>=20?9:Y.L+2.2));
     if(t&&!grand&&(Math.max(Math.abs(x),Math.abs(z))<s*(Y.L+2.6)||Math.abs(x)<s*(t<5?2.4:5.4)&&z<s*(Y.L+14)&&z>-s*(Y.L+16)))return false;return Math.hypot(x-cx,z-cz)>10};
   {const B=mk(23);dress(B,e,h,ok,{half:X,cz:0,xr:i?0:X-4,norain:true})}
@@ -67,6 +71,10 @@ export function build(i,t,k=1){
   {const B=mk(31),P=[...Y.inn.getSpacedPoints(60),...Y.out.getSpacedPoints(60)];
     P.forEach((p,j)=>{const d=p.z;if(t<10||!i&&p.z>Y.shore-9||i&&Math.hypot(p.x-cx,p.z-cz)<Y.plat)return;const a=P[Math.max(0,j-1)],b=P[Math.min(P.length-1,j+1)],ry=Math.atan2(b.x-a.x,b.z-a.z),nx=Math.cos(ry),nz=-Math.sin(ry);for(let q=-2;q<=2;q++)if(B.R()<.72){const x=p.x+nx*(q*.95+B.r(-.15,.15)),z=d+nz*q*.95;B.box(B.r(.7,1.15),.1,B.r(.5,.85),B.pick(i&&t<25?['#8f8478','#7f766d','#9b9184']:['#c0b69f','#b1a893','#cbc2ab']),x,h(x,z)+.02,z,{ry:ry+B.r(-.4,.4)})}
       if(j%14===7&&!(grand&&!i&&Math.abs(d-Y.z1)<7))for(const q of[-1,1]){const x=p.x+nx*(pw+1.1)*q,z=d+nz*(pw+1.1)*q,y=h(x,z);B.box(.6,.4,.6,C.stoneD,x,y,z);B.box(.3,2.4,.3,C.stone,x,y,z);B.lantern(x,y+2.4,z,2)}})}
+  // where the film flies low, only small things grow: flowers and grass by the gorge, bones and broken spears by the citadel
+  if(grand){const B=mk(43);for(let j=0;j<900;j++){B.R=rng(j*157+11+i*3e5);const x=B.r(-70,70),z=B.r(ZE+4,i?ZT-1:Y.shore-9);if(!clear(x,z)||pd(x,z)<=pwAt(z)+1||!i&&Math.abs(z)<s*Y.hw+2||i&&Math.hypot(x/s,z/s+1.8)<11||e.b(x,z)>.5&&!i)continue;const y=h(x,z),r=B.R();
+    if(!i){if(r<.4)B.at(x,y,z,{s:2},()=>tuft(B,0,0,0));else if(r<.8)for(let k=0;k<3;k++)B.at(x+B.r(-1.2,1.2),y,z+B.r(-1.2,1.2),{s:2.2},()=>flower(B,0,0,0));else if(r<.92)bush(B,x,y,z,B.r(.8,1.3));else B.rock(B.r(.3,.8),C.rock,x,y,z)}
+    else if(r<.34)B.rock(B.r(.4,1.3),'#5a5e6d',x,y,z);else if(r<.6)B.beam([x,y-.2,z],[x+B.r(-.9,.9),y+B.r(1.2,2.4),z+B.r(-.9,.9)],.13,C.woodD);else if(r<.75)for(let k=0;k<4;k++)B.beam([x+B.r(-.9,.9),y+.12,z+B.r(-.9,.9)],[x+B.r(-.9,.9),y+.2,z+B.r(-.9,.9)],.16,'#efe6d0');else if(r<.85)B.at(x,y,z,{s:1.2,ry:B.r(0,6)},()=>skull(B,0,0,0,1));else B.cone(B.r(.3,.6),B.r(1,2),5,'#33353f',x,y-.1,z,{rx:B.r(-.4,.4),rz:B.r(-.4,.4)})}}
   // plants keep their places from tier to tier
   {const B=mk(41),n=(grand?900:t>=10?760:620)*(i?t?.95:.62:.8);for(let j=0,c=0;j<6500&&c<n;j++){B.R=rng(j*97+13+i*7e5);const x=B.r(-142,142),z=B.r(i?-190:-112,i?112:100);if(Math.abs(x)>X-2||z<ZE+2||z>ZT-2||!ok(x,z,1.4))continue;plant(B,e,x,h(x,z)-.15,z,B.r(1.3,2.25)*(pd(x,z)<8?.75:1));c++}
     for(let j=0;j<(i?520:420);j++){B.R=rng(j*131+7+i*5e5);const x=B.r(-60,60),z=B.r(ZE+4,i?ZT-1:Y.shore-9);if(!ok(x,z,0)||e.b(x,z)>.5)continue;const y=h(x,z),r=B.R();if(r<.3)bush(B,x,y,z,B.r(1,1.7));else if(r<.45)B.rock(B.r(.4,1.1),C.rock,x,y,z);else if(r<.75)B.at(x,y,z,{s:2},()=>tuft(B,0,0,0));else B.at(x,y,z,{s:2},()=>flower(B,0,0,0))}}

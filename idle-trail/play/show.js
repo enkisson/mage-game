@@ -24,7 +24,7 @@ export class Show{constructor(clip,Y,type='knight'){clip=forHero(clip,type);this
     let n=0;for(const q of ch.segs)if(q.name)E.push([q.t0+(q.nt??q.d*.5),'moment',q.name,n++]);for(const c of clip.cards?clip.cards(ch):[])E.push([c[0],'card',c]);this.ev=E.sort((a,b)=>a[0]-b[0]);this.n=n;this.i=0;this.keys=clip.cam(ch);this.path=null;this.ph=0}
   // The ride camera is one unbroken move. Every shot the route asks for becomes a direction and distance from the hero; then the
   // smoothest run through those wishes is found that keeps walls, roofs and trees out of the way. No cuts.
-  flow(occ,k){const ch=this.ch,dt=.2,N=Math.ceil(ch.T/dt)+1,NA=24,ES=[-.12,.12,.36,.62,.95],RS=[.55,.76,1],NE=5,NR=3,n=NA*NE*NR,W=Flow.wrap,DA=Math.PI*2/NA;
+  flow(occ,k){const ch=this.ch,dt=.2,N=Math.ceil(ch.T/dt)+1,NA=24,ES=[-.12,.12,.36,.62,.95,1.3],RS=[.5,.74,1],NE=6,NR=3,n=NA*NE*NR,W=Flow.wrap,DA=Math.PI*2/NA;
     const at=typeof occ==='function'?occ:occ?(x,y,z)=>{const i=Math.floor(x)-occ.X0,j=Math.floor(y)-occ.Y0,q=Math.floor(z)-occ.Z0;return i<0||j<0||q<0||i>=occ.NX||j>=occ.NY||q>=occ.NZ?0:occ.d[(j*occ.NZ+q)*occ.NX+i]}:()=>0,want=[];
     const sph=(K,t)=>{const p=this.mid(t),[P,L]=this.shot(K,t,p),o=P.sub(p),h=Math.hypot(o.x,o.z),l=L.sub(p).multiplyScalar(H).clampLength(0,(K.hold||1.6)*H);return{t,A:Math.atan2(o.z,o.x),E:clamp(Math.atan2(o.y,h),ch.at(t).free||ch.at(t).a==='way'?-.12:.34,.8),R:clamp(o.length(),6.2,this.clip.basic?10.5:12.5)*CZ,l,f:clamp(K.fov||54,50,68)}},ks=this.keys.filter(q=>!q.film);
     for(let i=0;i<N;i++){const t=Math.min(i*dt,ch.T-.01);let j=0;while(j<ks.length-1&&ks[j+1].t<=t)j++;const a=sph(ks[j],t),b=j<ks.length-1?sph(ks[j+1],t):a,u=b===a?0:ss(0,1,(t-ks[j].t)/Math.max(.01,ks[j+1].t-ks[j].t));
