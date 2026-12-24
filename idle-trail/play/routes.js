@@ -11,7 +11,6 @@ export const THRILLS=[ // tier each one needs
   {at:1,name:'Running leap'},{at:3,name:'Big splash'},{at:5,name:'Outrun the collapse'},{at:8,name:'Eagle lift'},{at:11,name:'Geyser launch'},{at:14,name:'Ride the serpent'},{at:17,name:'Scale the gate'},{at:20,name:'Zip line'},{at:30,name:'Final boss: Old Fathom'}];
 export const LOOKS=[[1,'Fallen log'],[4,'Plank bridge'],[5,'Rope bridge'],[8,'Twin rope bridge'],[10,'Timber bridge'],[12,'Covered bridge'],[15,'Stone bridge'],[17,'Gatehouse bridge'],[20,'Castle bridge'],[25,'Bridge of the giants'],[30,'Crown of the gorge']];
 export const BEHIND=[4.6,3.2,8.4]; // where the ride camera sits when one crossing ends and the next begins
-export const lookOf=t=>LOOKS.filter(l=>l[0]<=t).pop()[1];
 
 export const deckY=(t,z,Y)=>Math.abs(z)>Y.L+.25?0:t<4?.5:t<5?.3:t<10?.47-1.05*(1-(z/Y.L)**2):t<15?.57:t<20?.79:4.47;
 const UP=V(0,1,0);

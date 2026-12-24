@@ -1,0 +1,20 @@
+// Small targets with a gold reward, one at a time. Pure functions, so they can be tested.
+import {SITE,OPEN,MAX_TIER,MAX_THRILL,canThrill} from './economy.js';
+const DO=[['See {n} running leaps','Splash {n} adventurers','Outrun the collapse {n} times','Fly {n} heroes by eagle','Launch {n} heroes off the geyser','Ride the serpent {n} times','Scale the gate {n} times','Send {n} heroes down the zip line','Beat Old Fathom {n} times'],
+  ['Leap the fire {n} times','Dodge the arrows {n} times','Slide under the beast {n} times','Bounce off goblins {n} times','Catapult {n} heroes','Get tossed by the troll {n} times','Outrun the explosions {n} times','Dodge the green fire {n} times','Beat Grumgar {n} times']];
+const PLACE=['gorge','stronghold'],hash=n=>{const s=Math.sin(n*127.1+3.7)*43758.5453;return s-Math.floor(s)};
+export const best=s=>Math.max(...s.o.map((o,i)=>o.tier?SITE[i].moments(o.tier,o.thrill):0));
+// Everything that can be asked for right now
+export function choices(s,n){const c=[],k=Math.min(30,6+Math.floor(n/2)*2);
+  s.o.forEach((o,i)=>{if(!o.tier)return;if(o.tier<MAX_TIER)c.push({k:'tier',i,need:Math.min(MAX_TIER,o.tier+(o.tier<8?2:1)),t:`Grow the ${PLACE[i]} to tier {n}`});for(let h=0;h<o.thrill;h++)c.push({k:'do',i,h,need:k,t:DO[i][h]});if(o.thrill<MAX_THRILL&&canThrill(o))c.push({k:'thrill',i,need:o.thrill+1,t:`Own {n} thrills at the ${PLACE[i]}`})});
+  const b=best(s);if(b<8&&s.o.some(o=>o.tier&&canThrill(o)))c.push({k:'chain',need:b+1,t:'Reach a x{n} chain'});
+  c.push({k:'cheer',need:Math.min(25,5+n),t:'Tap {n} adventurers to cheer them on'});if(n>1)c.push({k:'ride',need:2+Math.min(4,n>>2),t:'Ride along for {n} crossings'});if(n>3)c.push({k:'gold',need:1+(n>10),t:n>10?'Catch {n} golden adventurers':'Catch a golden adventurer'});c.push({k:'chest',need:k,t:'Send {n} heroes to the treasure'});return c}
+const FIRST=[{k:'tier',i:0,need:2,t:'Grow the gorge to tier {n}'},{k:'cheer',need:3,t:'Tap {n} adventurers to cheer them on'},{k:'thrill',i:0,need:1,t:'Buy your first thrill'},{k:'ride',need:1,t:'Ride along with an adventurer'}];
+export function next(s,n){const g=FIRST[n];if(g&&!done(s,{...g,have:0}))return{...g,n,have:0};if(!s.o[1].tier&&s.o[0].tier>=OPEN.tier-2)return{k:'open',i:1,need:1,t:'Open the goblin stronghold',n,have:0};const last=s.goal?.k+':'+(s.goal?.h??''),c=choices(s,n).filter(q=>q.k+':'+(q.h??'')!==last);return{...c[Math.floor(hash(n)*c.length)],n,have:0}}
+export const have=(s,g)=>g.k==='tier'?s.o[g.i].tier:g.k==='thrill'?s.o[g.i].thrill:g.k==='open'?+(s.o[1].tier>0):g.have;
+export const done=(s,g)=>have(s,g)>=g.need;
+export const text=g=>g.t.replace('{n}',g.need);
+// something happened: counts it if the goal asks for it
+export function hit(s,k,o={}){const g=s.goal;if(!g||g.k!==k||g.i!==undefined&&g.i!==o.i||g.h!==undefined&&!(s.o[g.i].thrill>g.h))return false;g.have=k==='chain'?Math.max(g.have,o.n):Math.min(g.need,g.have+1);return true}
+export const reward=rate=>Math.max(80,Math.round(rate*75));
+export const okGoal=g=>!!g&&typeof g.t==='string'&&Number.isFinite(g.need)&&Number.isFinite(g.have)&&(g.i===undefined||g.i===0||g.i===1);
