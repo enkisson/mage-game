@@ -21,10 +21,12 @@ export function goblin(B,x,y,z,ry=0,s=1,o={}){if(!o.raw)s*=B.gs||1;if(B.gobs){B.
   if(o.w==='staff'){B.beam([.36,0,.16],[.38,1.5,.2],.06,'#4a3324');B.flame(.38,1.5,.2,.42,'#6dff3c','#e2ffb0')}
   else if(o.w==='horn'){B.cone(.16,.6,6,'#efe2c4',.1,.95,.8,{rx:-1.3})}
   else{B.beam([.36,.1,.16],[.42,1.55,.3],.05,'#6b4a30');B.cone(.1,.3,4,'#c3cad6',.42,1.52,.3,{layer:'metal',rx:.12})}})}
-export function troll(B,x,y,z,ry=0,s=1,o={}){B.at(x,y,z,{ry,s},()=>{const g=o.col||'#6f8a7a';
+export function troll(B,x,y,z,ry=0,s=1,o={}){B.at(x,y,z,{ry,s},()=>{const g=o.col||'#8bb08e';
   for(const q of[-1,1]){B.cyl(.32,.4,.9,6,g,q*.45,0,0);B.tube([[q*.85,2.1,0],[q*1.35,1.5,.25],[q*1.25,.75,.55]],t=>.36-.08*t,6,g,{seg:5});B.ball(.34,g,q*1.25,.65,.6)}
-  B.ball(1.05,g,0,1.65,0,{sq:[1,.95,.8],rough:.08});B.ball(.55,g,0,2.6,.38,{rough:.06,sq:[1,.85,1]});B.box(.7,.2,.3,g,0,2.36,.72,{mul:.85});for(const q of[-1,1]){B.cone(.09,.35,4,'#f0e6cf',q*.24,2.45,.88);B.ball(.08,'#ffcf3d',q*.2,2.72,.84,{layer:'glow',mul:2,d:0});B.cone(.14,.45,4,g,q*.6,2.65,.2,{rz:-q*1.5})}
-  B.cyl(.85,.9,.45,7,'#6b4527',0,.85,0);if(o.armor){B.cyl(.75,1.05,.9,7,'#474a57',0,1.6,0,{layer:'metal'});B.cone(.58,.6,6,'#474a57',0,2.75,.3,{layer:'metal'});for(const q of[-1,1]){B.ball(.5,'#474a57',q*.9,2.25,0,{layer:'metal'});B.cone(.14,.5,4,'#c9cdd6',q*1,2.6,0,{layer:'metal',rz:-q*.4})}}
+  B.ball(1.05,g,0,1.65,0,{sq:[1,.95,.8],rough:.08});B.ball(.55,g,0,2.6,.38,{rough:.06,sq:[1,.85,1]});B.box(.7,.2,.3,g,0,2.36,.72,{mul:.85});for(const q of[-1,1]){B.cone(.09,.35,4,'#f0e6cf',q*.24,2.45,.88);B.ball(.11,'#ffcf3d',q*.2,2.7,.86,{layer:'glow',mul:2.4,d:0});B.cone(.17,.6,4,g,q*.68,2.65,.2,{rz:-q*1.5});B.cone(.13,.6,5,'#f4e6c4',q*.3,2.32,.95,{rx:-.25});B.box(.12,.34,.06,'#d8432f',q*.34,2.5,.9)}
+  for(let i=0;i<5;i++)B.cone(.15,.62-.05*Math.abs(i-1.5),4,i%2?'#e2532f':'#c2263a',0,3.0-.13*i*i*.35,.5-.26*i,{rx:-.28*i}); // a red crest, so nobody takes a troll for a boulder
+  B.box(.75,.75,.1,'#b8321f',0,.75,.82,{rx:-.1});
+  B.cyl(.85,.9,.45,7,'#6b4527',0,.85,0);if(o.armor){B.cyl(.75,1.05,.9,7,'#474a57',0,1.6,0,{layer:'metal'});B.cyl(.5,.56,.2,8,'#d9a63a',0,2.86,.28,{layer:'metal'});for(const q of[-1,1]){B.ball(.5,'#5a6072',q*.9,2.25,0,{layer:'metal'});B.cyl(.5,.53,.12,8,'#d9a63a',q*.95,2.1,0,{layer:'metal'});B.cone(.14,.5,4,'#c9cdd6',q*1,2.6,0,{layer:'metal',rz:-q*.4})}}
   B.beam([1.3,.5,.7],[1.75,2.9,1.5],.16,'#5e3f29',{n:6,t2:.42});B.ball(.5,'#6b4a30',1.8,3.05,1.55);for(let i=0;i<5;i++)B.cone(.09,.36,4,'#cfd3da',1.8+B.r(-.4,.4),3.2,1.55+B.r(-.4,.4),{rx:B.r(-1,1),rz:B.r(-1,1)})})}
 export function wolf(B,x,y,z,ry=0,s=1,rider){B.at(x,y,z,{ry,s},()=>{const c='#5b5e6b';for(const[a,b]of[[-.18,.5],[.18,.5],[-.18,-.45],[.18,-.45]])B.cyl(.08,.06,.6,5,c,a,0,b);
   B.ball(.42,c,0,.85,.25,{sq:[.8,.85,1.2]});B.ball(.34,c,0,.8,-.35,{sq:[.8,.85,1.2]});B.ball(.27,c,0,1.15,.75,{});B.cone(.15,.45,5,'#73788a',0,1.08,.85,{rx:1.6});for(const q of[-1,1]){B.cone(.08,.26,4,c,q*.13,1.3,.68);B.ball(.045,'#ffcf3d',q*.1,1.2,.98,{layer:'glow',mul:2,d:0})}B.cone(.12,.7,5,c,0,.95,-.65,{rx:-2.1});if(rider)goblin(B,0,.95,-.05,0,.8)})}
