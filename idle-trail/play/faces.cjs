@@ -1,0 +1,10 @@
+// The little portraits in the hero book: node play/faces.cjs (from idle-trail, after a build) → play/heroes.jpg, six squares in a row
+const {chromium}=require('playwright'),path=require('path'),fs=require('fs');(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),p=await b.newPage({viewport:{width:390,height:390}});p.on('pageerror',e=>console.log('ERR',e.stack.slice(0,300)));
+await p.goto('file://'+(process.env.PAGE||path.join(__dirname,'../out/gorge.html'))+'#test');await p.waitForFunction(()=>window.__g&&!document.getElementById('load'),null,{timeout:60000});await p.addStyleTag({content:'body>*:not(canvas){visibility:hidden!important}body>*:not(canvas) *{visibility:hidden!important}#card{display:none!important}'});
+await p.waitForTimeout(300);const L=[];for(const t of['knight','wizard','barb','elf','dwarf','rider']){const f=path.join(__dirname,`../out/_face_${t}.png`);await p.evaluate(t=>{const g=__g,V=g.THREE.Vector3;for(let k=0;k<6;k++)g.tick(1/30);g.weather.clock=20;const h=g.kin(t);h.show(true);h.root.position.set(['knight','wizard','barb','elf','dwarf','rider'].indexOf(t)*60,420,40);h.root.scale.setScalar(1);h.root.rotation.set(0,.5,0);g.scene.add(h.root);h.root.updateMatrixWorld(true);const c=h.head.getWorldPosition(new V()),s=t==='rider'?2:1.35;c.y+=t==='wizard'?.42:t==='rider'?.05:.24;const C=g.cam;C.clearViewOffset();C.fov=26;C.aspect=1;C.position.set(c.x+.6,c.y+.35,c.z+s*3.1);C.lookAt(c);C.updateProjectionMatrix();C.updateMatrixWorld();g.r.shadowMap.needsUpdate=true;g.draw();h.show(false);h.root.removeFromParent()},t);await p.waitForTimeout(120);await p.screenshot({path:f});L.push(f)}await b.close();
+require('child_process').execFileSync('python3',['-c',`
+from PIL import Image
+import sys
+S=Image.new('RGB',(96*6,96))
+for i,f in enumerate(sys.argv[2:]):S.paste(Image.open(f).convert('RGB').resize((96,96),Image.LANCZOS),(i*96,0))
+S.save(sys.argv[1],quality=86)`,path.join(__dirname,'heroes.jpg'),...L]);for(const f of L)fs.unlinkSync(f);console.log(fs.statSync(path.join(__dirname,'heroes.jpg')).size)})()

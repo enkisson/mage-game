@@ -11,7 +11,7 @@ const LOOK={...MOOD,day:{...MOOD.day,f:'#b3c3da'},dusk:{...MOOD.dusk,sun:.62,gl:
 const F=Object.fromEntries(Object.entries(LOOK).map(([k,m])=>[k,flat(m)]));
 const mix=(a,b,w,o)=>{for(let i=0;i<a.length;i++)o[i]=lerp(a[i],b[i],w);return o};
 // a day lasts about five minutes; now and then a storm blows through
-const DAY=[['day',95],['sunset',38],['night',70],['dawn',30],['day',55]],LEN=DAY.reduce((a,d)=>a+d[1],0);
+const DAY=[['day',70],['sunset',52],['night',70],['dawn',44],['day',50]],LEN=DAY.reduce((a,d)=>a+d[1],0);
 export function makeWeather({U,sun,amb,scene}){const cur=F.day.slice(),tmp=F.day.slice(),out=F.day.slice();let clock=12,storm=0,want=0,next=150,left=0,bolt=0,boltIn=5;
   // rain: short streaks in a box that follows the camera
   const N=1800,g=new THREE.BufferGeometry(),p=new Float32Array(N*6),e=new Float32Array(N*2);for(let i=0;i<N;i++){const x=Math.random(),y=Math.random(),z=Math.random();p.set([x,y,z,x,y,z],i*6);e[i*2+1]=1}g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('e',new THREE.BufferAttribute(e,1));
