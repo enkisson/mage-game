@@ -1,6 +1,6 @@
-// The forest strip, in pieces that meet at seams: 0 is the beach and the gorge, 1 the goblin stronghold, 2 the giant tree. The treasure stands in the last piece that is open to walk through:
-// a piece whose obstacle is still closed is a clearing with the treasure in it, and once it opens the clearing after it takes over.
-// Each piece has its obstacle at its own origin, in world units, and is rebuilt alone when that obstacle grows.
+// The trail of one world, in stretches that meet at seams: the shore, the places on the way, the great obstacle, and the treasure at the end.
+// Every world has the same shape of land at every seam, so a new place can be slotted in anywhere and the rest moves back.
+// Each stretch has its own middle, in world units, and is rebuilt alone when it grows.
 import * as THREE from 'three';
 import {Builder,V,rng,terrain,noise,hash,ss,lerp,clamp} from '../src/kit.js';
 import {C,pine,bush,tuft,flower,cloud} from '../src/nature.js';
@@ -12,11 +12,14 @@ import {sc,BIG,makeEnv,dress,plant,house} from '../src/env.js';
 import {filmClear} from '../src/film.js';
 import {extras,pieces} from '../src/extras.js';
 import {CLIPS} from '../src/clips.js';
+import {PLACE,MARK} from './worlds.js';
+import {soil,grow,litter,PAVE,FARC,FART,SEA,SAND} from './biome.js';
+import {sight,vistas} from './sights.js';
 
 const step=(t,a)=>{let v=a[0][1];for(const[k,x]of a)if(t>=k)v=x;return v};
 const curve=pts=>new THREE.CatmullRomCurve3(pts.map(([x,z])=>V(x,0,z)),false,'centripetal');
 // Land every piece shares: a function of the distance to the seam, so both sides of it match.
-export const holds=(i,t)=>i===2||i===1&&!t; // is the treasure in this piece?
+const TURN={shore:-1,mill:1,tower:-1,mine:1,gorge:-1,bones:1,lava:-1,wargs:1,hold:-1,caps:1,moon:-1,webs:1,tree:-1,end:1}; // which side the trail swings to first
 const rolling=(x,w)=>noise(x*.045,w*.045)*3.2+2+noise(x*.16,w*.16)*.7+ss(60,115,Math.abs(x))*8;
 const farY=(x,w)=>1.2+noise(x*.02,w*.02+3)*3+ss(90,280,Math.hypot(x,w))*12;
 const seamY=x=>{const a=Math.abs(x),k=clamp(x,-84,84);return lerp(rolling(k,0)*ss(3.5,9,a),farY(x,0),ss(0,26,a-84))};
@@ -24,79 +27,81 @@ export const WOOD=t=>t<5?4:dims(t).R*1.75+(t<10?4:4.5); // half the ground the t
 export const FORT=t=>t<5?5:t<10?8.6:t<15?7.6:t<20?8.2:7.2; // half the width of the camp or fort, in its own units
 const grandAt=t=>t>=25,GAP=50; // open country between the gorge and the stronghold
 
-// Where everything is. Used by the builder and by the running game, so it stays cheap and repeatable. k: how rich the treasure is, as a tier.
-export function layout(i,t,k=1){
-  const s=i?t?sc(t):2.3*BIG:sc(t),grand=grandAt(t),X=grand?142:t>=10?116:t>=5?96:84,cell=grand?2.4:2,Y={i,t,k,s,u:s/BIG,X,cell,grand}; // u: the size people are drawn at
-  if(!i){const hw=gw(t)/2,L=t<5?2.5:t<10?hw+1.1:t<15?hw+1.4:hw+1.6; // L: half the length of the bridge, in gorge units
-    const z0=(t>=20?14.5:L+4.4)*s,z1=-(grand?20.5:t>=20?18.2:L+4.4)*s,x1=grand?s:0,shore=z0+step(t,[[1,14],[10,16],[25,17]]);
-    Object.assign(Y,{hw,L,z0,z1,x0:0,x1,shore,zs:Math.min(z1-14,-s*10.2),sh:x=>shore+noise(x*.07,2)*3.4,
-      inn:curve([[2.5,shore+10],[2.5,shore-2],[1,shore-8],[0,z0]])});Y.out=curve([[x1,z1],[x1*.7,z1-5],[0,Y.zs+5],[0,Y.zs]]);Y.ZE=Y.zs;Y.ZT=shore+16}
-  else{const W=i===2,G=W?WOOD(t):FORT(t),z0=!t?0:W?grand?13.2*s:(G+(t<5?6:8))*s:grand?13.6*s:(G+(t<5?6:14))*s,x0=grand?(W?-13:-16)*s:0,z1=!t?-2:W?grand?-15.8*s:-(G+(t<5?4:2.5))*s:grand?-20.6*s:-(G+(t<5?4:t<14?5.5:15.5))*s,x1=grand?(W?-6:-3.4)*s:0,zf=!t?10:z0+(grand?26:23),zs=t?zf+GAP:zf,zw=zf+GAP*.46; // zf: where the stronghold's own ground begins, zw: the middle of the open country between the two obstacles
-
-    const T=Y.T=holds(i,t),cz=z1-(!t?step(k,[[1,16],[10,19]]):step(t,[[1,14],[10,17],[25,21]])),cx=(W?x1*.4:x1)+step(k,[[1,-3],[15,3]]),ze=T?null:zs-Math.ceil((zs-z1+14)/cell)*cell;
-    Object.assign(Y,{hw:G,L:G,z0,z1,x0,x1,zs,zf,zw,cx,cz,sh:()=>1e4,
-      inn:grand?curve(W?[[0,zs],[0,zs-6],[1.4,zw+15],[0,zw+9],[0,zw],[0,zf-3],[-6*s,17.4*s],[-11*s,16.4*s],[-13.6*s,15*s],[x0,z0]]:[[0,zs],[0,zs-6],[1.4,zw+15],[0,zw+9],[0,zw],[0,zf-3],[-9*s,16.2*s],[-19.5*s,15.4*s],[-19*s,13.6*s],[x0,z0]]):curve(t?[[0,zs],[0,zs-6],[1.4,zw+15],[0,zw+9],[0,zw],[0,zf-3],[0,z0]]:[[0,zs],[0,lerp(zs,z0,.5)],[0,z0]]),out:ze!==null?curve([[x1,z1],[x1*.7,z1-5],[0,ze+5],[0,ze]]):curve([[x1,z1],[x1+1.2,(z1*2+cz)/3],[cx-1,cz+7],[cx-.4,cz+4.6]])});
-    Y.ze=ze;Y.ZT=zs;Y.ZE=ze??zs-Math.ceil((zs-cz+(grand?46:34))/cell)*cell}
-  const all=!i?[...Y.inn.getSpacedPoints(24),V(0,0,Y.z0*.5),V(0,0,0),V(Y.x1*.5,0,Y.z1*.5),...Y.out.getSpacedPoints(24)]:grand?[...Y.inn.getSpacedPoints(30),V(3*s,0,12.8*s),null,...Y.out.getSpacedPoints(24)]:[...Y.inn.getSpacedPoints(24),...Y.out.getSpacedPoints(24)];
+// Where everything is. Used by the builder and by the running game, so it stays cheap and repeatable.
+// w: the world. id: which stretch (shore, end, one of the places, or the great obstacle). l: how far grown: the tier for an obstacle, the shore and the end, a level from 1 to 5 for a place.
+const NEAR=46; // open country on either side of a place, where the trail wanders
+export function layout(w,id,l=1){
+  const def=PLACE[id],i=MARK[id]??3,mark=i<3,t=def?def.levels[l-1]:l,s=mark?sc(t):2.3*BIG,grand=mark&&t>=25,X=grand?142:mark?t>=10?120:110:114,cell=grand?2.4:2,a=TURN[id]||1,Y={w,id,def,i,l,t,k:l,s,u:s/BIG,X,cell,grand,T:id==='end',L:0,hw:0,x0:0,x1:0,cx:0,cz:0,trail:[],sights:[]}; // u: the size people are drawn at
+  // the trail swings wide round something worth seeing on its way in, and again on its way out
+  const come=(x0,z0,zs)=>{Y.sights.push({x:a*9,z:zs-24,r:10.5,k:0,a});return curve([[0,zs],[0,zs-4],[a*13,zs-7],[a*25,zs-16],[a*27,zs-28],[a*16+x0*.4,zs-38],[x0,z0+3],[x0,z0]])},go=(x1,z1,ze)=>{Y.sights.push({x:-a*8,z:ze+24,r:10.5,k:1,a:-a});return curve([[x1,z1],[x1,z1-3],[-a*15+x1*.4,ze+38],[-a*26,ze+28],[-a*24,ze+15],[-a*12,ze+7],[0,ze+4],[0,ze]])};
+  const down=(z0,z)=>z0-Math.ceil((z0-z)/cell)*cell;
+  if(id==='shore'){const shore=34+step(t,[[1,0],[10,2],[25,3]]);Object.assign(Y,{shore,z0:shore,z1:shore,zs:0,ze:-26,ZT:shore+16,sh:x=>shore+noise(x*.07,2)*3.4,inn:curve([[2.5,shore+10],[2.5,shore-2],[1,shore-8],[-a*6,shore-15]]),out:curve([[-a*6,shore-15],[-a*17,shore-22],[-a*22,shore-32],[-a*12,-14],[0,-21],[0,-26]])});Y.sights.push({x:-a*4,z:shore-30,r:9,k:1,a:-a});Y.ZE=Y.ze}
+  else if(id==='end'){const zs=34,cz=zs-62,cx=step(t,[[1,-3],[15,3]]);Object.assign(Y,{zs,cx,cz,z0:0,z1:0,inn:curve([[0,zs],[0,zs-4],[a*13,zs-9],[a*21,zs-20],[a*17,zs-31]]),out:curve([[a*17,zs-31],[a*9,zs-40],[cx+1.5,cz+13],[cx-.6,cz+7],[cx-.4,cz+4.6]])});Y.sights.push({x:a*4,z:zs-20,r:8.5,k:0,a});Y.ze=null;Y.ZT=zs;Y.ZE=down(zs,cz-34)}
+  else if(def){const z0=def.z0*s,z1=def.z1*s,zs=z0+NEAR,ze=down(zs,z1-NEAR);Object.assign(Y,{L:def.L,hw:def.L,z0,z1,x0:(def.x0||0)*s,x1:(def.x1||0)*s,zs,ze,ZT:zs,ZE:ze,inn:come((def.x0||0)*s,z0,zs),out:go((def.x1||0)*s,z1,ze),trail:def.trail(l).map(p=>p&&V(p[0]*s,0,p[1]*s))})}
+  else if(!i){const hw=gw(t)/2,L=t<5?2.5:t<10?hw+1.1:t<15?hw+1.4:hw+1.6,z0=(t>=20?14.5:L+4.4)*s,z1=-(grand?20.5:t>=20?18.2:L+4.4)*s,x1=grand?s:0,zs=z0+NEAR,ze=down(zs,Math.min(z1,-s*9)-NEAR); // L: half the length of the bridge, in gorge units
+    Object.assign(Y,{hw,L,z0,z1,x1,zs,ze,ZT:zs,ZE:ze,inn:come(0,z0,zs),out:go(x1,z1,ze),trail:[V(0,0,z0*.5),V(0,0,0),V(x1*.5,0,z1*.5)]})}
+  else{const W=i===2,G=W?WOOD(t):FORT(t),z0=W?grand?13.2*s:(G+(t<5?6:8))*s:grand?13.6*s:(G+(t<5?6:14))*s,x0=grand?(W?-13:-16)*s:0,z1=W?grand?-15.8*s:-(G+(t<5?4:2.5))*s:grand?-20.6*s:-(G+(t<5?4:t<14?5.5:15.5))*s,x1=grand?(W?-6:-3.4)*s:0,zf=z0+(grand?26:23),zs=zf+GAP,zw=zf+GAP*.46,ze=down(zs,z1-NEAR); // zf: where the obstacle's own ground begins, zw: the middle of the open country before it
+    const on=[[0,zs],[0,zs-6],[1.4,zw+15],[0,zw+9],[0,zw],[0,zf-3]];Object.assign(Y,{hw:G,L:G,z0,z1,x0,x1,zs,ze,zf,zw,ZT:zs,ZE:ze,inn:curve([...on,...(!grand?[[0,z0]]:W?[[-6*s,17.4*s],[-11*s,16.4*s],[-13.6*s,15*s],[x0,z0]]:[[-9*s,16.2*s],[-19.5*s,15.4*s],[-19*s,13.6*s],[x0,z0]])]),out:go(x1,z1,ze),trail:grand?[V(3*s,0,12.8*s),null]:[]})}
+  Y.sh??=()=>1e4;
+  const all=[...Y.inn.getSpacedPoints(34),...(mark&&i&&!grand||def?[null]:[]),...Y.trail,...(def?[null]:[]),...Y.out.getSpacedPoints(34)];
   const pd=(x,z)=>{let m=1e9;for(let i=0;i<all.length-1;i++){const a=all[i],b=all[i+1];if(!a||!b)continue;const dx=b.x-a.x,dz=b.z-a.z,k=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz+1e-9)),X=a.x+dx*k-x,Z=a.z+dz*k-z,d=X*X+Z*Z;if(d<m)m=d}return Math.sqrt(m)};
-  const e=makeEnv(i===2?{G:null,S:null,E:t?[0,0]:null,T:[1,1,t||1]}:i?{G:null,S:t?[0,0]:null,E:null,T:[1,t||1,1]}:{G:[0,0],S:null,E:null,T:[t,1,1]}),zs=Y.zs;
-  const ze=Y.ze??null,edge=z=>Math.min(Math.abs(z-zs),ze===null?1e9:Math.abs(z-ze));if(i)for(const n of['b','g']){const b=e[n];e[n]=(x,z)=>b(x,z)*ss(2,24,edge(z))}
-  const flat=i?!t?()=>0:i===2?grand?(x,z)=>1-ss(s*19,s*26,Math.hypot(x,z)):(x,z)=>1-ss(s*(Y.L+2.6),s*(Y.L+7),Math.hypot(x,z)):grand?(x,z)=>1-ss(s*24,s*31,Math.hypot(x,z)):(x,z)=>Math.max(1-ss(s*(Y.L+3.4),s*(Y.L+7.4),Math.max(Math.abs(x),Math.abs(z))),1-ss(6*s,9*s,Math.max(Math.abs(x),z>0?0:9e9))):(x,z)=>1-ss(s*7,s*10,Math.abs(z));
-  const h=(x,z)=>{const p=pd(x,z),w=z-zs,f=Math.max(1-ss(3.5,9,p),flat(x,z),Y.T?1-ss(8,15,Math.hypot(x-Y.cx,z-Y.cz)):0);let y=rolling(x,w)*(1-f);
-    if(!i){const q=Y.sh(x);y*=1-ss(q-12,q-3,z);y-=ss(q-6,q+9,z)*3.4}
-    y+=e.lift(x,z)*ss(5,12,p);if(!i){if(Math.abs(z)<s*11)y+=s*gorgeH(x/s,z/s,t)}else if(t&&i===1)y+=s*goblinH(x/s,z/s,t);
+  const e=makeEnv({G:i===0?[0,0]:null,S:i===1?[0,0]:null,E:i===2?[0,0]:null,T:[i===0?t:1,i===1?t:1,i===2?t:1],base:(...q)=>soil(w,...q),w}),{zs,ze}=Y;
+  const edge=z=>Math.min(id==='shore'?1e9:Math.abs(z-zs),ze===null?1e9:Math.abs(z-ze));if(i<3)for(const n of['b','g']){const b=e[n];e[n]=(x,z)=>b(x,z)*ss(2,24,edge(z))}
+  const flat=def?(x,z)=>1-ss(s*(def.z0+.5),s*(def.z0+7),Math.hypot(x*.78,z)):i===3?()=>0:i===2?grand?(x,z)=>1-ss(s*19,s*26,Math.hypot(x,z)):(x,z)=>1-ss(s*(Y.L+2.6),s*(Y.L+7),Math.hypot(x,z)):i?grand?(x,z)=>1-ss(s*24,s*31,Math.hypot(x,z)):(x,z)=>Math.max(1-ss(s*(Y.L+3.4),s*(Y.L+7.4),Math.max(Math.abs(x),Math.abs(z))),1-ss(6*s,9*s,Math.max(Math.abs(x),z>0?0:9e9))):(x,z)=>1-ss(s*7,s*10,Math.abs(z));
+  const calm=(x,z)=>{let m=0;for(const q of Y.sights)m=Math.max(m,1-ss(q.r*.9,q.r*1.5,Math.hypot(x-q.x,z-q.z)));return m};
+  const h=(x,z)=>{const p=pd(x,z),f=Math.max(1-ss(3.5,9,p),flat(x,z),calm(x,z),Y.T?1-ss(8,15,Math.hypot(x-Y.cx,z-Y.cz)):0);let y=rolling(x,z-zs)*(1-f)*(1+.8*ss(30,80,Math.abs(x)));
+    if(id==='shore'){const q=Y.sh(x);y*=1-ss(q-12,q-3,z);y-=ss(q-6,q+9,z)*3.4}
+    y+=e.lift(x,z)*ss(5,12,p);if(def)y+=s*def.h(x/s,z/s,l);else if(!i){if(Math.abs(z)<s*11)y+=s*gorgeH(x/s,z/s,t)}else if(i===1)y+=s*goblinH(x/s,z/s,t);
     return lerp(seamY(x),y,ss(0,12,edge(z)))};Y.edge=edge;
   // the stone floor under the treasure: walkers climb onto it instead of sinking in
-  let floor=h;if(Y.T&&k>=5){const cy=h(Y.cx,Y.cz),q=k<15?1.5:2;floor=(x,z)=>{const y=h(x,z),d=Math.hypot(x-Y.cx,z-Y.cz)/q;return Math.max(y,d<6?cy+q*(k<15?.4*clamp((4.75-d)/.4):1.5*clamp((5.95-d)/1.75)):-99)}}
-  // the strip of ground the ride camera looks across while a hero walks up to the citadel: from the trail to where the camera hangs
-  {const P=grand&&i?Y.inn.getSpacedPoints(50).filter(p=>p.z<Y.zf+4):t>=5?Y.inn.getSpacedPoints(60).filter(p=>p.z<Y.z0+3*Y.u):[],ex=4.9*Y.u,ez=9.2*Y.u,l=ex*ex+ez*ez;Y.seen=(x,z)=>P.some(p=>{const dx=x-p.x,dz=z-p.z,k=clamp((dx*ex+dz*ez)/l);return Math.hypot(dx-ex*k,dz-ez*k)<1.6+1.6*k})}
-  const pw=t<5?1.3:t<15?1.9:2.5;return Object.assign(Y,{all,pd,e,h,floor,pw,pwAt:z=>lerp(1.7,pw,ss(0,12,edge(z))),plat:!Y.T?-1:k<5?0:k<15?7.2:12.4})}
+  let floor=h;if(Y.T&&t>=5){const cy=h(Y.cx,Y.cz),q=t<15?1.5:2;floor=(x,z)=>{const y=h(x,z),d=Math.hypot(x-Y.cx,z-Y.cz)/q;return Math.max(y,d<6?cy+q*(t<15?.4*clamp((4.75-d)/.4):1.5*clamp((5.95-d)/1.75)):-99)}}
+  // the strip of ground the ride camera looks across while a hero walks: from the trail to where the camera hangs
+  {const P=[...Y.inn.getSpacedPoints(46),...Y.out.getSpacedPoints(46)],ex=4.9*Y.u,ez=9.2*Y.u,l=ex*ex+ez*ez;Y.seen=(x,z)=>P.some(p=>{const dx=x-p.x,dz=z-p.z,k=clamp((dx*ex+dz*ez)/l);return Math.hypot(dx-ex*k,dz-ez*k)<1.6+1.6*k})}
+  const pw=t<5?1.3:t<15?1.9:2.5;return Object.assign(Y,{all,pd,e,h,floor,pw,pwAt:z=>lerp(1.7,pw,ss(0,12,edge(z))),plat:!Y.T?-1:t<5?0:t<15?7.2:12.4})}
 
 // Returns finished builders; pack.js turns them into compact buffers.
-export function build(i,t,k=1){
-  const Y=layout(i,t,k),{s,h,e,pd,pw,pwAt,sh,cx,cz,X,ZE,ZT,zs,grand,cell}=Y,out=[],gobs=out.gobs=[];
-  const mk=seed=>{const B=new Builder(seed);B.lite=B.nh=B.play=true;B.film=!i?t>=20?'gorge':undefined:grand?i===2?'tree':'goblin':undefined;B.gobs=gobs;B.gs=.72;out.push(B);return B};
+export function build(w,id,l=1){
+  const Y=layout(w,id,l),{s,h,e,pd,pw,pwAt,sh,cx,cz,X,ZE,ZT,zs,grand,cell,def,i,t}=Y,mark=i<3,sea=id==='shore',out=[],gobs=out.gobs=[],salt=[...id].reduce((n,c)=>n*31+c.charCodeAt(0)|0,7)%9e4;
+  const mk=seed=>{const B=new Builder(seed+(mark?0:salt%997));B.lite=B.nh=B.play=true;B.film=i===0?t>=20?'gorge':undefined:grand?i===2?'tree':'goblin':undefined;B.gobs=gobs;B.gs=.72;out.push(B);return B};
   // ground: fine near the trail, coarser towards the edges
-  const xs=[0];{const fine=grand?56:44;while(xs.at(-1)<X)xs.push(Math.min(X+cell,xs.at(-1)+cell*(1+Math.max(0,xs.at(-1)-fine)*.022)));for(const x of xs.slice(1,-1))xs.unshift(-x);xs.unshift(-X)}
+  const xs=[0];{const fine=grand?56:48;while(xs.at(-1)<X)xs.push(Math.min(X+cell,xs.at(-1)+cell*(1+Math.max(0,xs.at(-1)-fine)*.022)));for(const x of xs.slice(1,-1))xs.unshift(-x);xs.unshift(-X)}
   const edge=(x,z)=>pwAt(z)+noise(x*.3,z*.3)*.34+noise(x*.9+5,z*.9)*.1,rim=(x,z)=>.7+noise(x*.4+9,z*.4)*.45,cut=(x,z)=>{const d=pd(x,z)-edge(x,z);return[d,d-rim(x,z)]};
-  {const B=mk(5),col=(x,y,z,n)=>{if(!i){const q=sh(x);if(z>q-8+noise(x*.3,z*.3)*1.6&&y<1.7&&n>.6)return y<-.55?'#bfa676':'#e6cf9a'}const d=pd(x,z)-edge(x,z);return e.ground(x,y,z,n,()=>d<0?1:d<rim(x,z)?.4:0)};
-    terrain(B,{x0:-X,x1:X+cell,z0:ZE,z1:i?ZT:ZE+Math.ceil((ZT-ZE)/cell+1)*cell,step:cell,xs,h,col,cut});
-    for(const[zs,i]of Y.ze?[[Y.zs,1],[Y.ze,0]]:[[Y.zs,Y.i]])for(let n=0;n<xs.length-1;n++){const x=xs[n],x2=xs[n+1],a=V(x,h(x,zs)-.015,zs),b=V(x2,h(x2,zs)-.015,zs),c=col(x,a.y,zs,1);let p=a,q=b;for(const[dy,dz]of[[-.14,.9],[-3,.3]]){const D=V(0,dy,i?dz:-dz),e=p.clone().add(D),f=q.clone().add(D);if(i){B.tri(p,e,q,c);B.tri(q,e,f,c)}else{B.tri(p,q,e,c);B.tri(q,f,e,c)}p=e;q=f}}}
+  {const B=mk(5),col=(x,y,z,n)=>{if(sea){const q=sh(x);if(z>q-8+noise(x*.3,z*.3)*1.6&&y<1.7&&n>.6)return SAND[w][y<-.55?1:0]}const d=pd(x,z)-edge(x,z),p=()=>d<0?1:d<rim(x,z)?.4:0;return def?.tint?.(x/s,y/s,z/s,n,l,p())||e.ground(x,y,z,n,p)};
+    terrain(B,{x0:-X,x1:X+cell,z0:ZE,z1:sea?ZE+Math.ceil((ZT-ZE)/cell+1)*cell:ZT,step:cell,xs,h,col,cut});
+    for(const[zs,i]of sea?[[Y.ze,0]]:Y.T?[[Y.zs,1]]:[[Y.zs,1],[Y.ze,0]])for(let n=0;n<xs.length-1;n++){const x=xs[n],x2=xs[n+1],a=V(x,h(x,zs)-.015,zs),b=V(x2,h(x2,zs)-.015,zs),c=col(x,a.y,zs,1);let p=a,q=b;for(const[dy,dz]of[[-.14,.9],[-3,.3]]){const D=V(0,dy,i?dz:-dz),e=p.clone().add(D),f=q.clone().add(D);if(i){B.tri(p,e,q,c);B.tri(q,e,f,c)}else{B.tri(p,q,e,c);B.tri(q,f,e,c)}p=e;q=f}}}
   // the obstacle
-  {const B=mk(11);B.drop=true;if(!i){B.at(0,0,0,{s},()=>gorge(B,t,{X:X/s,face:true}));if(grand)CLIPS.gorge.set(B,{G:[0,0],s})}else if(i===2&&t)B.at(0,0,0,{s},()=>elder(B,t));else if(i===2)sapling(B,h);else if(t)B.at(0,0,0,{s},()=>{gob(B,t===24?23:t);if(!grand)yard(B,t)})
-    else{B.at(-6.6,h(-6.6,6),6,{s:1.5,ry:.4},()=>{B.cyl(.12,.16,3,6,C.woodD);B.box(2.7,1.1,.16,C.plank,0,1.7,.1,{rz:.06});B.ball(.42,'#efe6d0',0,3.1,.1,{rough:.05});for(const q of[-1,1]){B.cone(.12,.8,5,'#d9cba9',q*.42,3.2,.1,{rz:-q*.9});B.ball(.12,'#2a1c1a',q*.16,3.15,.46,{d:0})}B.beam([-1,1.95,.22],[.9,2.6,.22],.09,'#8b1f2c');B.beam([.9,1.95,.22],[-1,2.55,.22],.09,'#8b1f2c')});goblin(B,8.6,h(8.6,1),1,-.9,1.6);goblin(B,-7,h(-7,-1),-1,.9,1.6)}}
+  {const B=mk(11);B.drop=true;if(def)B.at(0,0,0,{s},()=>def.build(B,l));else if(i===0){B.at(0,0,0,{s},()=>gorge(B,t,{X:X/s,face:true}));if(grand)CLIPS.gorge.set(B,{G:[0,0],s})}else if(i===2)B.at(0,0,0,{s},()=>elder(B,t));else if(i===1)B.at(0,0,0,{s},()=>{gob(B,t===24?23:t);if(!grand)yard(B,t)})}
   const clear=(x,z)=>grand&&(i===2?filmClear('tree',-24+x/s*2.8,-155+z/s*2.8):i?filmClear('goblin',24+x/s*2.8,-60+z/s*2.8):filmClear('gorge',x/s*2.8,28+z/s*2.8));
   // what this tier has built around it (src/extras.js), kept clear of the way the film route takes
-  const skip=p=>grand&&(clear((p.x-p.r)*s,p.z*s)||clear((p.x+p.r)*s,p.z*s)||clear(p.x*s,(p.z-p.r)*s)||clear(p.x*s,(p.z+p.r)*s)||clear(p.x*s,p.z*s))||pd(p.x*s,p.z*s)<p.r*s*.8+pw,spots=pieces(i,t).filter(p=>p.r&&!skip(p));
-  {const B=mk(17);B.drop=true;B.at(0,0,0,{s},()=>extras(B,i,t,(x,z)=>h(x*s,z*s)/s,skip))}
-  if(i&&t){spots.push({x:0,z:Y.zw/s,r:(t<10?11:12.5)/s});(i===2?glade:wayside)(mk(19),Y,t)}
+  const skip=p=>grand&&(clear((p.x-p.r)*s,p.z*s)||clear((p.x+p.r)*s,p.z*s)||clear(p.x*s,(p.z-p.r)*s)||clear(p.x*s,(p.z+p.r)*s)||clear(p.x*s,p.z*s))||pd(p.x*s,p.z*s)<p.r*s*.8+pw,spots=mark?pieces(i,t).filter(p=>p.r&&!skip(p)):[];
+  if(mark){const B=mk(17);B.drop=true;B.at(0,0,0,{s},()=>extras(B,i,t,(x,z)=>h(x*s,z*s)/s,skip))}
+  if(Y.zw){spots.push({x:0,z:Y.zw/s,r:(t<10?11:12.5)/s});(i===2?glade:wayside)(mk(19),Y,t)}
+  // what the trail winds round, and what stands further off
+  {const B=mk(21);B.drop=true;for(const q of Y.sights){spots.push({x:q.x/s,z:q.z/s,r:q.r/s});sight(B,Y,q)}const V=vistas(B,Y,(x,z,r)=>pd(x,z)>r+6&&!Y.sights.some(q=>Math.hypot(x-q.x,z-q.z)<r+q.r)&&!(def&&Math.hypot(x*.8,z)<s*(def.z0+1)+r)&&!(mark&&(i?Math.hypot(x,z)<s*(Y.L+6)+r:Math.abs(z)<s*(Y.hw+4)+r))&&!clear(x,z));for(const q of V)spots.push({x:q.x/s,z:q.z/s,r:q.r/s})}
   // houses first, so nothing grows through their roofs
-  const H=i?[]:[[10,-9,-.4],[-10,-9.5,.5],[17,-11,-.5],[-17.5,-10.5,.4],[24.5,-11,-.4],[-25.5,-11.5,.3],[32,-12.5,-.5],[-33,-12,.4]].slice(0,t<5?0:t<10?3:t<20?6:8).map(([x,d,r])=>[x,Y.shore+d,r]).filter(([x,z])=>!(z<s*Y.hw+5||grand&&x>5&&x<13));
-  const ok=(x,z,m=0)=>{if(z<ZE+1||z>ZT-(i?1:-2))return false;if(spots.some(p=>Math.hypot(x-p.x*s,z-p.z*s)<p.r*s+Math.max(0,m)))return false;if(m>-5&&H.some(a=>Math.hypot(x-a[0],z-a[1])<4.4+Math.max(0,m)))return false;if(clear(x,z)||!i&&t>=20&&!grand&&Math.abs(x)<s*3.8&&z<-s*7&&z>-s*19.5)return false;if(m<-5)return true;if(m>.9&&t&&x>0&&x<8*Y.u&&z>Y.z0-3*Y.u&&z<Y.z0+13*Y.u)return false;if(pd(x,z)<=pwAt(z)+1+m||m>.4&&Y.seen(x,z))return false; // no trees between the ride camera and the trail
-
-    if(!i)return z<sh(x)-10&&Math.abs(z)>s*Y.hw+2&&!(Math.abs(x)<s*5&&Math.abs(z)<s*(t>=20?9:Y.L+2.2));
-    if(i===2&&t&&Math.hypot(x,z)<s*(Y.L+(t<5?2:grand?3:3.4)))return false;if(i===1&&t&&!grand&&(Math.max(Math.abs(x),Math.abs(z))<s*(Y.L+2.6)||Math.abs(x)<s*(t<5?2.4:5.4)&&z<s*(Y.L+14)&&z>-s*(Y.L+16)))return false;return!Y.T||Math.hypot(x-cx,z-cz)>10};
-  {const B=mk(23);dress(B,e,h,ok,{half:X,cz:0,xr:i?0:X-4,norain:true,pd})}
+  const H=!sea?[]:[[10,-9,-.4],[-10,-9.5,.5],[17,-11,-.5],[-17.5,-10.5,.4],[24.5,-11,-.4],[-25.5,-11.5,.3],[32,-12.5,-.5],[-33,-12,.4]].slice(0,t<5?1:t<10?3:t<20?6:8).map(([x,d,r])=>[x,Y.shore+d,r]).filter(([x,z])=>pd(x,z)>5.4);
+  const ok=(x,z,m=0)=>{if(z<ZE+1||z>ZT-1)return false;if(spots.some(p=>Math.hypot(x-p.x*s,z-p.z*s)<p.r*s+Math.max(0,m)))return false;if(m>-5&&H.some(a=>Math.hypot(x-a[0],z-a[1])<4.4+Math.max(0,m)))return false;if(clear(x,z)||i===0&&t>=20&&!grand&&Math.abs(x)<s*3.8&&z<-s*7&&z>-s*19.5)return false;if(def&&def.keep(x/s,z/s,l))return false;if(m<-5)return true;if(pd(x,z)<=pwAt(z)+1+m||m>.4&&Y.seen(x,z))return false; // no trees between the ride camera and the trail
+    if(sea)return z<sh(x)-10;if(i===0)return Math.abs(z)>s*Y.hw+2&&!(Math.abs(x)<s*5&&Math.abs(z)<s*(t>=20?9:Y.L+2.2));if(def)return!(m>.4&&Math.hypot(x*.85,z)<s*(def.z0-2.5));
+    if(i===2&&Math.hypot(x,z)<s*(Y.L+(t<5?2:grand?3:3.4)))return false;if(i===1&&!grand&&(Math.max(Math.abs(x),Math.abs(z))<s*(Y.L+2.6)||Math.abs(x)<s*(t<5?2.4:5.4)&&z<s*(Y.L+14)&&z>-s*(Y.L+16)))return false;return!Y.T||Math.hypot(x-cx,z-cz)>10};
+  if(mark){const B=mk(23);dress(B,e,h,ok,{half:X,cz:0,xr:i?0:X-4,norain:true,pd})}
   // paving and lamps
-  {const B=mk(31),P=[...Y.inn.getSpacedPoints(60),...Y.out.getSpacedPoints(60)];
-    P.forEach((p,j)=>{const d=p.z;if(t<10||!i&&p.z>Y.shore-9||Y.T&&Math.hypot(p.x-cx,p.z-cz)<Y.plat)return;const a=P[Math.max(0,j-1)],b=P[Math.min(P.length-1,j+1)],ry=Math.atan2(b.x-a.x,b.z-a.z),nx=Math.cos(ry),nz=-Math.sin(ry);for(let q=-2;q<=2;q++)if(B.R()<.72){const x=p.x+nx*(q*.95+B.r(-.15,.15)),z=d+nz*q*.95;B.box(B.r(.7,1.15),.1,B.r(.5,.85),B.pick(i===2?['#d8d2c0','#c9d0bd','#e4dcc6']:i&&t<25?['#8f8478','#7f766d','#9b9184']:['#c0b69f','#b1a893','#cbc2ab']),x,h(x,z)+.02,z,{ry:ry+B.r(-.4,.4)})}
-      if(j%14===7&&!(grand&&!i&&Math.abs(d-Y.z1)<7))for(const q of[-1,1]){const x=p.x+nx*(pw+1.1)*q,z=d+nz*(pw+1.1)*q,y=h(x,z);B.box(.6,.4,.6,C.stoneD,x,y,z);B.box(.3,2.4,.3,C.stone,x,y,z);B.lantern(x,y+2.4,z,2)}})}
+  {const B=mk(31),P=[...Y.inn.getSpacedPoints(76),...Y.out.getSpacedPoints(76)];
+    P.forEach((p,j)=>{const d=p.z;if(t<10||sea&&p.z>Y.shore-9||Y.T&&Math.hypot(p.x-cx,p.z-cz)<Y.plat)return;const a=P[Math.max(0,j-1)],b=P[Math.min(P.length-1,j+1)],ry=Math.atan2(b.x-a.x,b.z-a.z),nx=Math.cos(ry),nz=-Math.sin(ry);for(let q=-2;q<=2;q++)if(B.R()<.72){const x=p.x+nx*(q*.95+B.r(-.15,.15)),z=d+nz*q*.95;B.box(B.r(.7,1.15),.1,B.r(.5,.85),B.pick(PAVE[w]),x,h(x,z)+.02,z,{ry:ry+B.r(-.4,.4)})}
+      if(j%14===7&&!(grand&&!i&&Math.abs(d-Y.z1)<7))for(const q of[-1,1]){const x=p.x+nx*(pw+1.1)*q,z=d+nz*(pw+1.1)*q,y=h(x,z);if(pd(x,z)<pw+.8)continue;B.box(.6,.4,.6,C.stoneD,x,y,z);B.box(.3,2.4,.3,w===1?'#5c4a48':C.stone,x,y,z);B.lantern(x,y+2.4,z,2,w===2?'#8ff0ff':w?'#ff7a3a':undefined)}})}
   // where the film flies low, only small things grow: flowers and grass by the gorge, bones and broken spears by the citadel
-  if(grand){const B=mk(43);for(let j=0;j<(i?900:1700);j++){B.R=rng(j*157+11+i*3e5);const x=B.r(-70,70),z=B.r(ZE+4,i?ZT-1:Y.shore-9);if(!clear(x,z)||pd(x,z)<=pwAt(z)+1||!i&&Math.abs(z)<s*Y.hw+2||i&&Math.hypot(x/s,z/s+1.8)<11||e.b(x,z)>.5&&!i)continue;const y=h(x,z),r=B.R();
-    if(i!==1){if(r<.3)B.at(x,y,z,{s:2},()=>tuft(B,0,0,0));else if(r<.62)for(let k=0;k<3;k++)B.at(x+B.r(-1.2,1.2),y,z+B.r(-1.2,1.2),{s:2.2},()=>flower(B,0,0,0));else if(r<.9)bush(B,x,y,z,B.r(.8,1.5));else B.rock(B.r(.3,.8),C.rock,x,y,z)}
-    else if(r<.34)B.rock(B.r(.4,1.3),'#5a5e6d',x,y,z);else if(r<.6)B.beam([x,y-.2,z],[x+B.r(-.9,.9),y+B.r(1.2,2.4),z+B.r(-.9,.9)],.13,C.woodD);else if(r<.75)for(let k=0;k<4;k++)B.beam([x+B.r(-.9,.9),y+.12,z+B.r(-.9,.9)],[x+B.r(-.9,.9),y+.2,z+B.r(-.9,.9)],.16,'#efe6d0');else if(r<.85)B.at(x,y,z,{s:1.2,ry:B.r(0,6)},()=>skull(B,0,0,0,1));else B.cone(B.r(.3,.6),B.r(1,2),5,'#33353f',x,y-.1,z,{rx:B.r(-.4,.4),rz:B.r(-.4,.4)})}}
+  if(grand){const B=mk(43);for(let j=0;j<(i?900:1700);j++){B.R=rng(j*157+11+i*3e5);const x=B.r(-70,70),z=B.r(ZE+4,ZT-1);if(!clear(x,z)||pd(x,z)<=pwAt(z)+1||!i&&Math.abs(z)<s*Y.hw+2||i&&Math.hypot(x/s,z/s+1.8)<11||e.b(x,z)>.5&&!i)continue;litter(B,w,x,h(x,z),z,B.R())}}
   // plants keep their places from tier to tier
-  {const B=mk(41);B.far=(x,z)=>pd(x,z)>20;const n=(grand?760:t>=10?640:530)*(i?t?1.3:.62:.8);for(let j=0,c=0;j<6500&&c<n;j++){B.R=rng(j*97+13+i*7e5);const x=B.r(-142,142),z=B.r(i?-190:-112,i?112:100);if(Math.abs(x)>X-2||z<ZE+2||z>ZT-2||!ok(x,z,i&&grand?4:1.4)||pd(x,z)>13&&noise(x*.036+3,z*.036-7)>.2||i===1&&t&&!grand&&Math.max(Math.abs(x),Math.abs(z))<s*(Y.L+4.6))continue;plant(B,e,x,h(x,z)-.15,z,B.r(1.3,2.25)*(pd(x,z)<8?.75:1));c++}
-    for(let j=0;j<(i?520:420);j++){B.R=rng(j*131+7+i*5e5);const x=B.r(-60,60),z=B.r(ZE+4,i?ZT-1:Y.shore-9);if(!ok(x,z,0)||e.b(x,z)>.5)continue;const y=h(x,z),r=B.R();if(r<.3)bush(B,x,y,z,B.r(1,1.7));else if(r<.45)B.rock(B.r(.4,1.1),C.rock,x,y,z);else if(r<.75)B.at(x,y,z,{s:2},()=>tuft(B,0,0,0));else B.at(x,y,z,{s:2},()=>flower(B,0,0,0))}}
+  {const B=mk(41);B.far=(x,z)=>pd(x,z)>20;const n=(ZT-ZE)*(w?2.1:2.7)*(X/114);for(let j=0,c=0;j<7500&&c<n;j++){B.R=rng(j*97+13+salt*7);const x=B.r(-142,142),z=B.r(ZE,ZT);if(Math.abs(x)>X-2||!ok(x,z,mark&&i&&grand?4:1.4)||pd(x,z)>13&&noise(x*.036+3,z*.036-7+salt%50)>(w===1?.05:.2)||i===1&&!grand&&Math.max(Math.abs(x),Math.abs(z))<s*(Y.L+4.6))continue;grow(B,w,e,x,h(x,z)-.15,z,B.r(1.3,2.25)*(pd(x,z)<8?.75:1));c++}
+    for(let j=0;j<560;j++){B.R=rng(j*131+7+salt*5);const x=B.r(-62,62),z=B.r(ZE+3,sea?Y.shore-9:ZT-1);if(!ok(x,z,0)||e.b(x,z)>.5)continue;litter(B,w,x,h(x,z),z,B.R())}}
   // what goblins leave around their camp: stumps, felled trunks, torches, skull poles, bones and scorched earth, more of it with every tier
-  if(i===1&&t&&!grand){const B=mk(47);B.drop=true;const n=34+t*4,R0=s*(Y.L+(t<5?1.5:3));const put=[];for(let j=0,c=0;j<1400&&c<n;j++){B.R=rng(j*173+29);const a=B.r(0,6.283),d=R0*B.r(.8,1.05)+B.R()**1.8*26,x=Math.cos(a)*d,z=Math.sin(a)*d;if(!ok(x,z,.4)||put.some(p=>Math.hypot(p[0]-x,p[1]-z)<6.5))continue;put.push([x,z]);c++;const y=h(x,z),q=B.R(),w=B.r(2.3,3.2);
+  if(i===1&&!grand){const B=mk(47);B.drop=true;const n=34+t*4,R0=s*(Y.L+(t<5?1.5:3));const put=[];for(let j=0,c=0;j<1400&&c<n;j++){B.R=rng(j*173+29);const a=B.r(0,6.283),d=R0*B.r(.8,1.05)+B.R()**1.8*26,x=Math.cos(a)*d,z=Math.sin(a)*d;if(!ok(x,z,.4)||put.some(p=>Math.hypot(p[0]-x,p[1]-z)<6.5))continue;put.push([x,z]);c++;const y=h(x,z),q=B.R(),w=B.r(2.3,3.2);
       if(q<.3){B.cyl(.42*w,.6*w,.7*w,7,'#6b4a30',x,y-.1,z,{jit:.08});B.cyl(.4*w,.4*w,.06,7,'#d9b27c',x,y+.6*w,z);if(B.R()<.4){B.beam([x,y+.75*w,z],[x+.75*w,y+1.35*w,z+.2],.12,C.woodD);B.box(.12,.5*w,.4*w,'#c9cdd6',x+.05,y+.5*w,z,{layer:'metal'})}}
       else if(q<.47){const r=B.r(0,3.14),l=1.15*w;for(let k=0;k<3;k++){const o=k===2?0:k-.5,X=x+Math.cos(r)*o*.9*w,Z=z+Math.sin(r)*o*.9*w,H=y+(k===2?1.05:.36)*w;B.beam([X-Math.sin(r)*l,H,Z+Math.cos(r)*l],[X+Math.sin(r)*l,H,Z-Math.cos(r)*l],.36*w,k%2?'#8a623e':'#7a5434',{n:7});B.beam([X-Math.sin(r)*(l+.05),H,Z+Math.cos(r)*(l+.05)],[X+Math.sin(r)*(l+.05),H,Z-Math.cos(r)*(l+.05)],.27*w,'#dcb883',{n:7})}}
       else if(q<.62){B.beam([x,y-.2,z],[x+.15,y+2.1*w,z],.16*w,C.woodD);B.cyl(.3*w,.18*w,.3*w,6,'#3a3d48',x+.15,y+2.1*w,z);B.flame(x+.15,y+2.3*w,z,.34*w)}
       else if(q<.76){B.beam([x,y-.2,z],[x+.1,y+1.9*w,z+.1],.13*w,C.woodD);B.at(x+.1,y+1.8*w,z+.1,{s:.95*w,ry:Math.atan2(-x,-z)+3.14},()=>skull(B,0,0,0,1));if(B.R()<.5)B.box(.7*w,.9*w,.06,'#a32b30',x+.1,y+.75*w,z+.12,{ry:B.r(-.3,.3)})}
       else if(q<.88)for(let k=0;k<5;k++)B.beam([x+B.r(-1.2,1.2),y+.12,z+B.r(-1.2,1.2)],[x+B.r(-1.2,1.2),y+.3,z+B.r(-1.2,1.2)],.2,'#efe6d0');
       else{for(let k=0;k<3;k++)B.cone(.2*w,B.r(1.4,2.2)*w,5,'#7a5434',x+(k-1)*.7*w,y-.1,z+B.r(-.3,.3),{rx:B.r(-.2,.2),rz:(k-1)*.35})}}}
-  if(!i)harbour(mk(53),Y,t,H);if(Y.T)treasure(mk(61),Y,k);
+  if(sea)harbour(mk(53),Y,t,H);if(Y.T)treasure(mk(61),Y,t);
   bury(out);out.far=far(Y,i,t);return out}
 
 // Throws away what can never be seen: anything wholly under the ground, and undersides that rest on it.
@@ -132,11 +137,6 @@ function wayside(B,{h,zw,u},t){const g=(x,z)=>h(x,zw+z),q=t<10?1:t<20?1.12:1.3,W
 // a toadstool the size of a house: a bent stem, a spotted cap, a lit underside
 export function shroom(B,x,y,z,h,r,c,lean=0){const e=V(x+lean,y+h,z);B.tube([[x,y-.4,z],[x+lean*.15,y+h*.45,z],[e.x,e.y-r*.12,e.z]],u=>r*(.3-.12*u),7,'#efe8d6',{seg:7});B.cyl(r*.34,r,r*.5,11,c,e.x,e.y,e.z,{jit:.06});B.cyl(r*.08,r*.34,r*.2,11,c,e.x,e.y+r*.5,e.z,{jit:.05});B.cyl(r,r*.72,r*.13,11,'#ffe9d2',e.x,e.y-r*.13,e.z,{layer:'glow',mul:.62});
   for(let k=0;k<9;k++){const a=k*2.4,q=(.34+k*.066)*r;B.ball(r*.1,'#fff6e0',e.x+Math.cos(a)*q,e.y+r*.52*(1.5-q/r*1.42),e.z+Math.sin(a)*q,{sq:[1,.5,1],d:1})}B.light(e.x,e.y-r*.9,e.z,c,1.6,r*3.4)}
-// what stands where the third obstacle will grow: a golden sapling in a ring of old stones
-function sapling(B,h){const x=5.6,z=3.4,y=h(x,z);for(let k=0;k<9;k++){const a=k/9*6.283;B.box(.7,B.r(.9,1.7),.42,B.pick(['#9aa39a','#87918c','#aab3a4']),x+Math.cos(a)*2.9,h(x+Math.cos(a)*2.9,z+Math.sin(a)*2.9)-.15,z+Math.sin(a)*2.9,{ry:-a+1.57,rz:B.r(-.08,.08)});if(k%3===0)B.box(.16,.4,.06,'#ffe28a',x+Math.cos(a)*2.66,y+.6,z+Math.sin(a)*2.66,{ry:-a+1.57,layer:'glow',mul:2})}
-  B.cyl(2,2.3,.35,9,'#6f9a4c',x,y-.1,z);B.tube([[x,y,z],[x+.2,y+1.3,z],[x-.05,y+2.7,z+.1]],u=>.2*(1-u*.55),6,'#8a705c',{seg:6});for(const[a,b,c,r]of[[0,3.1,0,.95],[.85,2.5,.2,.62],[-.8,2.6,-.1,.66],[.1,2.4,.8,.55]])B.ball(r,B.pick(['#f2c14a','#ffd76a','#e5a93a']),x+a,y+b,z+c,{layer:'leaf',rough:.14,jit:.08});B.light(x,y+2.6,z+1,'#ffd76a',2.2,8);
-  for(let k=0;k<14;k++){const a=k*2.4,r=1+k*.16;B.ball(.08,'#fff2a0',x+Math.cos(a)*r,y+1+(k*.618%1)*3.4,z+Math.sin(a)*r,{layer:'glow',mul:4,d:0})}
-  const X=-6,Z=1,Q=h(X,Z);B.beam([X,Q,Z],[X,Q+3.2,Z],.22,'#8a705c');B.at(X,Q+2.1,Z,{ry:.35},()=>{B.box(2.3,.95,.14,'#e9dfc4',0,0,.1);B.tube([[-.7,.25,.2],[-.2,.7,.2],[.2,.7,.2],[.7,.25,.2]],.06,4,'#5a8a4a',{seg:8});B.ball(.17,'#5a8a4a',0,.55,.2,{d:1})});B.lantern(X,Q+3.2,Z,1.5,'#ffe28a')}
 // The country before the tree: an avenue of giant toadstools that lean over the trail, and from tier 10 old stones with runes in them
 function glade(B,{h,zw,u},t){const g=(x,z)=>h(x,zw+z),q=t<10?1:t<20?1.35:1.75,C=['#ff6fa8','#4fc8d8','#c98bff','#ffa24a','#7fb4ff'],n=t<5?4:t<10?6:8;
   for(let k=0;k<n;k++){const s=k%2?1:-1,z=lerp(11,-13,k/(n-1)),r=(2.1+.8*((k*.618)%1))*q,x=s*(r*.72+3.3+.5*q);shroom(B,x,g(x,z),zw+z,(3.6+2.4*((k*.377)%1))*q,r,C[k%5],-s*.8*q)}
@@ -160,22 +160,31 @@ function treasure(B,{h,cx,cz},t){B.at(cx,h(cx,cz),cz,{s:t<5?1.7:t<15?1.5:2},()=>
     chest(B,0,.4,0,.15,big?2.1:1.8,20);for(let i=0;i<(big?70:36);i++)B.cyl(.17,.17,.06,5,'#ffc93c',B.r(-2.6,2.6),.42+B.r(0,.2),B.r(-1.4,2.8),{layer:'glow',mul:1.1});
     for(const[r,m]of[[2.2,.05],[1.4,.07],[.8,.1]])B.cyl(r,r*.8,big?46:24,10,'#ffd27a',0,1.2,0,{layer:'beam',mul:m*(big?1:.6),jit:0})})})}
 
-const farC=(x,z)=>new THREE.Color('#4f8a3e').lerp(new THREE.Color('#6f9c45'),clamp(noise(x*.05,z*.05)*.9+.5));
-const farTree=(B,x,y,z,S)=>{const c=B.pick(['#2c6350','#34705a','#25594c','#3f7d58']);for(let k=0;k<2;k++)B.add(new THREE.CylinderGeometry(.001,(1.45-k*.55)*S,(2.9-k*.3)*S,5,1,true).translate(0,1.5*S,0),c,{p:[x,y+k*1.7*S-.3,z],r:[0,B.r(0,6),0],mul:.85+k*.25,layer:'leaf'})};
-// everything past the detailed land; piece 0 brings the sea, piece 1 the forest that runs up to the mountains
-function far(Y,i,t){const{s,h,sh,X,ZE,ZT,zs}=Y,B=new Builder(9);B.lite=B.nh=true;const D=14,ZS=i?ZT:Y.shore+16,sea=(x,z,y)=>{if(i)return y;const q=sh(x);y*=1-ss(q-22,q-3,z);return y-ss(q-6,q+9,z)*3.4};
-  const top=(x,z)=>{const cx=clamp(x,-X+.5,X-.5),cz=clamp(z,ZE+.5,i?ZT:1e4),d=Math.hypot(x-cx,z-cz),y=lerp(h(cx,cz),sea(x,z,farY(x,Y.edge(z))),ss(0,!i&&Math.abs(cz)<s*Y.hw+3?9:26,d));return lerp(seamY(x),y,ss(0,12,Y.edge(z)))-(d>1?.12:0)};
-  const under=(x,z)=>Math.abs(x)<X+27.5&&z>ZE-23.5?.7:0,strip=(x0,x1,z0,z1)=>{const n=Math.max(1,Math.round((x1-x0)/D)),m=Math.max(1,Math.round((z1-z0)/D));for(let i=0;i<n;i++)for(let j=0;j<m;j++){const P=(i,j)=>{const x=lerp(x0,x1,i/n),z=lerp(z0,z1,j/m);return V(x,top(x,z)-under(x,z),z)},a=P(i,j),b=P(i+1,j),c=P(i,j+1),d=P(i+1,j+1);B.tri(a,c,d,farC(c.x,c.z-zs),{jit:.05});B.tri(a,d,b,farC(b.x,b.z-zs),{jit:.05})}};
-  const fine=(x0,x1,z0,z1,N,M)=>{for(let i=0;i<N;i++)for(let j=0;j<M;j++){const P=(i,j)=>{const x=lerp(x0,x1,i/N),z=lerp(z0,z1,j/M);return V(x,top(x,z),z)},a=P(i,j),b=P(i+1,j),c=P(i,j+1),d=P(i+1,j+1),k=!Y.i&&Math.min(a.y,b.y,c.y,d.y)<-1.5&&Math.abs(a.z)<s*8?'#6c6f7a':farC(a.x,a.z-zs);B.tri(a,c,d,k,{jit:.06});B.tri(a,d,b,k,{jit:.06})}};
+const farC=(w,x,z)=>new THREE.Color(FARC[w][0]).lerp(new THREE.Color(FARC[w][1]),clamp(noise(x*.05,z*.05)*.9+.5));
+const farTree=(B,w,x,y,z,S)=>{const c=B.pick(FART[w]);if(w===1)S*=.8;for(let k=0;k<2;k++)B.add(new THREE.CylinderGeometry(.001,(1.45-k*.55)*S,(2.9-k*.3)*S,5,1,true).translate(0,1.5*S,0),c,{p:[x,y+k*1.7*S-.3,z],r:[0,B.r(0,6),0],mul:.85+k*.25,layer:'leaf'})};
+// everything past the detailed land; the shore brings the sea, the end the country that runs up to the mountains
+function far(Y,i,t){const{s,h,sh,X,ZE,ZT,zs,w}=Y,sea1=Y.id==='shore',cut0=i===0,B=new Builder(9);B.lite=B.nh=true;const D=14,ZS=ZT,sea=(x,z,y)=>{if(!sea1)return y;const q=sh(x);y*=1-ss(q-22,q-3,z);return y-ss(q-6,q+9,z)*3.4};
+  const top=(x,z)=>{const cx=clamp(x,-X+.5,X-.5),cz=clamp(z,ZE+.5,sea1?1e4:ZT),d=Math.hypot(x-cx,z-cz),y=lerp(h(cx,cz),sea(x,z,farY(x,Y.edge(z))),ss(0,cut0&&Math.abs(cz)<s*Y.hw+3?9:26,d));return lerp(seamY(x),y,ss(0,12,Y.edge(z)))-(d>1?.12:0)};
+  const under=(x,z)=>Math.abs(x)<X+27.5&&z>ZE-23.5?.7:0,strip=(x0,x1,z0,z1)=>{const n=Math.max(1,Math.round((x1-x0)/D)),m=Math.max(1,Math.round((z1-z0)/D));for(let i=0;i<n;i++)for(let j=0;j<m;j++){const P=(i,j)=>{const x=lerp(x0,x1,i/n),z=lerp(z0,z1,j/m);return V(x,top(x,z)-under(x,z),z)},a=P(i,j),b=P(i+1,j),c=P(i,j+1),d=P(i+1,j+1);B.tri(a,c,d,farC(w,c.x,c.z-zs),{jit:.05});B.tri(a,d,b,farC(w,b.x,b.z-zs),{jit:.05})}};
+  const fine=(x0,x1,z0,z1,N,M)=>{for(let i=0;i<N;i++)for(let j=0;j<M;j++){const P=(i,j)=>{const x=lerp(x0,x1,i/N),z=lerp(z0,z1,j/M);return V(x,top(x,z),z)},a=P(i,j),b=P(i+1,j),c=P(i,j+1),d=P(i+1,j+1),k=cut0&&Math.min(a.y,b.y,c.y,d.y)<-1.5&&Math.abs(a.z)<s*8?'#6c6f7a':farC(w,a.x,a.z-zs);B.tri(a,c,d,k,{jit:.06});B.tri(a,d,b,k,{jit:.06})}};
   const end=Y.T,N0=end?ZE-24:ZE;if(end){strip(-280,280,Math.min(-300,ZE-90),ZE-24);strip(-X-28,X+28,ZE-24,ZE-12);fine(-X-28,X+28,ZE-24,ZE+.6,26,5)}
   for(const q of[-1,1]){const a=q*X-q*.6,b=q*(X+28);fine(Math.min(a,b),Math.max(a,b),end?ZE+.6:ZE,ZS,5,Math.round((ZS-ZE)/3.2));strip(q<0?-280:X+28,q<0?-X-28:280,N0,ZS);strip(q<0?-X-28:X+14,q<0?-X-14:X+28,N0,ZS)}
-  for(let j=0,n=0;j<5200&&n<(end?820:480);j++){B.R=rng(j*71+3+i*3e5);const x=B.r(-235,235),z=B.r(end?-250:ZE,i?ZT:Y.shore-20);if(Math.abs(x)<X+2&&z>ZE-1||z<ZE&&!end||i&&Math.hypot(x,z+20)>250||!i&&Math.abs(z)<s*Y.hw+4&&Math.abs(x)<X+26)continue;const y=top(x,z);if(y<-.4)continue;farTree(B,x,y,z,B.r(1.8,3));n++}
-  if(!i){const q0=(x,z)=>-.62+noise(x*.3,z*.3)*.1,cw=(x,z)=>new THREE.Color('#58c2c2').lerp(new THREE.Color('#1c6488'),clamp((z-sh(x)-2)/26));for(let x=-280;x<280;x+=8)for(let j=0;j<22;j++){const zz=(x,j)=>sh(x)-7.5+(j<10?j*3.2:32+(j-10)*20),P=(x,j)=>V(x,q0(x,zz(x,j)),zz(x,j)),a=P(x,j),b=P(x+8,j),c=P(x,j+1),d=P(x+8,j+1);B.tri(a,c,d,cw(c.x,(a.z+d.z)/2),{layer:'water',jit:.01});B.tri(a,d,b,cw(b.x,(a.z+d.z)/2),{layer:'water',jit:.01})}}
+  for(let j=0,n=0;j<5200&&n<(end?700:sea1?240:420);j++){B.R=rng(j*71+3+i*3e5);const x=B.r(-235,235),z=B.r(end?-250:ZE,sea1?Y.shore-20:ZT);if(Math.abs(x)<X+2&&z>ZE-1||z<ZE&&!end||Math.hypot(x,z+20)>250||cut0&&Math.abs(z)<s*Y.hw+4&&Math.abs(x)<X+26)continue;const y=top(x,z);if(y<-.4)continue;farTree(B,w,x,y,z,B.r(1.8,3));n++}
+  if(sea1){const q0=(x,z)=>-.62+noise(x*.3,z*.3)*.1,cw=(x,z)=>new THREE.Color(SEA[w][0]).lerp(new THREE.Color(SEA[w][1]),clamp((z-sh(x)-2)/26));for(let x=-280;x<280;x+=8)for(let j=0;j<22;j++){const zz=(x,j)=>sh(x)-7.5+(j<10?j*3.2:32+(j-10)*20),P=(x,j)=>V(x,q0(x,zz(x,j)),zz(x,j)),a=P(x,j),b=P(x+8,j),c=P(x,j+1),d=P(x+8,j+1);B.tri(a,c,d,cw(c.x,(a.z+d.z)/2),{layer:'water',jit:.01});B.tri(a,d,b,cw(b.x,(a.z+d.z)/2),{layer:'water',jit:.01})}}
+  // the valley's own hills, left and right
+  if(!end)for(const q of[-1,1])for(let k=0;k<3;k++){B.R=rng(k*53+q*7+Math.abs(ZE|0));mount(B,w,q*B.r(205,265),lerp(ZE,sea1?0:ZT,(k+.5)/3)+B.r(-10,10),B.r(26,58))}
   return B}
-// Mountains and clouds. Built once.
-export function backdrop(){const B=new Builder(9);B.lite=B.nh=true;
-  const mount=(x,z,H)=>{const n=9,m=6,W=H*B.r(.62,.85),sd=B.r(0,99),P=(i,j)=>{const u=j/m,a=i/n*6.283,k=(1-u)*(1+(hash(i%n,j,sd)-.5)*.5)*(1+.22*Math.sin(a*3+sd));return V(x+Math.cos(a)*W*k,-3+H*(u**1.12)*(1+(j<m?(hash(i%n,j,sd+5)-.5)*.12:0)),z+Math.sin(a)*W*k)};
-    for(let i=0;i<n;i++)for(let j=0;j<m;j++){const a=P(i,j),b=P(i+1,j),c=P(i,j+1),d=P(i+1,j+1),K=y=>y>H*.52+hash(i,j,sd)*H*.16-3?'#f1f4f9':B.pick(['#5f7288','#6b7d92','#556680']);B.tri(a,c,b,K((a.y+b.y+c.y)/3),{jit:.07});if(j<m-1)B.tri(b,c,d,K((d.y+b.y+c.y)/3),{jit:.07})}};
-  for(let i=0;i<40;i++){const a=Math.PI+.12+i/39*(Math.PI-.24),r=B.r(290,370);mount(Math.cos(a)*r,-40+Math.sin(a)*r,B.r(34,84))}
-  for(let i=0;i<13;i++){const a=Math.PI+.2+i/12*(Math.PI-.4);cloud(B,Math.cos(a)*260,B.r(42,72),-40+Math.sin(a)*260,B.r(5,9))}
+// Mountains and clouds beyond the end of the trail
+const PEAK=[[['#5f7288','#6b7d92','#556680'],'#f1f4f9'],[['#6b3a34','#7c443a','#54303a'],'#c8683a'],[['#3a4a78','#465a8c','#33406c'],'#a9c4f0']];
+function mount(B,w,x,z,H){const[cs,top]=PEAK[w],n=9,m=6,W=H*B.r(.62,.85),sd=B.r(0,99),P=(i,j)=>{const u=j/m,a=i/n*6.283,k=(1-u)*(1+(hash(i%n,j,sd)-.5)*.5)*(1+.22*Math.sin(a*3+sd));return V(x+Math.cos(a)*W*k,-3+H*(u**1.12)*(1+(j<m?(hash(i%n,j,sd+5)-.5)*.12:0)),z+Math.sin(a)*W*k)};
+  for(let i=0;i<n;i++)for(let j=0;j<m;j++){const a=P(i,j),b=P(i+1,j),c=P(i,j+1),d=P(i+1,j+1),K=y=>y>H*(w===1?.72:.52)+hash(i,j,sd)*H*.16-3?top:B.pick(cs);B.tri(a,c,b,K((a.y+b.y+c.y)/3),{jit:.07});if(j<m-1)B.tri(b,c,d,K((d.y+b.y+c.y)/3),{jit:.07})}}
+export function backdrop(w=0){const B=new Builder(9);B.lite=B.nh=true;
+  for(let i=0;i<40;i++){const a=Math.PI+.12+i/39*(Math.PI-.24),r=B.r(290,370);mount(B,w,Math.cos(a)*r,-40+Math.sin(a)*r,B.r(34,84))}
+  if(w===1){ // the volcano, with rivers of fire down its side
+    const X=-70,Z=-300,H=128,R=112,P=(a,u)=>V(X+Math.cos(a)*R*(1-u*.84)*(1+.1*Math.sin(a*5)),-4+H*u**1.35,Z+Math.sin(a)*R*(1-u*.84)*(1+.1*Math.sin(a*5))),n=22,m=8;for(let i=0;i<n;i++)for(let j=0;j<m;j++){const a=P(i/n*6.283,j/m),b=P((i+1)/n*6.283,j/m),c=P(i/n*6.283,(j+1)/m),d=P((i+1)/n*6.283,(j+1)/m),k=B.pick(['#4d2c30','#5c3432','#43282f']);B.tri(a,c,b,k,{jit:.06});B.tri(b,c,d,k,{jit:.06})}
+    B.cyl(R*.17,R*.17,1,12,'#ff8a2a',X,H-6.5,Z,{layer:'glow',mul:2.6});for(const a0 of[1.05,1.62,2.1])for(let j=0;j<16;j++){const p=k=>P(a0+.13*Math.sin(k*2.4+a0*5),1-k/19).add(V(Math.cos(a0)*1.6,.9,Math.sin(a0)*1.6)),w=1.6+j*.13;B.beam(p(j),p(j+1),w,j<9?'#ffb03a':'#ff6a20',{n:4,layer:'glow',mul:2.4-j*.08})}
+    for(let k=0;k<16;k++){const u=k/15;B.ball(16+u*40,'#4a3a42',X+u*u*130+B.r(-9,9),H+8+u*92+B.r(-6,6),Z-u*20+B.r(-8,8),{layer:'cloud',d:1,rough:.14,mul:.55+.35*u})}}
+  if(w===2){ // more great trees, a long way off
+    for(let k=0;k<7;k++){const a=Math.PI+.42+k/6*(Math.PI-.84),r=B.r(235,280),x=Math.cos(a)*r,z=-40+Math.sin(a)*r,H=B.r(62,100);B.beam([x,-4,z],[x+3,H*.7,z],H*.055,'#5a5a92',{n:7,t2:H*.03});for(let q=0;q<6;q++)B.ball(H*B.r(.2,.32),B.pick(['#3a6aa0','#4a58a0','#357f98']),x+B.r(-.3,.3)*H,H*B.r(.62,.95),z+B.r(-.2,.2)*H,{sq:[1.2,.6,1.2],d:1,jit:.08});for(let q=0;q<14;q++)B.ball(.9,'#a8f0ff',x+B.r(-.4,.4)*H,H*B.r(.5,.95),z+H*.3,{layer:'glow',mul:3,d:0})}}
+  for(let i=0;i<13;i++){const a=Math.PI+.2+i/12*(Math.PI-.4);cloud(B,Math.cos(a)*260,B.r(42,72)*(w===1?1.5:1),-40+Math.sin(a)*260,B.r(5,9),w===1?'#8a6660':w?'#8e94cc':undefined)}
   return[B]}
