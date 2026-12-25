@@ -31,6 +31,8 @@ export function plant(B,e,x,y,z,s,near){const b=e.b(x,z),g=e.g(x,z),[tc,tb,tt]=e
   if(b>.62){const r=B.R();if(tb<5)return pine(B,x,y,z,s);if(r<.3)stump(B,x,y,z,s*1.1);else if(r<.55)deadTree(B,x,y,z,s*1.1);else if(r<.68&&tb>=15)spire(B,x,y,z,s*B.r(.6,1.3),B.r(-1,1),B.r(-1,1));return}
   if(b>.25&&tb>=5){const r=B.R();if(r<.42)deadTree(B,x,y,z,s*1.1,'#544438');else if(r<.8)B.R()<.5?pineC(B,x,y,z,s):oak(B,x,y,z,s,['#9a8a3c','#86783a','#a87f3a']);else stump(B,x,y,z,s);return}
   if(g>.3&&tt>=5){if(tt>=15?B.R()<.35+g*.6:B.R()<g*.5)glowTree(B,x,y,z,s*B.r(1.15,1.6),tt);else oak(B,x,y,z,s*1.2,['#6fae4c','#5fa052','#82b955']);return}
+  // stands of tall old trees with young ones round them, a few in autumn colours
+  s*=lerp(.66,1.42,ss(-.45,.5,noise(x*.16+31,z*.16)+B.r(-.35,.35)));const q=B.R();if(q<.045)return oak(B,x,y,z,s,['#d08a34','#c06f36','#dba944']);if(q<.13)return oak(B,x,y,z,s*.9);
   (noise(x*.07+9,z*.07)>.25?oak:pine)(B,x,y,z,s)}
 function pineC(B,x,y,z,s){const h=B.r(3.4,5)*s,c=B.pick(['#7d7a3e','#6a6a3a','#8b7a40']);B.trunk(.13*s,.2*s,h*.4,5,'#4b372a',x,y,z);for(let i=0;i<3;i++)B.cone(lerp(1,.45,i/3)*s,h*.4,6,c,x,y+h*(.25+i*.2),z,{ry:i,jit:.09})}
 export function smoke(B,x,y,z,s,n=8,col='#50505c',tint){for(let i=0;i<n;i++){const u=i/n,R=s*(.6+u*2);for(let k=0;k<3;k++)B.ball(R*B.r(.6,1),col,x+u*u*s*8+B.r(-.5,.5)*R,y+u*s*13+B.r(-.4,.4)*R,z-u*s*2+B.r(-.5,.5)*R,{layer:'cloud',d:1,rough:.1,jit:.05,mul:.62+u*.75})}if(tint)B.light(x,y+s,z,tint,2,9)}

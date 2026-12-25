@@ -23,5 +23,6 @@ export const hit=(s,k,o)=>all(s).map(g=>one(s,g,k,o)).some(Boolean);
 export function fill(s){if(!s.goal)s.goal=s.wait?.shift()||next(s,s.goals||0);s.wait??=[];while(s.wait.length<2)s.wait.push(next(s,(s.goals||0)+1+s.wait.length));if(!done(s,s.goal)){const i=s.wait.findIndex(g=>done(s,g));if(i>=0)[s.goal,s.wait[i]]=[s.wait[i],s.goal]}}
 export const turn=s=>{s.wait.push(s.goal);s.goal=s.wait.shift()};
 function one(s,g,k,o={}){if(g.k!==k||g.i!==undefined&&g.i!==o.i||g.h!==undefined&&!(s.o[g.i].thrill>g.h))return false;g.have=k==='chain'?Math.max(g.have,o.n):Math.min(g.need,g.have+1);return true}
-const GIFT=[120,300,600,1200];export const reward=(rate,g)=>GIFT[g?.n]??Math.max(500,Math.round(rate*15));
+export const big=g=>g?.n>5&&g.n%5===4; // every fifth goal is a treasure goal: four times the gold
+const GIFT=[120,300,600,1200];export const reward=(rate,g)=>GIFT[g?.n]??Math.max(500,Math.round(rate*(big(g)?60:15)));
 export const okGoal=g=>!!g&&typeof g.t==='string'&&Number.isFinite(g.need)&&Number.isFinite(g.have)&&(g.i===undefined||[0,1,2].includes(g.i));

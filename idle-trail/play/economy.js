@@ -7,7 +7,7 @@ export const STEPS=[0,...Array.from({length:29},(_,i)=>{const n=10*50**(i/28);re
 export const stepsOf=t=>STEPS[t]||0;
 const nice=n=>{const k=10**Math.max(0,Math.floor(Math.log10(n))-2);return Math.round(n/k)*k};
 // The opening goes fast; from tier 13 every tier is a longer pull than the last, so all three obstacles together take about five hours of play.
-const LONG=t=>1.115**Math.max(0,t-13);
+const LONG=t=>1.13**Math.max(0,t-13);
 // First upgrade in each tier. Fitted by sim.mjs, then smoothed so prices never drop.
 export const FIRST=[0,45,80,120,190,280,440,580,730,1100,1700,2200,3000,4000,5000,7900,10000,13000,19000,27000,40000,72000,92000,120000,155000,270000,350000,470000,600000,770000].map((n,t)=>nice(n*LONG(t)));
 const THRILL=[170,540,1700,8000,21000,130000,480000,2300000,640000000].map((n,i)=>nice(n*(i<8?LONG(NEED[i]):1.25)));

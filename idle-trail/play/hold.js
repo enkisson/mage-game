@@ -49,6 +49,7 @@ export function basicClip(t,th,Y,v=0){const S=FORT(t),s=Y.s,z0=Y.z0/s,z1=Y.z1/s,
     // 8. green fire raining from the wall
     if(on(8)){const n=5,e=z1+1.2,pts=[];for(let i=1;i<=n;i++)pts.push([i===n?0:m*(i%2?-1.9:1.7),0,lerp(z,e,i/n)]);add('green',{d:3.1,a:'run',to:pts,hops:0,name:'Dodge the green fire',gold:1,nt:1.1});z=e;x=0;P.g=[0,1,2,3,4,5].map(i=>T.green+.35+i*.46);for(const q of P.g)ev.sfx.push([q,'fire',.7]);C1.push({t:T.green+.2,off:[3.6,2.2,-6.6],look:[0,.7,1],fov:60},{t:now-.5,off:[4.2,2,-5.6],look:[0,.7,.6],fov:58})}}
   else if(t>=15)run(0,t<20?-6.6:-6.2,5.6);
+  if(v===1&&t<10)for(const k of C1)if(k.t&&k.off&&!k.low)k.off=[-k.off[0],k.off[1],k.off[2]];
   run(0,z1);C1.push({t:Math.max(now-.3,C1.at(-1).t+.4),off:[...BEHIND],look:[0,.8,0],fov:54});
   // the beast: gallops in, leaps clean over the hero, gallops off
   const beast=q=>{if(!on(3))return null;const d=(q-T.beast-.62)*10.5;return Math.abs(d)>17?null:V(-m*d,Math.max(0,2.7*(1-(d/8)**2)),P.bz)};

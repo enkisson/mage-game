@@ -3,9 +3,9 @@ import * as THREE from 'three';
 import {V,lerp,clamp,ss} from '../src/kit.js';
 import {MOOD} from '../src/film.js';
 const col=h=>new THREE.Color(h).toArray(),flat=m=>[m.sun,m.am,m.gl,m.cl,m.rk,m.la??Math.max(1,m.gl),...m.a,...m.b,...m.s,...col(m.f),...col(m.m),...col(m.light||'#ffc88c')];
-const LOOK={...MOOD,day:{...MOOD.day,f:'#b3c3da'},dusk:{...MOOD.dusk,sun:.72,gl:.92,am:2,b:[.1,.17,.3]},storm:{...MOOD.storm,sun:.34,gl:.58,am:2,a:[.4,.24,.56],b:[.05,.05,.15]},blood:{...MOOD.blood,sun:.85,gl:.78,am:2.3,a:[.92,.34,.2],b:[.26,.12,.2]},black:{...MOOD.black,am:14,gl:1.7,la:1.7},
+const LOOK={...MOOD,day:{...MOOD.day,a:[.8,.66,.56],b:[.075,.27,.68],f:'#b3c3da'},dusk:{...MOOD.dusk,sun:.72,gl:.92,am:2,b:[.1,.17,.3]},storm:{...MOOD.storm,sun:.34,gl:.58,am:2,a:[.4,.24,.56],b:[.05,.05,.15]},blood:{...MOOD.blood,sun:.85,gl:.78,am:2.3,a:[.92,.34,.2],b:[.26,.12,.2]},black:{...MOOD.black,am:14,gl:1.7,la:1.7},
   sunset:{sun:.8,gl:.78,la:1.35,s:[1.35,.5,.2],cl:1,rk:1.5,a:[1,.5,.3],b:[.2,.15,.42],f:'#d99a84',m:'#dca3a2',am:1.12,light:'#ffb070'},
-  night:{sun:.6,gl:.52,la:1.95,s:[.46,.55,.85],cl:.75,rk:1.7,a:[.22,.28,.49],b:[.04,.062,.17],f:'#374672',m:'#4b5d8a',am:2.3,light:'#8fb0ff'},
+  night:{sun:.6,gl:.52,la:1.95,s:[.46,.55,.85],cl:.75,rk:1.7,a:[.085,.135,.34],b:[.008,.014,.075],f:'#2f3f6e',m:'#4b5d8a',am:2.3,light:'#8fb0ff'},
   dawn:{sun:.7,gl:.8,la:1.25,s:[1.1,.6,.45],cl:1,rk:1.3,a:[.8,.5,.5],b:[.12,.2,.45],f:'#b99aa8',m:'#c6b8c6',am:1,light:'#ffb48c'},
   rain:{sun:.2,gl:.62,la:1.7,s:[.34,.4,.54],cl:1,rk:1.5,a:[.22,.29,.42],b:[.07,.11,.22],f:'#5b6a84',m:'#76869e',am:1.45,light:'#b9c8e6'}};
 const F=Object.fromEntries(Object.entries(LOOK).map(([k,m])=>[k,flat(m)]));
@@ -26,6 +26,6 @@ export function makeWeather({U,sun,amb,scene}){const cur=F.day.slice(),tmp=F.day
       storm+=clamp(want-storm,-dt/6,dt/6);if(storm>0){mix(cur,F.rain,storm*(DAY[i][0]==='night'?.35:.9),cur)}
       if(storm>.7&&(boltIn-=dt)<=0){boltIn=3.5+Math.random()*7;strike(target(),camPos);thunder()}
       if(bolt>0){bolt=Math.max(0,bolt-dt*3.2);bm.visible=true;bm.material.opacity=bolt>.75||bolt<.5?Math.min(1,bolt*1.4):.15}else bm.visible=false;
-      const a=ride&&rideW>0?mix(cur,F[ride]||F.day,rideW,out):cur,fl=calm?0:bolt*bolt*.9;
+      U.niK.value=(DAY[i][0]==='night'?1-fade:DAY[(i+1)%DAY.length][0]==='night'?fade:0)*(1-.8*storm)*(ride?1-rideW:1);const a=ride&&rideW>0?mix(cur,F[ride]||F.day,rideW,out):cur,fl=calm?0:bolt*bolt*.9;
       sun.intensity=5.2*a[0]+fl*2.2;amb.intensity=.24*a[1]+fl*.5;U.glK.value=a[2]*(1+fl*.6);U.laK.value=a[5];U.clK.value=a[3];U.rimK.value=a[4];U.sA.value.fromArray(a,6);U.sB.value.fromArray(a,9);U.sC.value.fromArray(a,12);U.fogC.value.fromArray(a,15);U.mC.value.fromArray(a,18);sun.color.fromArray(a,21);
       rain.visible=storm>.02&&!(ride==='black'&&rideW>.5);m.uniforms.k.value=storm;m.uniforms.t.value+=dt;const c=m.uniforms.c.value;if(o.near)c.copy(o.look).sub(camPos).normalize().multiplyScalar(12).add(camPos);else c.copy(o.look);m.uniforms.b.value=o.near?30:120;g.setDrawRange(0,o.near?1400:N*2)}}}

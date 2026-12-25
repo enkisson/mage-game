@@ -140,7 +140,7 @@ function treeList(t){const D=dims(t),L=t<5?4:D.R*1.75+(t<10?4:4.5),A=[],add=(fro
   add(11,-L-2.6,-2.8,1.6,B=>crystals(B,6,1.6,'#6fe0d0'));add(13,-L-3.4,1.4,1.5,B=>capHut(B,'#8a6ad8',1.1),{ry:.9});add(13,-L-5.6,3.9,1.5,B=>capHut(B,'#4fa8c8',.95),{ry:1.3});add(13,-L-3.2,5.2,1.4,B=>capHut(B,'#e28a4a',.85),{ry:2});
   add(14,L+6.4,-1,1.4,B=>blocks(B,11),{to:14});add(14,L+5,4.6,2,B=>crane(B,5.2),{to:14,ry:-2.2});
   add(16,L+6.8,5.6,3.1,B=>stones(B,t>=22?'#7ff0ff':'#ffd76a'));
-  if(t>=17)for(const[a,r,y,s]of[[2.5,L+7,9,1.1],[-.75,L+8,11,1.2],[3.9,L+7,13,1.3]])add(17,...at(a,r+(g?4:0)),0,B=>isle(B,s*(g?1.5:1)),{y:y*(g?1.5:1)});
+  if(t>=17)for(const[a,r,y,s]of[[2.5,L+7,9,1.1],[-.75,L+8,11,1.2],[3.9,L+7,13,1.3]])add(17,...at(a,r+(g?13:0)),0,B=>isle(B,s*(g?1.5:1)),{y:y*(g?1.5:1)});
   for(const[a,r]of[[.12,L+4.6],[2.7,L+5],[-.9,L+4],[3.8,L+4.4]])add(18,...at(a,r),1.5,B=>crystals(B,7,2,'#c98bff'));
   for(const q of[-1,1])add(19,q*3.3,L+(g?9:8),1.4,B=>{B.box(1.8,.7,1.8,'#d9d2c0');statue(B,0,.7,0,0,1.9,true)});add(19,L+4.4,-6,2,B=>crane(B,6,wh),{to:19,ry:2.2});add(19,-L-5,-6,1.6,B=>{rtower(B,2.6,{c:wh,c2:'#ddd5c4',half:1});scaf(B,3,3,3)},{to:19});
   for(const[a,r,h]of[[-.45,L+6,7],[3.6,L+6.4,8]])add(20,...at(a,r),2,B=>rtower(B,h,{c:wh,c2:'#ddd5c4',r:1.3,roof:t>=28?'#d9a53a':'#5a86b8',flag:'#e2ae3d',glow:'#ffe28a'}));
