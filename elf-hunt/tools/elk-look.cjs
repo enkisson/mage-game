@@ -19,8 +19,8 @@ const S = {
   far: { t: 5, eye: [-9, 4, 40], at: [0, 9.5, 0], fov: 40 },
   ride: { t: 5, eye: [-5.5, 15, -10], at: [0, 11.6, 5], fov: 62, elf: 'back' },
   foot: { t: 9, eye: [7, 2.2, 17], at: [0, 8.6, 3], fov: 72, elf: [2.6, 0, 6.5] },
-  clay: { t: 0, bare: 1, eye: [19, 7, 9], at: [0, 9.5, 1], fov: 52 },
-  clayside: { t: 0, bare: 1, eye: [23, 8, 1.2], at: [0, 9.5, 1.2], fov: 54 },
+  clay: { t: 0, bare: 1, eye: [22, 8, 11], at: [0, 10.6, 1.5], fov: 60 },
+  clayside: { t: 0, bare: 1, eye: [26, 9, 1.6], at: [0, 10.6, 1.6], fov: 56 },
 };
 const PRE = `const g = window.game, B = g.beast, real = g.renderer.render.bind(g.renderer); g.renderer.render = () => {};
   document.getElementById('menu').hidden = true;

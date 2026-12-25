@@ -71,7 +71,7 @@ Several kinds share each area, and they hunt and avoid each other. You can use t
 
 | Monster | Where | What its fight is about |
 | --- | --- | --- |
-| **Elderhorn** | Forest | Fells the trees you stand in. Lame a leg, climb the flank, reach the crown. |
+| **Elderhorn** | Forest | An elk so old that a tree has grown up through it: left foreleg a trunk on a gripping root foot, an open hollow with an amber heart at the ribs, one horn still bone, the other a living maple. Fells the trees you stand in. Lame a leg, climb the flank, reach the crown. |
 | **Canopy flyer** (to be designed) | Forest | **Your moment:** climb above it, snare it, jump on, ride it down out of the sky. |
 | **Pack wolves** (to be designed) | Forest | Many bodies, one mind. Break the pack before it circles you. |
 | **Wall-climber** (to be designed) | Mountains | Fought on the cliff face. Gives the climbing gear. |

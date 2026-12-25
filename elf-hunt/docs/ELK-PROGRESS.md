@@ -29,6 +29,10 @@ What they agreed on:
 6. Front view: black nose disc, neck a grey post.
 7. Glitches: legs climbed the high rock (trail too close, fixed since), sitting legs skate, a hoof detaches on rising, the walk hitches when the trailing hind leg hits its reach limit.
 
-Round 2 plan: one tree has grown through the animal. Its left foreleg is the trunk on a gripping root foot, the trunk opens at the
+Round 2 build (done): one tree has grown through the animal. Its left foreleg is the trunk on a gripping root foot, the trunk opens at the
 ribs around the heart, stands broken and hollow on the shoulders (a chimney for the call) and runs up the neck and half the face into
 one living bough; the right horn is still bone, broad and palmed. One painted brushwork for hide, bark and bone.
+
+Also in round 2: every fall, rise, sit and call re-timed with weight; blows felt in the ground; faded elven paint on the hide side;
+broader stance and a lower head; real lids and a natural eye on the living side; moss no longer borrows the canopy's dithering.
+Checks before judging: 18 of 18 tests, the playtest, 0.5 ms a frame for the elk, 1.21 M triangles in view.
