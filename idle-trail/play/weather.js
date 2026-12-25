@@ -8,6 +8,7 @@ const LOOK={...MOOD,day:{...MOOD.day,a:[.8,.66,.56],b:[.075,.27,.68],f:'#b3c3da'
   night:{sun:.8,gl:.5,la:2.35,lo:[.74,.88,1.24],hi:[1.16,1.01,.86],s:[.46,.55,.85],cl:.75,rk:1.7,a:[.085,.135,.34],b:[.008,.014,.075],f:'#2f3f6e',m:'#4b5d8a',am:2.3,light:'#8fb0ff'},
   dawn:{sun:.7,gl:.8,la:1.25,s:[1.1,.6,.45],cl:1,rk:1.3,a:[.8,.5,.5],b:[.12,.2,.45],f:'#b99aa8',m:'#c6b8c6',am:1,light:'#ffb48c',lo:[.92,.86,1.18],hi:[1.16,.98,.84]},
   rain:{sun:.2,gl:.62,la:1.7,s:[.34,.4,.54],cl:1,rk:1.5,a:[.22,.29,.42],b:[.07,.11,.22],f:'#5b6a84',m:'#76869e',am:1.45,light:'#b9c8e6'}};
+Object.assign(LOOK,{ember:{sun:.82,gl:.8,la:1.5,s:[1.3,.52,.26],cl:1.1,rk:1.5,a:[.86,.36,.24],b:[.2,.1,.2],f:'#a8685a',m:'#b07464',am:1.35,light:'#ffb070',lo:[.94,.8,1.02],hi:[1.24,1,.76]},dusk2:{sun:.62,gl:.62,la:2,s:[.6,.6,1],cl:.85,rk:1.7,a:[.24,.28,.62],b:[.04,.05,.2],f:'#4a5a96',m:'#6a78b4',am:2.1,light:'#b0b4ff',lo:[.82,.86,1.24],hi:[1.1,1,1]}});
 const F=Object.fromEntries(Object.entries(LOOK).map(([k,m])=>[k,flat(m)]));
 const mix=(a,b,w,o)=>{for(let i=0;i<a.length;i++)o[i]=lerp(a[i],b[i],w);return o};
 // a day lasts about five minutes; now and then a storm blows through
@@ -23,7 +24,7 @@ export function makeWeather({U,sun,amb,scene}){const cur=F.day.slice(),tmp=F.day
     // ride: a look the ride asks for, and how much of it
     update(dt,o){const{camPos,ride,rideW,calm,target,thunder}=o;clock=(clock+dt)%LEN;let t=clock,i=0;while(t>DAY[i][1])t-=DAY[i++][1];const fade=ss(DAY[i][1]-14,DAY[i][1],t);mix(F[DAY[i][0]],F[DAY[(i+1)%DAY.length][0]],fade,cur);
       if(left>0){left-=dt;if(left<=0){want=0;next=140+Math.random()*160}}else if((next=o.young?Math.max(next,40):next-dt)<=0){want=1;left=34+Math.random()*16}
-      storm+=clamp(want-storm,-dt/6,dt/6);if(storm>0){mix(cur,F.rain,storm*(DAY[i][0]==='night'?.35:.9),cur)}
+      if(o.air)mix(cur,F[o.air.look],o.air.w,cur);storm+=clamp(want-storm,-dt/6,dt/6);if(storm>0){mix(cur,F.rain,storm*(DAY[i][0]==='night'?.35:.9),cur)}
       if(storm>.7&&(boltIn-=dt)<=0){boltIn=3.5+Math.random()*7;strike(target(),camPos);thunder()}
       if(bolt>0){bolt=Math.max(0,bolt-dt*3.2);bm.visible=true;bm.material.opacity=bolt>.75||bolt<.5?Math.min(1,bolt*1.4):.15}else bm.visible=false;
       U.niK.value=(DAY[i][0]==='night'?1-fade:DAY[(i+1)%DAY.length][0]==='night'?fade:0)*(1-.8*storm)*(ride?1-rideW:1);const a=ride&&rideW>0?mix(cur,F[ride]||F.day,rideW,out):cur,fl=calm?0:bolt*bolt*.9;
