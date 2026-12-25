@@ -35,7 +35,7 @@ r.toneMapping=THREE.NoToneMapping;r.shadowMap.enabled=true;r.shadowMap.type=THRE
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.4,1300),mats=makeMats({lite:true,fog:'#c4b6c0',fogR:[430,1050],mist:'#c3d6e0',mistP:[-9,.06,.75,0],sky:1,haze:[110,330,.47,0],cloudShade:.34}),U=mats.U;
 const SUN=V(.45,.75,.5).normalize(),sun=new THREE.DirectionalLight('#ffc88c',5.2),amb=new THREE.AmbientLight('#9aa4bc',.24);U.sD.value.copy(SUN);
 sun.castShadow=true;sun.shadow.mapSize.set(2560,4096);sun.shadow.camera.up.set(0,0,-1);sun.shadow.bias=-.0012;sun.shadow.normalBias=.16;scene.add(sun,sun.target,amb);
-const sky=skyDome(U);scene.add(sky);const post=makePost(r),weather=makeWeather({U,sun,amb,scene});
+const sky=skyDome(U);scene.add(sky);const post=makePost(r),weather=makeWeather({U,sun,amb,scene});weather.tone=post.F;
 let q='high',W=1,H=1,padB=0,panel=0,panelT=0,resized=true; // panel: how much of the screen's foot the upgrade card covers completely
 // Resizing wipes the canvas to black, so it waits until just before a frame is drawn (see draw).
 function size(){resized=false;W=innerWidth||W;H=innerHeight||H;const Q=QUAL[q],d=Math.min(devicePixelRatio||1,Q.dpr);r.setPixelRatio(d);r.setSize(W,H,false);post.size(Math.round(W*d),Math.round(H*d),Q.ms,Q.bloom);cam.aspect=W/H;padB=$('low').offsetHeight-54||250;panel=W<=560?Math.max(0,$('card').offsetHeight-24):0;document.documentElement.style.setProperty('--card',$('card').offsetHeight+'px')}
@@ -141,9 +141,9 @@ function paySim(){const a=ride&&rideK>.9?star:null;if(beat?.pay&&(!a||beat.a!==a
   if(!a)return;const o=end();if(o.away.includes(a)&&o.Y.T){const left=()=>(o.Y.ol-a.d)/(speedOf(o,a)*1.15);if(left()<1.05)beat={pay:'chest',a,o,left,t:uT+left(),done:false,g:o.gold.chestGold(o.s.tier,o.s.lv)}}
   else if(lifts.includes(a)&&a.up<0&&a.up>-1.05&&(!lastM||lastM.pay!=='eagle'||lastM.a!==a))beat={pay:'eagle',a,o,t:uT-a.up,done:false,g:o.gold.chestGold(o.s.tier,o.s.lv)*.6}}
 function beatSim(dt){paySim();if(beat?.pay)return;const a=ride&&rideK>.9&&glide.t>=glide.d&&!mist.up&&mist.down<.2?star:null,w=a?.way,go=w&&!siteOf(a)&&!lifts.includes(a)&&!(a.drop>0)&&a.d<w[2]-.2&&a.d!==a.d0;if(a)a.d0=a.d;
-  if(!go){if(beat&&!beat.done){beat=null;arcG.visible=false}beatIn=Math.max(beatIn,.7)}
-  if(beat){if(!beat.done&&uT>=beat.t){beat.done=true;const o=beat.o,p=o.grp.worldToLocal(a.h.root.getWorldPosition(V()));lastM={t:uT,g:beat.g,p,o,used:false,walk:a};if(early!==null){const d=early;early=null;land(d)}}if(beat.done&&(lastM?.used||uT>beat.t+.4)){if(lastM?.used)a&&(a.hop=uT-.12);arcG.visible=false;beat=null;beatIn=1.3+Math.random()*1.3}return}
-  if(!go||(beatIn-=dt)>0)return;const[o,c,len]=w,v=speedOf(o,a)*(o.line.includes(a)?1:1.15),d=a.d+v*1.05;if(d>len-v*.5){beatIn=.5;return}
+  if(!go){if(beat&&!beat.done){beat=null;arcG.visible=false}beatIn=Math.max(beatIn,.3)}
+  if(beat){if(!beat.done&&uT>=beat.t){beat.done=true;const o=beat.o,p=o.grp.worldToLocal(a.h.root.getWorldPosition(V()));lastM={t:uT,g:beat.g,p,o,used:false,walk:a};if(early!==null){const d=early;early=null;land(d)}}if(beat.done&&(lastM?.used||uT>beat.t+.4)){if(lastM?.used)a&&(a.hop=uT-.12);arcG.visible=false;beat=null;beatIn=.9+Math.random()*.9}return}
+  if(!go||(beatIn-=dt)>0)return;const[o,c,len]=w,v=speedOf(o,a)*(o.line.includes(a)?1:1.15),d=a.d+v*1.05;if(d>len-v*.35){beatIn=.5;return}
   beat={t:uT+1.05,o,done:false,g:Math.round(o.gold.moment(Math.max(1,o.s.tier||A.s.tier),0,o.s.lv)*.4)};const ry=spot(c,len,d,wp);arcG.position.set(wp.x,o.Y.floor(wp.x,wp.z),wp.z+o.oz);arcG.rotation.y=ry;arcG.scale.setScalar(o.Y.u*.62);arcG.visible=true}
 // double or nothing: on the way to an obstacle the hero may be dared. The gold from taps then goes into a pot: hit every ring and it pays out twice, miss one and it is gone
 let bet=null,offer=null;const asked=new WeakMap(),betOn=()=>bet&&star===bet.a&&siteOf(star)===bet.o,tapGain=n=>{if(!betOn()||moving)return gain(n);bet.pot+=n;bet.hits++;bet.at=uT;return n*boon()};

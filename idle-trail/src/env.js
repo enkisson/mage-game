@@ -12,11 +12,11 @@ export function makeEnv({G,S,E,T}){
   const wob=(x,z)=>noise(x*.09,z*.09)*.28+noise(x*.3,z*.3)*.1;
   const z1=(P,R,x,z)=>{if(!P)return 0;const d=Math.hypot(x-P[0],z-P[1])/R;return clamp((1.12+wob(x,z)-d)*2.1)};
   const e={G,S,E,T,b:(x,z)=>S?z1(S,bR(T[1]),x,z):0,g:(x,z)=>E?z1(E,gR(T[2]),x,z):0,c:(x,z)=>{if(!G||T[0]<5)return 0;const w=sc(T[0])*5,d=Math.abs(z-G[1])-w;return clamp(1.15+wob(x,z)*1.3-d/(cR(T[0])*.62))},bR:S?bR(T[1]):0,gR:E?gR(T[2]):0};
-  const K=(a)=>a.map(c=>new THREE.Color(c)),ASH=K(['#4a4440','#3d3a3c','#554c43']),DRY=K(['#8a8447','#7c7a40','#948a50']),GOLD=K(T[2]>=19?['#a9b84a','#c4b84e','#93ad48']:['#5fae5a','#74bb58','#4fa060']),ROCK=K(['#7f8590','#747a87','#8c8f94']);
+  const K=(a)=>a.map(c=>new THREE.Color(c)),ASH=K(['#665a52','#544c50','#74655a']),DRY=K(['#8a8447','#7c7a40','#948a50']),GOLD=K(T[2]>=19?['#a9b84a','#c4b84e','#93ad48']:['#5fae5a','#74bb58','#4fa060']),ROCK=K(['#7f8590','#747a87','#8c8f94']);
   e.ground=(x,y,z,n,path)=>{const c=new THREE.Color(groundCol(x,y,z,n,path)),k=Math.floor(hash(Math.floor(x*.7),Math.floor(z*.7))*3),b=e.b(x,z),g=e.g(x,z),r=e.c(x,z),p=path?path(x,z):0;
     if(r>0&&n>.5&&p<.3)c.lerp(ROCK[k],ss(.45,1,r+noise(x*.35,z*.35)*.45)*(T[0]>=15?.95:.6));
     if(g>0&&n>.55){if(p<.3)c.lerp(GOLD[k],g*.9);else if(T[2]>=15)c.lerp(new THREE.Color('#e4d9b8'),g*.7)}
-    if(b>0){const s=T[1]<5?.35:1;c.lerp(DRY[k],ss(0,.35,b)*.85*s);c.lerp(p>.3?new THREE.Color('#6b5a4c'):ASH[k],ss(.3,.75,b)*(T[1]<10?.45:T[1]<15?.72:.95)*s)}
+    if(b>0){const s=T[1]<5?.35:1;c.lerp(DRY[k],ss(0,.35,b)*.85*s);c.lerp(p>.3?new THREE.Color('#927660'):ASH[k],ss(.3,.75,b)*(T[1]<10?.45:T[1]<15?.72:.95)*s)}
     return c};
   // the canyon's far side rears up into bluffs; the blight throws up ridges
   e.lift=(x,z)=>{let h=0;if(G&&T[0]>=10){const S0=sc(T[0]),d=(G[1]-z)-S0*5.6,a=Math.abs(x-G[0]),H=key(T[0],[[10,2.5],[15,6],[20,10],[25,14]]);h+=H*ss(-1,4.5,d)*(1-ss(9,24,d))*ss(S0*5,S0*9,a+noise(x*.2,z*.2)*4)*(.75+.5*noise(x*.11,3))}

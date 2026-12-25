@@ -4,7 +4,7 @@ import {V,lerp,clamp,ss} from '../src/kit.js';
 import {C} from '../src/nature.js';
 import {gd,gw} from '../src/gorge.js';
 import {deckSeg} from '../src/gorge.js';
-import {CLIPS,gt,curve} from '../src/clips.js';
+import {CLIPS,gt,curve,DROP,trolley} from '../src/clips.js';
 import {solidGeo,makeEagle} from './actors.js';
 import {inStyle} from './ways.js';
 
@@ -51,7 +51,7 @@ export function basicClip(t,th,Y,v=0){const L=Y.L,m=v===2?-1:1,em=t>=20?1:m,gm=v
     if(up&&on(8)){last=-3.4}else{last=-(L+.9);const E=up?V(0,4.47,-5.6):V(0,0,-(L+2.4));way('off','',E.toArray(),2,2.6,{quick:1,s:{free:1,warp:up?(k,v)=>{v.z-=.9*Math.sin(k*3.14159);return v}:(k,v,p)=>{v.z=lerp(p.z,E.z,ss(.35,.95,k));return v}}});add('offland',{d:.35,a:'land',face:Math.PI});last=E.z;ev.shakes.push([now-.35,.8])}}
   // 6. zip line off the tower
   const{RA,RB,zip}=ropeLine(t);
-  if(up&&on(8)){way('grab','',zip(.1).add(V(0,-.76,0)).toArray(),on(6)?1.9:1.3,2.2,{quick:on(6),s:{free:1,warp:(k,v)=>{v.z-=1.7*Math.sin(k*3.14159);return v}}});add('zip',{d:2.1,a:'hang',free:1,fn:k=>zip(lerp(.1,.9,k)).add(V(0,-.76,0)),ease:'in',face:Math.PI-.2,name:'Zip line',gold:1,nt:.7});flipTo('hopoff','',-16.4,.5,1.1);ev.sfx.push([T.zip,'zip',1.5]);ev.fx.push({t:now,at:V(0,.1,-16.4),n:20,kind:'dust',pw:1.2});ev.waves.push({t:now,at:V(0,.1,-16.4),s:4,c:'#ffe6a0'});ev.shakes.push([now,.9])}
+  if(up&&on(8)){way('grab','',zip(.1).add(V(0,DROP,0)).toArray(),on(6)?1.9:1.3,2.2,{quick:on(6),s:{free:1,warp:(k,v)=>{v.z-=1.7*Math.sin(k*3.14159);return v}}});add('zip',{d:2.1,a:'hang',free:1,fn:k=>zip(lerp(.1,.9,k)).add(V(0,DROP,0)),ease:'in',face:Math.PI-.2,name:'Zip line',gold:1,nt:.7});flipTo('hopoff','',-16.4,.5,1.1);ev.sfx.push([T.zip,'zip',1.5]);ev.fx.push({t:now,at:V(0,.1,-16.4),n:20,kind:'dust',pw:1.2});ev.waves.push({t:now,at:V(0,.1,-16.4),s:4,c:'#ffe6a0'});ev.shakes.push([now,.9])}
   else if(up){if(last>-5.6)run(-5.6);way('down','',[0,0,-11.4],1.8,5.2,{s:{free:1}});add('downland',{d:.3,a:'land',face:Math.PI});last=-11.4}
   else if(last>-L)run(-L-1.2);
   if(last>z1+.05)run(z1);
@@ -87,10 +87,10 @@ export function makeProps(t,mk,mats,Y,grp){const P={deck:null,grp},d=gd(t),L=Y.L
   if(t>=11)add(mk(B=>{for(let k=0;k<26;k++){const a=k*2.4,r=.35+1.5*((k*.618)%1);B.ball(.26+.34*((k*.377)%1),k%3?'#f4fcfe':'#c4ebf4',Math.cos(a)*r,.55-.42*r*r*.5+((k*.27)%1)*.5,Math.sin(a)*r,{d:1,sq:[1,.85,1]})}for(let k=0;k<14;k++){const a=k*1.9,r=1.7+((k*.53)%1)*.9;B.cone(.12,.5,4,'#dff5fa',Math.cos(a)*r,-.4-((k*.31)%1)*.9,Math.sin(a)*r,{rx:Math.PI})}},5),'spray');
   if(t>=14&&t<25){const N=30,R=i=>1.0*(i<4?.8+i*.05:1-.8*Math.max(0,i/N-.3)/.7);P.seg=[];for(let i=0;i<N;i++){const r=R(i),g=mk(B=>{B.cyl(r,r,1.05,8,i%4<2?'#2a8f9c':'#1f7484',0,0,-.52,{rx:1.57,jit:.07});B.box(r*1.2,.2,1.05,'#e2e8b0',0,-r*.98,0);if(i%2===0&&i>2)B.cone(r*.34,r*1.3,4,'#ffb93a',0,r*.8,0,{rx:-.5})},i+60);g.visible=false;P.seg.push(g);grp.add(g)}
     add(mk(B=>{const c='#2a8f9c';B.ball(1,c,0,.05,.4,{sq:[1,.72,1.35],ry:0,rough:.05,d:2});B.box(.95,.3,1.35,c,0,-.22,1.1,{rx:.06});B.box(.9,.2,1.4,'#e2e8b0',0,-.66,.9,{rx:.3});B.box(.75,.08,1.2,'#a02c40',0,-.36,.95,{rx:.2});for(const q of[-1,1]){B.ball(.2,'#ffd23d',q*.66,.38,.98,{layer:'glow',mul:3,d:1});B.tube([[q*.5,.45,0],[q*.95,.95,-.8],[q*.8,1.45,-1.8]],u=>.19*(1-u*.85),5,'#ffdf9a');B.cone(.45,1.6,4,'#ffb93a',q*.82,0,-.1,{rx:-1.3,rz:-q*.9});for(let k=0;k<3;k++)B.cone(.09,.36,4,'#fff',q*.38,-.2,.9+k*.3,{rx:Math.PI})}}),'sh')}
-  if(t>=20&&t<25)add(mk(B=>{const{RA:A,RB:E,zip}=ropeLine(t),p=[];for(let i=0;i<=10;i++)p.push(zip(i/10));B.tube(p,.055,5,'#e8d3a2',{seg:20});B.cyl(.18,.28,E.y+.6,6,C.woodD,E.x,-.3,E.z);B.ball(.24,'#e8d3a2',E.x,E.y,E.z,{d:1});B.ball(.2,'#e8d3a2',A.x,A.y,A.z,{d:1})}),'rope');
+  if(t>=20&&t<25)add(mk(B=>{const{RA:A,RB:E,zip}=ropeLine(t),p=[];for(let i=0;i<=10;i++)p.push(zip(i/10));B.tube(p,.055,5,'#e8d3a2',{seg:20});B.cyl(.18,.28,E.y+.6,6,C.woodD,E.x,-.3,E.z);B.ball(.24,'#e8d3a2',E.x,E.y,E.z,{d:1});B.ball(.2,'#e8d3a2',A.x,A.y,A.z,{d:1})}),'rope');if(t>=20&&t<25)add(trolley(mk),'trol');
   return P}
 const m4=new THREE.Matrix4(),qt=new THREE.Quaternion(),eu=new THREE.Euler(),one=V(1,1,1),v3=V(0,0,0);
-function basicProps(P,{t,Y,T,on,mid,yW,SP,beast,m,gm,em,over,drop}){const L=Y.L,aim=(g,p,f,u=UP)=>{const x=u.clone().cross(f).normalize();g.position.copy(p);g.quaternion.setFromRotationMatrix(m4.makeBasis(x,f.clone().cross(x),f))};
+function basicProps(P,{t,Y,T,on,mid,yW,SP,beast,m,gm,em,over,drop,zip}){const L=Y.L,aim=(g,p,f,u=UP)=>{const x=u.clone().cross(f).normalize();g.position.copy(p);g.quaternion.setFromRotationMatrix(m4.makeBasis(x,f.clone().cross(x),f))};
   const fallT=z=>on(3)&&z<T.col0+1.6&&z>.3*L+.4?T.collapse+Math.max(0,(T.col0-z)/2.9)+.3:1e9;
   const W=SP;
   return(q,p,idle)=>{const off=!!idle;
@@ -100,7 +100,7 @@ function basicProps(P,{t,Y,T,on,mid,yW,SP,beast,m,gm,em,over,drop}){const L=Y.L,
     if(P.sh){const pl=(g,a)=>{g.visible=!!cv&&a>.1&&a<cv.len-.1;if(!g.visible)return;const d=cv.D(a),u=cv===W?V(-d.y*m,d.x*m,0):UP;aim(g,cv.P(a),d,u.lengthSq()<.01?UP:u)};pl(P.sh,h);P.seg.forEach((g,i)=>pl(g,h-.8-i*.82))}
     if(P.eagle){const e=!off&&on(4),D=T.eD,k=e?(q-T.eagle)/D:-1,g=P.eagle;g.visible=e&&k>-.35&&k<1.35;if(g.visible){const a=k<0?-k/.35:k>1?(k-1)/.35:0,s=k<0?1:-1,u=clamp(k),o=.03,pp=T.pos(T.eagle+u*(D-.01)),nx=T.pos(T.eagle+clamp(u+o)*(D-.01)).sub(T.pos(T.eagle+clamp(u-o)*(D-.01)));nx.y*=.4;if(nx.lengthSq()<1e-4)nx.set(0,0,-1);{const w=1-ss(0,.14,k),l=nx.length();if(w>0)nx.lerp(V(em*.9*l,.1*l,-.4*l),w)}let fall=0;if(drop&&k>T.ek[0]&&k<T.ek[1]){const w=(k-T.ek[0])/(T.ek[1]-T.ek[0]);fall=Math.sin(w*3.14159);pp.add(V(2.6*fall,4.2*fall,-2.4*fall));nx.y=-2.2*ss(.2,.7,w)*(1-ss(.85,1,w))*nx.length()}aim(g,pp.add(k<0?(t<14?V(-7*em*a*a,1.36+7.5*a,9*a):V(-10*em*a*a,1.36+7.5*a,-1.5*a)):V((drop?-7:on(5)?-7*gm:7*em)*a*a,1.36+8*a,-9*a)),nx.normalize());g.scale.setScalar(.92);g.flap(q*(k<0||k>1?9:7.5),k<0?.55:1-.75*fall)}}
     if(P.geyser){const k=!off&&on(5)?q-T.geyser:-1,g=P.geyser;g.visible=k>-.05&&k<1.5;if(g.visible){let H=(gd(t)*.6+5)*Math.max(0,Math.sin(clamp((k+.05)/1.5)*3.14159))**.6;if(k>0)H=Math.min(H,Math.max(.3,T.pos(q).y-yW-.15));g.position.set(T.gx,yW-.2,T.gz);g.scale.set(1.25+.15*Math.sin(q*31),Math.max(.05,H),1.25+.15*Math.cos(q*27));g.rotation.y=q*2.2;const w=P.spray;w.visible=true;const z=clamp(H/5)*(1+.1*Math.sin(q*23));w.position.set(T.gx,yW-.2+H,T.gz);w.scale.set(z,z*(.85+.1*Math.sin(q*19)),z);w.rotation.y=-q*3}else P.spray.visible=false}
-    if(P.rope)P.rope.visible=!!on(8)}}
+    if(P.rope){P.rope.visible=!!on(8);const k=(q-T.zip)/2.1;P.trol.visible=!off&&!!on(8)&&k>-.3&&k<1.3;if(P.trol.visible){P.trol.position.copy(zip(lerp(.1,.9,clamp(k)**2)));P.trol.rotation.y=Math.PI-.2}}}}
 
 export function filmClip(th,t){const F={...CLIPS.gorge,route:inStyle(CLIPS.gorge.route,{'Scale the gate':1,'Leap of faith':1,fling:1})};const flow=(k,T)=>[{t:0,off:[...BEHIND],look:[0,.7,-.6],fov:54},...k.filter(q=>q.t>gt.a+.2&&q.t<T-1.2),{t:T-.2,off:[...BEHIND],look:[0,.8,0],fov:54}];
   if(th>=9&&t>=30)return{...F,route:F.route.map((s,i)=>i===F.route.length-1?{...s,d:.75}:s),full:true,cam:c=>flow(F.cam((c.ride=1,c)),c.T)};
