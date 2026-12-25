@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import {V,lerp,clamp,ss} from '../src/kit.js';
 import {MOOD} from '../src/film.js';
 const col=h=>new THREE.Color(h).toArray(),flat=m=>[m.sun,m.am,m.gl,m.cl,m.rk,m.la??Math.max(1,m.gl),...m.a,...m.b,...m.s,...col(m.f),...col(m.m),...col(m.light||'#ffc88c')];
-const LOOK={...MOOD,day:{...MOOD.day,f:'#b3c3da'},dusk:{...MOOD.dusk,sun:.62,gl:.68,am:1.3,b:[.08,.14,.27]},blood:{...MOOD.blood,sun:.72,gl:.74,am:1.5,a:[.85,.28,.16],b:[.2,.08,.17]},black:{...MOOD.black,am:14,gl:1.7,la:1.7},
+const LOOK={...MOOD,day:{...MOOD.day,f:'#b3c3da'},dusk:{...MOOD.dusk,sun:.62,gl:.68,am:1.3,b:[.08,.14,.27]},blood:{...MOOD.blood,sun:.85,gl:.78,am:2.3,a:[.92,.34,.2],b:[.26,.12,.2]},black:{...MOOD.black,am:14,gl:1.7,la:1.7},
   sunset:{sun:.8,gl:.78,la:1.35,s:[1.35,.5,.2],cl:1,rk:1.5,a:[1,.5,.3],b:[.2,.15,.42],f:'#d99a84',m:'#dca3a2',am:1.12,light:'#ffb070'},
   night:{sun:.6,gl:.52,la:1.95,s:[.46,.55,.85],cl:.75,rk:1.7,a:[.22,.28,.49],b:[.04,.062,.17],f:'#374672',m:'#4b5d8a',am:2.3,light:'#8fb0ff'},
   dawn:{sun:.7,gl:.8,la:1.25,s:[1.1,.6,.45],cl:1,rk:1.3,a:[.8,.5,.5],b:[.12,.2,.45],f:'#b99aa8',m:'#c6b8c6',am:1,light:'#ffb48c'},

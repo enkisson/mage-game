@@ -84,6 +84,14 @@ export function build(i,t,k=1){
   // plants keep their places from tier to tier
   {const B=mk(41);B.far=(x,z)=>pd(x,z)>20;const n=(grand?900:t>=10?760:620)*(i?t?1.3:.62:.8);for(let j=0,c=0;j<6500&&c<n;j++){B.R=rng(j*97+13+i*7e5);const x=B.r(-142,142),z=B.r(i?-190:-112,i?112:100);if(Math.abs(x)>X-2||z<ZE+2||z>ZT-2||!ok(x,z,i&&grand?4:1.4))continue;plant(B,e,x,h(x,z)-.15,z,B.r(1.3,2.25)*(pd(x,z)<8?.75:1));c++}
     for(let j=0;j<(i?520:420);j++){B.R=rng(j*131+7+i*5e5);const x=B.r(-60,60),z=B.r(ZE+4,i?ZT-1:Y.shore-9);if(!ok(x,z,0)||e.b(x,z)>.5)continue;const y=h(x,z),r=B.R();if(r<.3)bush(B,x,y,z,B.r(1,1.7));else if(r<.45)B.rock(B.r(.4,1.1),C.rock,x,y,z);else if(r<.75)B.at(x,y,z,{s:2},()=>tuft(B,0,0,0));else B.at(x,y,z,{s:2},()=>flower(B,0,0,0))}}
+  // what goblins leave around their camp: stumps, felled trunks, torches, skull poles, bones and scorched earth, more of it with every tier
+  if(i&&t&&!grand){const B=mk(47);B.drop=true;const n=34+t*4,R0=s*(Y.L+(t<5?1.5:3));const put=[];for(let j=0,c=0;j<1400&&c<n;j++){B.R=rng(j*173+29);const a=B.r(0,6.283),d=R0*B.r(.8,1.05)+B.R()**1.8*26,x=Math.cos(a)*d,z=Math.sin(a)*d;if(!ok(x,z,.4)||put.some(p=>Math.hypot(p[0]-x,p[1]-z)<6.5))continue;put.push([x,z]);c++;const y=h(x,z),q=B.R(),w=B.r(2.3,3.2);
+      if(q<.3){B.cyl(.42*w,.6*w,.7*w,7,'#6b4a30',x,y-.1,z,{jit:.08});B.cyl(.4*w,.4*w,.06,7,'#d9b27c',x,y+.6*w,z);if(B.R()<.4){B.beam([x,y+.75*w,z],[x+.75*w,y+1.35*w,z+.2],.12,C.woodD);B.box(.12,.5*w,.4*w,'#c9cdd6',x+.05,y+.5*w,z,{layer:'metal'})}}
+      else if(q<.47){const r=B.r(0,3.14),l=1.15*w;for(let k=0;k<3;k++){const o=k===2?0:k-.5,X=x+Math.cos(r)*o*.9*w,Z=z+Math.sin(r)*o*.9*w,H=y+(k===2?1.05:.36)*w;B.beam([X-Math.sin(r)*l,H,Z+Math.cos(r)*l],[X+Math.sin(r)*l,H,Z-Math.cos(r)*l],.36*w,k%2?'#8a623e':'#7a5434',{n:7});B.beam([X-Math.sin(r)*(l+.05),H,Z+Math.cos(r)*(l+.05)],[X+Math.sin(r)*(l+.05),H,Z-Math.cos(r)*(l+.05)],.27*w,'#dcb883',{n:7})}}
+      else if(q<.62){B.beam([x,y-.2,z],[x+.15,y+2.1*w,z],.16*w,C.woodD);B.cyl(.3*w,.18*w,.3*w,6,'#3a3d48',x+.15,y+2.1*w,z);B.flame(x+.15,y+2.3*w,z,.34*w)}
+      else if(q<.76){B.beam([x,y-.2,z],[x+.1,y+1.9*w,z+.1],.13*w,C.woodD);B.at(x+.1,y+1.8*w,z+.1,{s:.95*w,ry:Math.atan2(-x,-z)+3.14},()=>skull(B,0,0,0,1));if(B.R()<.5)B.box(.7*w,.9*w,.06,'#a32b30',x+.1,y+.75*w,z+.12,{ry:B.r(-.3,.3)})}
+      else if(q<.88)for(let k=0;k<5;k++)B.beam([x+B.r(-1.2,1.2),y+.12,z+B.r(-1.2,1.2)],[x+B.r(-1.2,1.2),y+.3,z+B.r(-1.2,1.2)],.2,'#efe6d0');
+      else{for(let k=0;k<3;k++)B.cone(.2*w,B.r(1.4,2.2)*w,5,'#7a5434',x+(k-1)*.7*w,y-.1,z+B.r(-.3,.3),{rx:B.r(-.2,.2),rz:(k-1)*.35})}}}
   if(!i)harbour(mk(53),Y,t,H);else treasure(mk(61),Y,k);
   bury(out);out.far=far(Y,i,t);return out}
 
