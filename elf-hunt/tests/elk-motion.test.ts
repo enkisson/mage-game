@@ -85,7 +85,7 @@ describe('the Elderhorn moves without glitches', () => {
       for (let k = 0; k < 400 || l.swing >= 0; k++) b.update(DT, false);
       b.strike(l); b.strike(l);
       const from = l.foot.clone(); let drag = 0;
-      for (let k = 0; k < 60 * 10.5; k++) { b.update(DT, false); p.copy(mirror(J.hoofF, l.side)).applyMatrix4(b.bones[BONE_INDEX[hoof]]); drag = Math.max(drag, p.distanceTo(from)); }
+      for (let k = 0; k < 60 * 10.5; k++) { b.update(DT, false); p.copy(mirror(J.hoofF, l.side)).applyMatrix4(b.bones[BONE_INDEX[hoof]]); drag = Math.max(drag, Math.hypot(p.x - from.x, p.z - from.z)); /* it may roll onto its side, but not slide */ }
       expect(drag).toBeLessThan(1.1);
     }
   });
@@ -131,6 +131,24 @@ describe('the Elderhorn moves without glitches', () => {
     // along the way the elf walks, from the rump to the stump
     let sunk = 0, where = ""; for (let i = 0; i < P.count; i++) { a.fromBufferAttribute(P, i); if (g.attributes.normal.getY(i) > 0.7 && Math.abs(a.x) < 0.9 && a.z > -4.4 && a.z < 0.2 && a.y > 9.9 && a.y < 11.4) { const k = depth(a); if (k > sunk) { sunk = k; where = a.toArray().map((v) => v.toFixed(2)).join(" "); } } }
     console.log('longest edge', long.toFixed(2), 'deepest the feet sink', sunk.toFixed(2), "at", where); expect(sunk).toBeLessThan(0.4);
+  });
+
+  it('never folds a leg flat or tears the bark open, whichever leg breaks', () => {
+    const g = elkGeometry(), P = g.attributes.position, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, I = g.index!, t = new Vector3(), a = new Vector3(), c = new Vector3();
+    const rest = (v: number, o: Vector3) => o.set(P.getX(v), P.getY(v), P.getZ(v));
+    for (const leg of [0, 1, 2, 3]) {
+      const b = new Beast(new World()), skin = (v: number, o: Vector3) => { const s = rest(v, new Vector3()); o.set(0, 0, 0); for (let j = 0; j < 4; j++) { const w = SW.getComponent(v, j); if (w) o.addScaledVector(t.copy(s).applyMatrix4(b.bones[SI.getComponent(v, j)]), w); } return o; };
+      for (let k = 0; k < 660; k++) b.update(DT, false);
+      b.strike(b.legs[leg]); b.strike(b.legs[leg]);
+      for (let k = 0; k < 198; k++) b.update(DT, false);
+      let torn = 0, all = 0;
+      for (let i = 0; i < I.count; i += 3) { const v = I.getX(i), w = I.getX(i + 1), l0 = rest(v, a).distanceTo(rest(w, c)); if (l0 < 0.02) continue; all++; if (skin(v, a).distanceTo(skin(w, c)) / l0 > 3) torn++; }
+      expect(torn / all, `leg ${leg}`).toBeLessThan(0.006);
+      for (const s of [1, -1]) {
+        const at = (n: BoneName, p: Vector3) => mirror(p, s).applyMatrix4(b.bones[BONE_INDEX[(n + (s > 0 ? 'L' : 'R')) as BoneName]]), S = at('hum' as BoneName, J.shoulder), E = at('rad' as BoneName, J.elbow), C = at('can' as BoneName, J.carpus);
+        expect(S.sub(E).angleTo(C.sub(E)), `elbow, leg ${leg}, side ${s}`).toBeGreaterThan(0.7);
+      }
+    }
   });
 
   it('carries its crown clear of every trunk and bough', () => {

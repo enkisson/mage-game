@@ -235,7 +235,7 @@ const chin = (): void => {
     J(o(1.75, -0.4, s * 0.19), o(2.55, -0.37, s * 0.12), 0.1, 0.09, 0.07, 'lip');
     // cheek: skin that stretches from jaw to jaw, so that nothing shows through at the hinge
     for (let i = 0; i < 9; i++) {
-      const t = i / 8, web: Mat = i > 4 ? 'lip' : 'hide', a = 0.46 + t * 1.02, up = h(a, -0.24 - t * 0.08, s * lerp(0.36, 0.28, t)), dn = o(a, -0.44, s * lerp(0.31, 0.22, t)), m = up.clone().lerp(dn, 0.5).add(V(s * 0.02, 0, 0)).addScaledVector(HEAD_DIR, -0.42 * t * t), w = lerp(0.18, 0.1, t);
+      const t = i / 8, web: Mat = i > 4 ? 'lip' : 'hide', a = 0.46 + t * 1.24, up = h(a, -0.24 - t * 0.08, s * lerp(0.36, 0.28, t)), dn = o(a, -0.44, s * lerp(0.31, 0.22, t)), m = up.clone().lerp(dn, 0.5).add(V(s * 0.02, 0, 0)).addScaledVector(HEAD_DIR, -0.42 * t * t), w = lerp(0.18, 0.1, t);
       cone('head', up, m, w, w * 0.85, 0.12, web, late); J(m, dn, w * 0.85, w, 0.12, web);
     }
   }
@@ -243,7 +243,7 @@ const chin = (): void => {
   ell('jaw', o(1.6, -0.52, 0), 0.2 * S, 0.1 * S, 0.78 * S, 0.12, 'hide', wide, late);
   ell('jaw', o(1.85, -0.45, 0), 0.215 * S, 0.1 * S, 0.66 * S, 0.08, 'lip', wide, late);
   // a tongue with a groove; the teeth are set in later, too small to carve
-  ell('jaw', o(1.85, -0.42, 0.05), 0.1 * S, 0.12 * S, 0.55 * S, 0.05, 'tongue', wide, late); ell('jaw', o(1.85, -0.42, -0.05), 0.1 * S, 0.12 * S, 0.55 * S, 0.05, 'tongue', wide, late);
+  ell('jaw', o(1.75, -0.36, 0.06), 0.12 * S, 0.17 * S, 0.62 * S, 0.05, 'tongue', wide, late); ell('jaw', o(1.75, -0.36, -0.06), 0.12 * S, 0.17 * S, 0.62 * S, 0.05, 'tongue', wide, late);
   ell('jaw', o(2.32, -0.38, 0), 0.11 * S, 0.05 * S, 0.17 * S, 0.06, 'tongue', wide, late);
 };
 ell('head', h(1.98, -0.43, 0), 0.215 * S, 0.17 * S, 0.7 * S, 0.05, 'skin', face, carve);
@@ -688,7 +688,7 @@ for (const part of parts) {
     // the great forms before the small ones: one silvered top plane where the sky falls on it, one quiet dark beneath
     if (bark > 0.05 && y < 13 && y > 1.2) {
       const e = 0.55, gx = field(x + e, y, z, ...q) - field(x - e, y, z, ...q), gy = field(x, y + e, z, ...q) - field(x, y - e, z, ...q), gz = field(x, y, z + e, ...q) - field(x, y, z - e, ...q), up = gy / (Math.hypot(gx, gy, gz) || 1) + gz * 0.1;
-      w = mixc(w, WOODD, smooth(0.12, -0.35, up) * 0.62); w = mixc(w, PALE, smooth(0.1, 0.62, up) * (1 - smooth(0.45, 0.95, rel) * 0.7) * smooth(4.5, 7.5, y) * 0.6);
+      w = mixc(w, WOODD, smooth(0.06, -0.4, up) * 0.6); w = mixc(w, PALE, smooth(0.1, 0.62, up) * (1 - smooth(0.45, 0.95, rel) * 0.6) * smooth(4.5, 7.5, y) * 0.82);
     }
     // where stump, bole and shoulder run together the trunk keeps one straight grain, with dark furrows in it
     if (bole0 > 0) { const g = Math.atan2(z - 2.85, x - 0.9), v = noise(g * 5.5 + noise(y * 0.7, 3) * 1.6, y * 0.32 + 9), fine = noise(g * 17, y * 0.9); w = mixc(w, WOOD, bole0 * 0.5); w = mixc(w, WOODD, bole0 * clamp(smooth(0.5, 0.3, v) * 0.85 + smooth(0.45, 0.2, fine) * 0.4, 0, 0.9)); w = mixc(w, PALE, bole0 * smooth(0.6, 0.8, v) * 0.35); }
@@ -696,6 +696,8 @@ for (const part of parts) {
     cave *= smooth(11.7, 10.9, y);
     c = mixc(c, w, bark);
     c = mixc(c, mixc(mixc(BONE, BONED, Math.min(0.6, smooth(14.4, 12.6, y) * 0.45 + smooth(0.3, 0.9, rel) * 0.35)), BONED, smooth(0.5, 0.85, drift) * 0.2), bone);
+    // the rim of the palm is stained dark, so that the pale blade is drawn clear of whatever stands behind it
+    if (bone > 0 && x < -1.7 && y > 13.2) c = mixc(c, WOODD, bone * smooth(0.75, 0.35, Math.abs(n.dot(PALM.W))) * 0.62);
     c = mixc(c, HEARTWOOD, cave * 0.85);
     // moss lies on everything that faces the sky
     const mossy = clamp(smooth(0.15, 0.8, n.y) * bark * (0.45 + drift) * smooth(12.2, 11.0, y) + smooth(0.45, 0.95, n.y) * smooth(7.6, 8.6, y) * smooth(4.4, 2.8, z) * smooth(-5.2, -3.6, z) * (drift - 0.12) * (1 - hair) + bark * smooth(-0.3, 0.7, n.y) * smooth(2.2, 0.6, y) * 0.2, 0, 1) * (1 - cave) * (1 - bone) * (al > 0.2 && y > 9.6 ? 0.2 : 1) * (z < -3 && y < 5 ? 0.25 : 1) * lerp(1, smooth(0.42, 0.62, drift), smooth(8.0, 9.0, y) * 0.75);

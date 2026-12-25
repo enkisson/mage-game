@@ -170,3 +170,5 @@ Round 8, in order (check every pose from the game camera, not only in clay):
 3. Walk: straight column at midstance, shoulder drop, twice the pelvis drop, neck and crown late.
 4. Fall buckles at once; kneel pitches (croup high); toes above the soil; brace leg straight.
 5. Mouth never see-through. 6. Leg hair falls with gravity. 7. Shoulder smear. 8. Heart an ember at rest, seedling dark in the flare. 9. Antler edges.
+
+Round 8 done so far: seat and kneel re-posed so that no elbow folds flat (it was 11 degrees, now over 40), thigh and rump spread under weight, knees and hocks grown into the bone with roots down the trunk shin, straight grain on the shoulder, leg hair that lies down, body steps like columns with shoulder blades that rise under load, the broken leg gives at once, kneel pitched with the croup high, toes above the soil, a solid mouth, heart an ember at rest with the seedling dark against the blaze when exposed, dark rim on the bone palm. New test: no leg folds flat and no skin tears, whichever leg breaks. `tools/pose.ts` prints joint heights, angles and stretch.

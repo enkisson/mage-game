@@ -204,7 +204,7 @@ ${STROKES}
         d = min(d, leafy(p, vec3(.14, .41, .01), normalize(vec3(.75, -.66, .1)), .4)); return min(d, leafy(p, vec3(.12, .41, -.01), normalize(vec3(.12, -1., -.1)), .36));
       }\n` + s.fragmentShader.replace('#include <color_fragment>', `
       vec3 nn = normalize(vN), vd = normalize(-vV), dir = refract(normalize(vE), normalize(vM), .8); float face = clamp(dot(nn, vd), 0., 1.);
-      float beat = pow(.5 + .5 * sin(uPulse), 2.), wake = clamp(uOpen + uCall, 0., 1.), life = ${seed ? '.5 + beat * .14 + uHeat * .1 + wake * .75' : '.78 + beat * .2 + uHeat * .12 + uCall * .3'};
+      float beat = pow(.5 + .5 * sin(uPulse), 2.), wake = clamp(uOpen + uCall, 0., 1.), life = ${seed ? '.3 + beat * .14 + uHeat * .1 + wake * .82' : '.78 + beat * .2 + uHeat * .12 + uCall * .3'};
       // it is painted like the rest of the animal: broad dabs of the brush, each a shade of its own
       vec3 mt = normalize(cross(vM, vec3(.3, .1, 1.)) + 1e-3), dab = strokes(vP * 1.0, mt, normalize(vM), vec3(.34), .2);
       float len = 2. * max(.12, -dot(vP, dir)), mid = max(0., -dot(vP, dir)), near = length(vP + dir * mid);
@@ -218,10 +218,10 @@ ${STROKES}
       ${seed ? `// the sprout: the ray is walked to where it passes closest
       float st = 0., md = 1.; for (int i = 0; i < 14; i++) { float d = sprout((vP + dir * st) * 1.02); md = min(md, d); st += max(d * .85, .03); if (st > len) break; }
       float w = max(fwidth(md), .006), body = 1. - smoothstep(-w * .5, w * 1.5, md - .004); vec3 at = vP + dir * min(st, len);
-      // asleep it is a dark thing in the resin with light behind it; woken, it burns
+      // asleep it is a dark thing in the resin; woken, it stands black against the blaze
       float behind = exp(-max(md, 0.) * 3.2); c += vec3(.85, .34, .035) * behind * (.4 + .3 * beat) * (1. - body);
-      vec3 sleep = mix(vec3(.14, .035, .008), vec3(.34, .3, .03), smoothstep(.05, .3, at.y)) * (.8 + .5 * dab.x), fire = mix(vec3(1.7, 1.05, .4), vec3(1.35, 1.45, .5), smoothstep(-.05, .35, at.y));
-      c += vec3(1.2, .5, .07) * exp(-max(md, 0.) * 15.) * wake * (.6 + .4 * beat); c = mix(c, mix(sleep / max(life, .3), fire, wake), body * .93);` : ''}
+      vec3 sleep = mix(vec3(.14, .035, .008), vec3(.34, .3, .03), smoothstep(.05, .3, at.y)) * (.8 + .5 * dab.x), fire = mix(vec3(.2, .03, .004), vec3(.3, .12, .01), smoothstep(-.05, .35, at.y)) * (.8 + .5 * dab.x);
+      c += vec3(1.2, .5, .07) * exp(-max(md, 0.) * 15.) * wake * (.45 + .3 * beat); c = mix(c, mix(sleep / max(life, .3), fire, wake), body * .96);` : ''}
       c *= life * mix(.3, 1., smoothstep(.0, .5, face));
       // light that has come right through gathers along the lower edge
       c += vec3(.9, .2, .01) * pow(1. - face, 2.2) * smoothstep(.3, -.7, nn.y) * .7;
