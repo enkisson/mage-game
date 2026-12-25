@@ -363,11 +363,13 @@ export class Beast {
       if (l.swing < 0) this.lag = Math.max(this.lag, -along - lead);
       const late = moving && -along > lead + 0.12 && this.legs[i ^ 1].swing < 0 && this.legs.filter((o) => o.swing >= 0).length < 2;
       const props = sits && this.sit > 0.03 && this.sit < 0.98 && !l.braced && this.legs[i ^ 1].swing < 0 && along + rest.z > stand + 0.35 && (l.foot.distanceTo(this.pos) >= this.legs[i ^ 1].foot.distanceTo(this.pos) || this.legs[i ^ 1].braced);
-      const start = props || (brace > 0 && l.swing < 0 && off > 0.7 && !l.braced) ? true : failed > 0.02 ? false : moving ? (ph < l.last && along < lead * 0.35) || late : !busy && off > 0.55 && this.mood !== 'bugle' && this.legs.every((o) => o.swing < 0);
+      // half way up, between one heave and the next, the leg that caught it is gathered back under the chest
+      const mate = this.legs[i ^ 1], gathers = l.front && mate.down > 0 && mate.down < RISE - 1.95 && brace <= 0 && l.down <= 0;
+      const start = props || (gathers && l.swing < 0 && off > 0.9) || (brace > 0 && l.swing < 0 && off > 0.7 && !l.braced) ? true : failed > 0.02 ? false : moving ? (ph < l.last && along < lead * 0.35) || late : !busy && off > 0.55 && this.mood !== 'bugle' && this.legs.every((o) => o.swing < 0);
       l.last = ph;
       const stamps = l.heavy > 0 && sing >= 0 && sing < 1;
       if (l.swing < 0 && (start || stamps)) { l.swing = 0; l.from.copy(l.foot); l.high = props ? 0.7 : brace > 0 ? 0.85 : l.heavy ? 1.05 : l.front ? 1.3 : 1.05; l.off.set(0, 0, 0); l.offV.set(0, 0, 0); l.doing = ''; }
-      const doing = stamps ? 'stamp' : givesWay ? 'give' : sits ? 'prop' : brace > 0 ? 'brace' : 'step';
+      const doing = stamps ? 'stamp' : givesWay ? 'give' : sits ? 'prop' : gathers ? 'gather' : brace > 0 ? 'brace' : 'step';
       if (l.swing >= 0) {
         const path = (k: number, out: Vector3) => {
           if (stamps) return out.set(l.from.x, l.from.y + 1.75 * smooth(0, 0.62, k) * (1 - Math.pow(clamp((k - 0.78) / 0.22, 0, 1), 2)), l.from.z);
@@ -375,7 +377,7 @@ export class Beast {
           out.set(lerp(l.from.x, p.x, e), 0, lerp(l.from.z, p.z, e));
           return out.setY(Math.max(lerp(l.from.y, p.y, e), height(out.x, out.z)) + arc * l.high);
         };
-        const pace = dt / (sits ? 0.52 : brace > 0 ? (l.front ? 0.62 : 0.7) : cycle * SWING * (moving ? 1 : 0.8)), turned = l.doing && l.doing !== doing;
+        const pace = dt / (sits ? 0.52 : gathers ? 0.8 : brace > 0 ? (l.front ? 0.62 : 0.7) : cycle * SWING * (moving ? 1 : 0.8)), turned = l.doing && l.doing !== doing;
         // already in the air when everything changes: it goes on from where it is, as fast as it was, and reaches for the new place
         if (turned && !stamps) { const k = l.swing = Math.min(l.swing, 0.4), e = k * k * (3 - 2 * k); l.from.set((l.foot.x - p.x * e) / (1 - e), height(l.foot.x, l.foot.z), (l.foot.z - p.z * e) / (1 - e)); }
         if (turned) { l.mix = 1; l.toe[1] = l.toe[0]; l.fold[1] = l.fold[0]; }
