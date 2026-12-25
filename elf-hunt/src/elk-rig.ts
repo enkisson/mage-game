@@ -1,49 +1,101 @@
-import { Matrix4, Quaternion, Vector3 } from 'three';
+import { CatmullRomCurve3, Matrix4, Quaternion, Vector3 } from 'three';
+import { clamp } from './math';
 
 /**
  * The Elderhorn's skeleton at rest, standing square with its hooves on y = 0.
  * +z is ahead, +y is up, +x is the animal's left. Metres.
  * Every bone's matrix carries points straight from this resting space into the world, so the
  * sculpted skin, the solids you climb and the decorations all share one set of numbers.
+ *
+ * One tree has grown up through the animal. Its left foreleg is the trunk, standing on a root foot;
+ * the trunk opens at the ribs, where the heart hangs; a stump stands broken on the shoulders; and
+ * the bark runs on up the neck and half the face into one living bough. The right horn is still bone.
  */
 export const BONES = [
   'loin', 'chest', 'pelvis', 'tail', 'neck1', 'neck2', 'neck3', 'head', 'jaw', 'earL', 'earR',
   'scapL', 'humL', 'radL', 'canL', 'hoofFL', 'scapR', 'humR', 'radR', 'canR', 'hoofFR',
   'femL', 'tibL', 'metL', 'hoofHL', 'femR', 'tibR', 'metR', 'hoofHR',
+  'toe0', 'toe1', 'toe2', 'toe3', 'toe4',
 ] as const;
 export type BoneName = (typeof BONES)[number];
 export const BONE_INDEX = Object.fromEntries(BONES.map((b, i) => [b, i])) as Record<BoneName, number>;
 
 /** The sculpture is modelled low; these stand it up on long legs (and bring a height back down). */
-export const lift = (y: number) => (y < 5.3 ? y * 1.16 : y + 0.848);
-export const unlift = (y: number) => (y < 6.148 ? y / 1.16 : y - 0.848);
+export const lift = (y: number) => (y < 5.3 ? y * 1.25 : y + 1.325);
+export const unlift = (y: number) => (y < 6.625 ? y / 1.25 : y - 1.325);
 const V = (x: number, y: number, z: number) => new Vector3(x, lift(y), z);
 const D = (x: number, y: number, z: number) => new Vector3(x, y, z);
+/** Any resting point given in the sculpture's own low coordinates. */
+export const low = V;
+
 /** Joint pivots, for the left side; the right is mirrored. */
 export const J = {
   loin: V(0, 8.0, -0.8), chest: V(0, 8.0, 0.6), pelvis: V(0, 8.0, -2.0), tail: V(0, 8.3, -4.9),
-  neck1: V(0, 7.9, 3.6), neck2: V(0, 9.7, 5.0), neck3: V(0, 11.0, 6.0), head: V(0, 11.9, 6.8), jaw: V(0, 11.35, 7.2), ear: V(0.5, 12.05, 6.95),
-  scap: V(0.95, 8.9, 2.7), shoulder: V(1.3, 6.45, 3.9), elbow: V(1.25, 5.35, 2.65), carpus: V(1.2, 3.05, 2.95), fetF: V(1.2, 0.98, 2.85), hoofF: V(1.2, 0, 3.15),
-  hip: V(0.95, 7.6, -3.4), stifle: V(1.35, 5.6, -2.45), hock: V(1.2, 3.45, -4.5), fetH: V(1.2, 1.0, -4.25), hoofH: V(1.2, 0, -3.95),
+  neck1: V(0, 7.9, 3.6), neck2: V(0, 9.7, 5.0), neck3: V(0, 11.0, 6.0), head: V(0, 11.9, 6.8), jaw: V(0, 11.42, 7.05), ear: V(0.55, 12.1, 6.9),
+  scap: V(1.05, 8.9, 2.7), shoulder: V(1.45, 6.45, 3.9), elbow: V(1.42, 5.35, 2.65), carpus: V(1.38, 3.05, 2.95), fetF: V(1.36, 0.98, 2.85), hoofF: V(1.36, 0, 3.15),
+  hip: V(0.98, 7.6, -3.4), stifle: V(1.4, 5.6, -2.45), hock: V(1.24, 3.45, -4.5), fetH: V(1.24, 1.0, -4.25), hoofH: V(1.24, 0, -3.95),
 };
 export const mirror = (v: Vector3, side: number) => new Vector3(v.x * side, v.y, v.z);
 
-/** Head space: a = metres from the poll toward the nose, u = up off the face, s = to the left. */
-export const HEAD_DIR = D(0, -0.5, 0.866), HEAD_UP = D(0, 0.866, 0.5), POLL = V(0, 12.0, 6.9);
-export const onHead = (a: number, u: number, s: number) => POLL.clone().addScaledVector(HEAD_DIR, a).addScaledVector(HEAD_UP, u).add(D(s, 0, 0));
+/** Head space: a = along the face from the poll toward the nose, u = up off the face, s = to the left. */
+export const HEAD_DIR = D(0, -0.5, 0.866), HEAD_UP = D(0, 0.866, 0.5), POLL = V(0, 12.0, 6.9), HEAD_SIZE = 1.15;
+export const onHead = (a: number, u: number, s: number) => POLL.clone().addScaledVector(HEAD_DIR, a * HEAD_SIZE).addScaledVector(HEAD_UP, u * HEAD_SIZE).add(D(s * HEAD_SIZE, 0, 0));
+/** The mouth is sculpted open this far, in radians, so that it has an inside; at rest it is held shut. */
+export const JAW_REST = 0.36;
 
-/** The crown: living boughs that sweep up, out and back. Left side, resting space. */
-export interface Bough { pts: Vector3[]; ra: number; rb: number; solid: boolean }
-const B = (ra: number, rb: number, solid: boolean, ...p: [number, number, number][]): Bough => ({ pts: p.map((q) => V(...q)), ra, rb, solid });
+/** The heart of amber hangs in a hollow of the trunk, behind the left shoulder. */
+export const HEART = V(0.98, 7.0, 0.05);
+/** The old trunk stands broken on the shoulders. It is hollow right down to the heart. */
+export const STUMP = { base: V(0.42, 8.7, 1.9), rim: V(0.3, 11.5, 1.35), r: 0.95 };
+
+/** The root foot: five toes that clutch when it is lifted and spread to take hold of the ground. */
+export const TOES: { a: Vector3; b: Vector3 }[] = [
+  [[1.2, 0.62, 3.3], [0.82, 0.03, 4.7]], [[1.62, 0.62, 3.25], [2.3, 0.03, 4.55]], [[1.78, 0.62, 2.9], [3.0, 0.03, 2.75]], [[1.42, 0.62, 2.6], [1.7, 0.03, 1.25]], [[1.1, 0.62, 2.75], [0.3, 0.03, 1.95]],
+].map(([a, b]) => ({ a: V(a[0], a[1], a[2]), b: V(b[0], b[1], b[2]) }));
+
+/** The amber in each knee, for the left side: where its face is and which way it looks. */
+export const KNOTS = {
+  front: { at: V(1.74, 3.08, 3.3), dir: D(0.78, 0.05, 0.62).normalize(), r: 0.36 },
+  hind: { at: V(1.58, 3.52, -4.42), dir: D(0.97, 0.05, 0.24).normalize(), r: 0.34 },
+  trunk: { at: V(1.98, 3.12, 3.42), dir: D(0.8, 0.04, 0.6).normalize(), r: 0.44 },
+};
+export const knotOf = (front: boolean, side: number) => (front ? (side > 0 ? KNOTS.trunk : KNOTS.front) : KNOTS.hind);
+
+/** What grows from its head: living boughs from the left of the skull, one great palmed horn from the right. */
+export interface Bough { curve: CatmullRomCurve3; ra: number; rb: number; solid: boolean; bone: boolean; pts: Vector3[] }
+const B = (bone: boolean, ra: number, rb: number, solid: boolean, ...p: [number, number, number][]): Bough => {
+  const pts = p.map((q) => V(...q));
+  return { pts, curve: new CatmullRomCurve3(pts, false, 'centripetal'), ra, rb, solid, bone };
+};
 export const CROWN: Bough[] = [
-  B(0.36, 0.11, true, [0.42, 12.55, 7.0], [1.05, 13.4, 6.1], [2.2, 14.5, 5.0], [3.45, 15.9, 4.3], [4.15, 17.4, 4.3], [4.2, 18.7, 5.0]),
-  B(0.2, 0.05, false, [0.55, 12.8, 6.9], [0.95, 13.0, 8.0], [1.2, 13.5, 9.1], [1.15, 14.4, 9.8]),
-  B(0.2, 0.05, false, [1.1, 13.5, 6.0], [1.9, 13.8, 7.1], [2.5, 14.6, 8.0], [2.6, 15.6, 8.4]),
-  B(0.22, 0.05, true, [2.15, 14.45, 5.05], [3.2, 14.8, 5.9], [4.3, 15.6, 6.5], [4.8, 16.7, 6.8]),
-  B(0.22, 0.05, true, [2.9, 15.2, 4.55], [2.7, 16.6, 3.6], [2.3, 18.0, 3.2], [2.4, 19.2, 3.7]),
-  B(0.16, 0.05, false, [3.5, 16.0, 4.3], [4.7, 16.6, 3.6], [5.3, 17.6, 3.3]),
-  B(0.14, 0.04, false, [1.5, 13.9, 5.6], [1.2, 15.1, 4.7], [1.0, 16.4, 4.5]),
+  // the living bough: up, out, and bowed back over the head like a tree on a windy ridge
+  B(false, 0.42, 0.1, true, [0.42, 12.45, 7.0], [0.95, 13.3, 6.55], [1.9, 14.3, 5.8], [2.85, 15.6, 5.3], [3.25, 17.1, 5.4], [2.75, 18.5, 5.8], [1.7, 19.4, 6.1]),
+  B(false, 0.23, 0.06, false, [1.2, 13.58, 6.35], [1.7, 14.0, 7.5], [2.3, 14.7, 8.6], [2.4, 15.9, 9.3]),
+  B(false, 0.25, 0.06, true, [1.95, 14.35, 5.78], [3.3, 14.85, 6.1], [4.5, 15.7, 6.5], [5.1, 17.0, 6.5]),
+  B(false, 0.23, 0.06, true, [2.8, 15.5, 5.32], [3.3, 16.4, 4.2], [3.4, 17.8, 3.3], [3.8, 19.0, 3.1]),
+  B(false, 0.2, 0.05, false, [3.22, 16.9, 5.35], [2.2, 17.25, 4.95], [1.0, 17.7, 4.85], [-0.2, 18.6, 5.1]),
+  B(false, 0.17, 0.055, false, [0.72, 12.95, 6.78], [0.85, 13.25, 7.9], [1.1, 13.95, 8.8]),
+  B(false, 0.17, 0.05, false, [2.15, 14.6, 5.65], [1.5, 15.5, 5.35], [0.6, 16.2, 5.6], [-0.1, 17.1, 6.0]),
+  B(false, 0.16, 0.05, false, [3.3, 14.85, 6.1], [4.5, 14.9, 5.1], [5.4, 15.4, 4.3]),
+  // the horn of bone, broad as a table, where the elves have hung their lanterns
+  B(true, 0.34, 0.3, true, [-0.42, 12.45, 7.0], [-1.15, 12.95, 6.8], [-2.1, 13.45, 6.3], [-3.0, 14.3, 5.75]),
+  B(true, 0.3, 0.22, true, [-3.0, 14.3, 5.75], [-3.65, 15.6, 5.4], [-4.15, 17.0, 5.15]),
+  B(true, 0.18, 0.05, false, [-0.62, 12.6, 7.0], [-0.82, 12.8, 8.15], [-1.0, 13.55, 9.15]),
+  B(true, 0.17, 0.05, false, [-1.8, 13.3, 6.5], [-2.05, 13.6, 7.7], [-2.15, 14.5, 8.7]),
+  B(true, 0.18, 0.05, false, [-2.95, 14.6, 5.95], [-2.75, 15.3, 7.2], [-2.6, 16.5, 7.8]),
+  B(true, 0.18, 0.05, false, [-3.3, 15.8, 5.8], [-2.9, 17.0, 6.6], [-2.7, 18.3, 6.6]),
+  B(true, 0.18, 0.05, false, [-3.9, 16.8, 5.3], [-3.6, 18.2, 5.7], [-3.7, 19.4, 5.3]),
+  B(true, 0.18, 0.05, false, [-4.35, 16.8, 4.95], [-4.85, 18.0, 4.8], [-4.95, 19.2, 4.3]),
+  B(true, 0.18, 0.05, true, [-4.2, 15.7, 5.05], [-5.3, 16.25, 4.5], [-5.85, 17.35, 4.1]),
+  B(true, 0.2, 0.16, false, [-3.45, 14.7, 5.4], [-4.3, 14.7, 4.75], [-4.85, 14.95, 4.3]),
 ];
+/** How thick a bough is a fraction t along it. */
+export const girth = (b: Bough, t: number) => b.ra + (b.rb - b.ra) * Math.pow(t, 0.8);
+
+/** The crown bends like a loaded tree: `lag` is how far, in metres, a bough 8 m from the skull trails behind. */
+const bough = (p: Vector3) => { const k = clamp((p.distanceTo(POLL) - 0.9) / 7.1, 0, 1.25), h = clamp((p.y - POLL.y - 0.4) / 1.6, 0, 1); return k * k * h; };
+export const flex = (p: Vector3, lag: Vector3, out: Vector3) => { const k = bough(p); return out.copy(p).addScaledVector(lag, k); };
+export const FLEX_GLSL = `vec3 flexed(vec3 p, vec3 lag){ vec3 d = p - vec3(${[POLL.x, POLL.y, POLL.z].map((v) => v.toFixed(3)).join(', ')}); float k = clamp((length(d) - .9) / 7.1, 0., 1.25); return p + lag * k * k * clamp((d.y - .4) / 1.6, 0., 1.); }`;
 
 /** Turn about a resting-space pivot. */
 export function about(p: Vector3, q: Quaternion, out: Matrix4, s = 1) {
@@ -64,6 +116,3 @@ export function segment(a: Vector3, b: Vector3, A: Vector3, Bw: Vector3, side: V
   tmp.copy(a).applyMatrix4(out);
   return out.setPosition(A.x - tmp.x, A.y - tmp.y, A.z - tmp.z);
 }
-/** Any resting point given in the sculpture's own low coordinates. */
-export const low = V;
-export const HEART = V(0, 7.15, 0.35);

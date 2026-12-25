@@ -3,10 +3,14 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng } from './math';
 
 export const windTime = { value: 0 };
+/** A ring of moving air: centre x and z, how far it has spread, and how strong it still is. */
+export const gust = { value: new THREE.Vector4(0, 0, -99, 0) };
 export const viewSize = { value: new THREE.Vector2(1, 1) };
 
 /** Add a gentle sway to a leafy material. `amp` is metres at one unit of height or spread. */
 export function sway<T extends THREE.Material>(m: T, amp: number, byHeight: boolean, clearView = false): T {
+  // each kind of sway is its own shader; without this they would all share whichever was built first
+  m.customProgramCacheKey = () => `sway ${amp} ${byHeight} ${clearView}`;
   m.onBeforeCompile = (s) => {
     // both sides of a leaf take the light of the clump or meadow it belongs to
     s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
@@ -16,8 +20,8 @@ export function sway<T extends THREE.Material>(m: T, amp: number, byHeight: bool
       if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > smoothstep(5.5, 10.0, nearBy)) discard;`)
       .replace('void main() {', 'uniform vec2 viewSize;\nvoid main() {');
     s.uniforms.viewSize = viewSize;
-    s.uniforms.uWind = windTime;
-    s.vertexShader = 'uniform float uWind;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    s.uniforms.uWind = windTime; s.uniforms.uGust = gust;
+    s.vertexShader = 'uniform float uWind; uniform vec4 uGust;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       #ifdef USE_INSTANCING
         vec3 at = instanceMatrix[3].xyz;
       #else
@@ -26,7 +30,9 @@ export function sway<T extends THREE.Material>(m: T, amp: number, byHeight: bool
       float ph = uWind * 1.4 + at.x * 0.21 + at.z * 0.17;
       float k = ${amp.toFixed(3)} * ${byHeight ? 'max(position.y, 0.0)' : 'length(position)'};
       transformed.x += (sin(ph) + 0.4 * sin(ph * 2.7 + position.y * 3.0)) * k;
-      transformed.z += cos(ph * 0.83 + 1.0) * k * 0.7;`);
+      transformed.z += cos(ph * 0.83 + 1.0) * k * 0.7;
+      vec2 off = at.xz - uGust.xy; float ring = length(off), push = uGust.w * exp(-pow((ring - uGust.z) / 5.0, 2.0)) * smoothstep(1.0, 4.0, ring);
+      transformed.xz += off / max(ring, 0.01) * push * ${byHeight ? 'max(position.y, 0.0)' : 'min(length(position), 1.0) * 0.5'}; ${byHeight ? 'transformed.y *= 1.0 - min(push, 0.8) * 0.45;' : ''}`);
   };
   return m;
 }

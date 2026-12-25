@@ -209,10 +209,11 @@ export class Game {
     }
     const bd = clamp(1 - this.beast.pos.distanceTo(m.pos) / 90, 0, 1);
     for (const v of this.beast.voices) { if (v === 'bugle') this.sound.bugle(bd); else this.sound.groan(bd * (v === 'huff' ? 0.5 : 0.8), v === 'huff'); }
-    for (const f of this.beast.footfalls) {
-      const near = clamp(1 - f.distanceTo(m.pos) / 60, 0, 1) ** 1.6;
-      if (near > 0.02) { this.sound.thud(near); this.shake = Math.max(this.shake, near * (riding ? 0.12 : 0.3)); }
-      if (near > 0.15) this.puff(f, '#9c8553', 5, 0.28);
+    for (const f of this.beast.blows) {
+      const crash = f.kind === 'crash', near = clamp(1 - f.at.distanceTo(m.pos) / (crash ? 110 : 60), 0, 1) ** 1.6;
+      if (near > 0.02) { this.sound.thud(near * (0.6 + f.force * 0.7)); this.shake = Math.max(this.shake, near * (crash ? 1 : riding ? 0.12 : f.force * 0.7)); if (crash) this.sound.thud(near); }
+      if (crash) for (let i = 0; i < 4; i++) this.puff(a.copy(f.at).add(b.set(Math.sin(i * 1.57) * 1.3, 0.1, Math.cos(i * 1.57) * 1.3)), i % 2 ? '#9c8553' : '#7d7a45', 8, 0.42);
+      else if (near > 0.15) this.puff(f.at, f.kind === 'root' ? '#7d7a45' : '#9c8553', 4 + f.force * 3, 0.28);
     }
   }
 
@@ -233,8 +234,8 @@ export class Game {
     if (s.kind === 'lantern') {
       this.scenery.light(s.index); this.sound.chime(); this.puff(s.at, '#ffd877', 5);
       this.score('lantern');
-    } else if (s.kind === 'knee') { this.sound.thunk(d); this.sound.groan(near, true); this.sound.thud(near); this.shake = near * 0.8; this.puff(s.at, '#ffb347', 8, 0.25); this.body.shed(60); this.score('knee'); this.tell('knee', 'It is down for a few breaths. Climb, before it stands.'); }
-    else if (s.kind === 'knot') { this.sound.thunk(d); this.sound.groan(near * 0.7, true); this.puff(s.at, '#ff8a4a', 5); this.body.shed(16); }
+    } else if (s.kind === 'knee') { this.sound.thunk(d); this.sound.groan(near, true); this.shake = Math.max(this.shake, near * 0.3); this.puff(s.at, '#ffb347', 9, 0.25); this.puff(s.at, '#ff7a1c', 5, 0.14); this.body.flare(); this.body.shed(30); this.score('knee'); this.tell('knee', 'It is down for a few breaths. Climb, before it stands.'); }
+    else if (s.kind === 'knot') { this.sound.thunk(d); this.sound.groan(near * 0.7, true); this.puff(s.at, '#ff8a4a', 5); this.body.flare(); this.body.shed(12); }
     else { this.sound.thunk(d); if (s.kind === 'hide') { this.beast.jolt(a.subVectors(s.at, this.beast.pos).setY(0).normalize().applyAxisAngle(b.set(0, 1, 0), -this.beast.yaw)); this.body.shed(5); } this.puff(s.at, s.kind === 'hide' ? '#8a6a3c' : s.kind === 'wood' ? '#c9a878' : '#8c8a4a', 2.4, 0.09); }
   }
 

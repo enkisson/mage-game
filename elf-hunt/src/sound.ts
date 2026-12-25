@@ -56,7 +56,7 @@ export class Sound {
   /** An elk's call: a low growl that breaks upward into a long whistle, then falls away. */
   bugle(near: number) {
     const c = this.ctx; if (!c || near < 0.02) return;
-    const t = c.currentTime + 0.5, v = 0.16 * near;
+    const t = c.currentTime + 0.05, v = 0.16 * near;
     for (const [mul, vol, type] of [[1, 1, 'triangle'], [1.503, 0.35, 'sine'], [0.25, 0.7, 'sawtooth']] as [number, number, OscillatorType][]) {
       const o = c.createOscillator(), g = c.createGain(), w = c.createOscillator(), wg = c.createGain();
       o.type = type; w.frequency.value = 6.5; wg.gain.value = 9 * mul; w.connect(wg).connect(o.frequency);

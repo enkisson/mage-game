@@ -1,0 +1,151 @@
+import * as THREE from 'three';
+import { FLEX_GLSL, HEART, onHead } from './elk-rig';
+
+export type Uni = Record<string, THREE.IUniform>;
+const NOISE = `
+  float h31(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+  vec3 h33(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
+  float n31(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.-2.*f);
+    return mix(mix(mix(h31(i), h31(i+vec3(1,0,0)), f.x), mix(h31(i+vec3(0,1,0)), h31(i+vec3(1,1,0)), f.x), f.y),
+               mix(mix(h31(i+vec3(0,0,1)), h31(i+vec3(1,0,1)), f.x), mix(h31(i+vec3(0,1,1)), h31(i+vec3(1,1,1)), f.x), f.y), f.z); }
+  float ridge(vec3 p){ return 1. - abs(n31(p) * 2. - 1.); }`;
+/**
+ * One coat of brush strokes, each laid along the grain of the surface. Every stroke has its own
+ * tone, a crisp edge and a slightly raised spine, so fur, bark and horn are all painted by one hand.
+ * Gives tone, height at the edge (0) to spine (1), and how far across the stroke we are.
+ */
+const STROKES = `
+  vec3 strokes(vec3 p, vec3 f, vec3 n, vec3 cell, float wide){
+    vec3 b = cross(n, f), q = p / cell, c0 = floor(q), o = vec3(.5, 0., 0.); float best = -1., L = length(cell * f);
+    for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) for (int k = -1; k <= 1; k++) {
+      vec3 c = c0 + vec3(i, j, k), r = h33(c + 7.), d = (q - c - r) * cell;
+      float a = dot(d, f) / L, w = dot(d, b) / (wide * (.7 + r.x * .6)), e = 1. - a * a - w * w;
+      float top = r.z + e * .25;
+      if (e > 0. && top > best) { best = top; o = vec3(r.y, e, w); }
+    }
+    return o;
+  }`;
+
+/** The elk's own coat of paint, for its skin (`fur` false) and for the hair that grows on it. */
+export function hide(uni: Uni, fur: boolean) {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: fur ? THREE.DoubleSide : THREE.FrontSide });
+  m.customProgramCacheKey = () => (fur ? 'elk-fur' : 'elk-hide');
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, uni);
+    s.vertexShader = `attribute vec4 ext; attribute vec4 flow; attribute float ao; ${fur ? 'attribute float tip;' : ''} uniform float uTime; uniform vec3 uLag; varying vec3 vRest, vRestN; varying vec4 vExt, vFlow; varying float vAo; varying vec3 vBx, vBy, vBz;\n${FLEX_GLSL}\n` + s.vertexShader
+      .replace('#include <skinnormal_vertex>', `#include <skinnormal_vertex>
+        { mat3 sm = normalMatrix * mat3(skinMatrix); vBx = sm[0]; vBy = sm[1]; vBz = sm[2]; }`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vRest = position; vRestN = normal; vExt = ext; vFlow = flow; vAo = ao;
+        transformed = flexed(transformed, uLag);
+        ${fur ? 'float w = sin(uTime * 1.7 + position.z * .9 + position.y * .6) + .5 * sin(uTime * 3.9 + position.x * 2.3 + position.y); transformed += vec3(.06, 0., .05) * w * tip;' : ''}`);
+    s.fragmentShader = `uniform float uTime, uHeat, uPulse, uCall; varying vec3 vRest, vRestN; varying vec4 vExt, vFlow; varying float vAo; varying vec3 vBx, vBy, vBz;\n${NOISE}\n${fur ? '' : STROKES}\n` + s.fragmentShader
+      .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )', '#if 0'))
+      .replace('#include <normal_fragment_begin>', fur ? 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;' : `#include <normal_fragment_begin>
+        {
+          vec3 g = across * (stroke.z * mix(.16, .34, wood) + fine.z * mix(.08, .15, wood)) * near;
+          normal = normalize(normal + vBx * g.x + vBy * g.y + vBz * g.z);
+        }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float seam = 0.;
+        ${fur ? '' : `
+        vec3 rn = normalize(vRestN), fl = normalize(vFlow.xyz - rn * dot(vFlow.xyz, rn) + 1e-4), across = cross(rn, fl), stroke = vec3(.5, .5, 0.), fine = stroke;
+        float bone = max(vFlow.w, 0.), wood = max(vExt.x, bone), dist = length(vViewPosition), near = smoothstep(75., 14., dist);
+        {
+          vec3 af = abs(fl), axis = step(af.yzx, af) * step(af.zxy, af);
+          float s = mix(.19, .17, wood);
+          stroke = strokes(vRest, fl, rn, vec3(s) * (1. + axis * mix(.7, 2.2, wood)), s * mix(.5, .42, wood));
+          if (dist < 26.) fine = strokes(vRest + 3.7, fl, rn, vec3(s * .42) * (1. + axis * mix(1., 2.4, wood)), s * .2);
+        }
+        {
+          float edge = smoothstep(0., .3, stroke.y), detail = smoothstep(26., 12., dist);
+          float tone = mix(.5, stroke.x, near) + (fine.x - .5) * .45 * detail;
+          diffuseColor.rgb *= mix(.8 + tone * .4, (.66 + tone * .56) * mix(1., .72 + .3 * edge, near), wood);
+          // each stroke leans a little warm or cool
+          diffuseColor.rgb *= mix(vec3(1.), mix(vec3(1.07, 1., .9), vec3(.94, 1., 1.06), fract(stroke.x * 7.3)), near * .8);
+          // lichen in slow rings on the oldest wood
+          float li = n31(vRest * 1.9 + 9.) + (fine.x - .5) * .16 * detail;
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.44, .47, .3) * (.7 + tone * .6), vExt.x * smoothstep(.62, .7, li) * .6);
+          // moss: soft dabs that thin out toward the edge
+          float ms = smoothstep(.34, .52, vExt.w + (stroke.x - .5) * .34 + (n31(vRest * 3.1) - .5) * .3);
+          diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.13, .19, .035), vec3(.36, .4, .08), tone) * (.75 + .5 * fine.x * detail + .2), ms * .94);
+          // sap runs glowing in the cracks round the heart, and out along the trunk with every beat
+          float cr = ridge((vRest + (n31(vRest * 2.1) - .5) * .7) * vec3(1.3, .9, 1.3)), dh = distance(vRest, vec3(${HEART.toArray().map((v) => v.toFixed(3)).join(',')}));
+          float reach = max(smoothstep(.25, .8, vExt.y), vExt.x * smoothstep(9., 2., dh) * (.35 + .65 * uCall));
+          seam = smoothstep(.962, .992, cr) * reach * (1. - ms) * vExt.x;
+          seam *= .25 + .75 * pow(.5 + .5 * sin(uPulse - dh * 1.1), 3.) + uCall;
+          diffuseColor.rgb *= 1. - smoothstep(.9, .965, cr) * reach * vExt.x * .55;
+        }`}
+        vec3 paint = diffuseColor.rgb;`)
+      .replace('#include <opaque_fragment>', `
+        vec3 wn = (vec4(normal, 0.) * viewMatrix).xyz;
+        // shade is never black: wine-brown in the hollows, green-gold where the meadow throws light back up
+        outgoingLight *= mix(vec3(.5, .42, .4), vec3(1.), smoothstep(.1, .95, vAo));
+        outgoingLight += paint * mix(vec3(.17, .1, .085), vec3(.4, .42, .16), smoothstep(.25, -.85, wn.y)) * (.45 + .55 * vAo);
+        vec3 toH = vec3(${HEART.toArray().map((v) => v.toFixed(3)).join(',')}) - vRest; float hd = length(toH), beat = .8 + .2 * sin(uPulse) + uHeat * .7;
+        float lit = pow(max(dot(normalize(vRestN), toH / hd) * .7 + .3, 0.), 1.5) * smoothstep(.12, .75, vExt.y) / (1. + hd * hd * .34);
+        outgoingLight += vec3(1., .36, .06) * (paint * 1.6 + .035) * lit * beat * (3.4 + uCall * 5.);
+        outgoingLight += vec3(1., .42, .06) * seam * beat * 1.5;
+        // when it calls, the light comes up its throat
+        float th = distance(vRest, vec3(${onHead(0.9, -0.5, 0).toArray().map((v) => v.toFixed(3)).join(',')}));
+        outgoingLight += vec3(1., .4, .08) * (paint + .04) * uCall * 5. * smoothstep(1.9, .2, th) * smoothstep(.75, .3, vAo);
+        vec3 vd = normalize(vViewPosition);
+        float rim = pow(1. - max(dot(normal, vd), 0.), 3.) * smoothstep(-.35, .7, wn.y);
+        outgoingLight += (paint + .04) * vec3(1., .9, .62) * rim * ${fur ? '.55' : '1.15'} * vAo;
+        #include <opaque_fragment>`);
+  };
+  return m;
+}
+/** Shadows bend with the crown. */
+export function shade(uni: Uni, instanced = false) {
+  const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  m.customProgramCacheKey = () => 'elk-shade' + instanced;
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uLag = uni.uLag;
+    s.vertexShader = `uniform vec3 uLag;\n${FLEX_GLSL}\n` + s.vertexShader.replace(instanced ? '#include <project_vertex>' : '#include <begin_vertex>', instanced ? BENT : '#include <begin_vertex>\ntransformed = flexed(transformed, uLag);');
+  };
+  return m;
+}
+const BENT = `vec4 mvPosition = instanceMatrix * vec4(transformed, 1.); mvPosition.xyz += flexed(instanceMatrix[3].xyz, uLag) - instanceMatrix[3].xyz;
+  mvPosition = modelViewMatrix * mvPosition; gl_Position = projectionMatrix * mvPosition;`;
+/** One solid piece fixed to the head that bends with the crown. */
+export function bends<T extends THREE.Material>(m: T, uni: Uni) {
+  m.customProgramCacheKey = () => 'elk-bends' + m.type;
+  m.onBeforeCompile = (s) => { s.uniforms.uLag = uni.uLag; s.vertexShader = `uniform vec3 uLag;\n${FLEX_GLSL}\n` + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = flexed(transformed, uLag);'); };
+  return m;
+}
+/** Leaves and other small things that grow on the crown ride along when it bends. */
+export function rides<T extends THREE.Material>(m: T, uni: Uni) {
+  const was = m.onBeforeCompile.bind(m);
+  m.customProgramCacheKey = () => 'elk-rides' + m.type + (m as unknown as { alphaTest: number }).alphaTest;
+  m.onBeforeCompile = (s, r) => {
+    was(s, r);
+    s.uniforms.uLag = uni.uLag; s.uniforms.uCall = uni.uCall; s.uniforms.uTime = uni.uTime;
+    s.vertexShader = `uniform vec3 uLag; uniform float uCall, uTime;\n${FLEX_GLSL}\n` + s.vertexShader.replace('#include <project_vertex>', `transformed += sin(uTime * 37. + instanceMatrix[3].xyz * 5.) * uCall * .07;\n${BENT}`);
+  };
+  return m;
+}
+
+/** Amber: hot in its depths, ember-dark at its edge, veined, beating. `uBreak` cracks it and puts it out. */
+export function amber(uni: Uni, broke: THREE.IUniform, veins: number) {
+  const m = new THREE.MeshBasicMaterial({ toneMapped: false });
+  m.customProgramCacheKey = () => 'elk-amber' + veins;
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, uni, { uBreak: broke });
+    s.vertexShader = 'varying vec3 vP, vV, vN;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvP = position; vV = mvPosition.xyz; vN = normalMatrix * normal;');
+    s.fragmentShader = `uniform float uTime, uPulse, uHeat, uCall, uBreak; varying vec3 vP, vV, vN;\n${NOISE}\n` + s.fragmentShader.replace('#include <color_fragment>', `
+      vec3 vd = normalize(-vV); float face = clamp(dot(normalize(vN), vd), 0., 1.);
+      vec3 q = vP * ${veins.toFixed(1)};
+      float swirl = n31(q * .9 + n31(q * 1.7) * 1.6 + uTime * .05), vein = smoothstep(.8, .97, ridge(q * .8 + swirl));
+      float beat = .5 + .5 * sin(uPulse), heat = clamp(pow(face, 1.5) * .95 + swirl * .4 - .22 + beat * .14 + uHeat * .16 + uCall * .3, 0., 1.35);
+      vec3 c = mix(vec3(.26, .03, .005), vec3(.95, .24, .015), smoothstep(.02, .42, heat));
+      c = mix(c, vec3(1.35, .68, .12), smoothstep(.4, .8, heat)); c = mix(c, vec3(1.7, 1.3, .6), smoothstep(.82, 1.2, heat));
+      c *= 1. - vein * .62 * (1. - uCall * .5);
+      // a glint of sky on the polished skin
+      vec3 hv = normalize(vd + normalize((viewMatrix * vec4(-.52, .62, .42, 0.)).xyz)); c += vec3(1., .92, .75) * pow(max(dot(normalize(vN), hv), 0.), 60.) * .9;
+      float crack = smoothstep(.9, .97, ridge(vP * ${(veins * 1.6).toFixed(1)} + 4.));
+      c = mix(c, mix(vec3(.05, .022, .012) * (.5 + face), vec3(1., .3, .03) * (.4 + .6 * beat), crack), uBreak);
+      diffuseColor.rgb = c;`);
+  };
+  return m;
+}
