@@ -99,7 +99,7 @@ const hero=(gold=false,as=null)=>{const ty=as||TYPES[seq++%TYPES.length];let h=p
 const person=(d,ph=0,gold=false)=>({h:hero(gold),d,ph,gold,cheer:0});
 function*folk(){for(const o of sites){yield*o.line;if(o.cross)yield o.cross.a;yield*o.away;yield*o.pass}yield*lifts}
 const spot=(c,len,d,o)=>{const k=clamp(d/len,0,1);c.getPointAt(k,o);const a=c.getTangentAt(k);return Math.atan2(a.x,a.z)};
-const big=o=>1+(o.Y.t>=25?2.2:o.Y.t>=20?1.5:o.Y.t>=15?.9:o.Y.t>=10?.6:.4)*(1-rideK); // seen from above, heroes are drawn a little larger so they are easy to follow
+const big=o=>1+(clamp(.0154*distOf(o.i)/o.Y.u,1.3,3.9)-1)*(1-rideK); // seen from above, heroes are drawn larger, by how far off the camera is, so they are easy to follow everywhere
 function put(o,a,c,len,act,dt){a.way=[o,c,len];const R=a.h.root,Y=o.Y,ry=spot(c,len,a.d,R.position),y=Y.floor(R.position.x,R.position.z);R.position.y=Math.max(y,!o.i&&R.position.z>Y.shore-4&&Math.abs(R.position.x-2.5)<2.4?1.02:-1);a.y=a.y===undefined?R.position.y:lerp(a.y,R.position.y,Math.min(1,dt*14));R.position.y=a.y;R.position.z+=o.oz;const s=.74*HB*Y.u*big(o);a.sc=a.sc===undefined?s:lerp(a.sc,s,Math.min(1,dt*2.6));
   if(a.hop!==undefined){const q=(uT-a.hop)/.5;if(q<1){R.position.y+=Math.sin(q*Math.PI)*1.5*Y.u;act='jump'}else a.hop=undefined}a.ry=act==='cheer'?a.d*.7+Math.PI:ry;R.rotation.set(0,a.ry,0);R.scale.setScalar(a.sc);pose(a.h,act,uT,0,{},a.ph,uT)}
 const gapOf=o=>2.1*o.Y.u,speedOf=(o,a)=>4*o.Y.u*(o.i&&o.Y.t?1+(o.Y.t>=25?1.15:.55)*(1-ss(38,58,a.d)):1)*(a.cheer>0?1.6:1)*(star===a&&ride?1.35+.45*ss(17,28,o.Y.t)+.45*(1-ss(6,12,o.Y.t)):1);
