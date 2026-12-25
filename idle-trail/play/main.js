@@ -223,9 +223,13 @@ function camera(dt){panelT=ride?0:panelT+dt;const e=1-Math.exp(-dt*(view.slow>0?
   shake*=Math.exp(-dt*5);if(shake>.01){const a=shake*.35*(k>.5?1:D*.012);cp.x+=Math.sin(uT*61)*a;cp.y+=Math.sin(uT*73+1)*a}
   VIEW.k=k;lit=clamp(lit+(raise?.look?dt*2.2:-dt*.3));weather.update(S.weather?dt:0,{camPos:cp,look:cl,ride:lit>.01&&k<.5?'day':mn,rideW:lit>.01&&k<.5?ss(0,1,lit)*.9:mw*k,calm,near:k>.5,target:()=>{const o=sites[Math.random()<.65?lastI():0];return V((Math.random()-.5)*12,(o.i?10:5)*Math.max(2,o.Y.s)*.8,o.oz-6)},thunder:()=>setTimeout(()=>sound.play('thunder',.8),250+Math.random()*500)});if(!S.weather&&weather.clock!==20){weather.clock=20;weather.force=0}
   cam.position.copy(cp);cam.fov=fov;cam.up.set(0,1,0);cam.lookAt(cl);const off=(padB-60)/2*(1-k)+(ride?30:0)*k;cam.setViewOffset(W,H,0,off,W,H);cam.updateMatrixWorld();lc.copy(cp);sky.position.copy(cp)}
+// Which pieces of land are in the picture: tested box by box, and without the strip hidden behind the card. Everything counts when the shadows are drawn anew.
+const seen=new THREE.Frustum(),fm=new THREE.Matrix4(),fb=new THREE.Box3();
+function cull(hide){const all=r.shadowMap.needsUpdate,v=cam.view;const far=ride?130:lc.distanceTo(cl)*1.06;if(!all){if(hide&&v){cam.setViewOffset(W,H,0,v.offsetY,W,H-hide);fm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);cam.setViewOffset(W,H,0,v.offsetY,W,H)}else fm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);seen.setFromProjectionMatrix(fm)}
+  for(const o of sites)if(o.land)for(const m of o.land.children)m.visible=all||seen.intersectsBox(fb.copy(m.geometry.boundingBox).translate(sp.set(0,0,o.oz)))&&!(m.userData.fine&&fb.distanceToPoint(cam.position)>far)}
 function draw(){{const m=Math.max(mist.up,mist.down>0?ss(0,.8,mist.down):0),n=weather.night;post.F.mi.value.set(lerp(.95,.42,n),lerp(.96,.47,n),lerp(.99,.66,n),m)}post.F.fl.value.w=0;if(flash){const e=flash.t/flash.d;if(e>=1)flash=null;else post.F.fl.value.set(flash.c.r,flash.c.g,flash.c.b,flash.a*(1-e)**1.6)}
   const d=r.getPixelRatio(),hide=panelT>.5?panel:0;post.cut(Math.floor(hide*d));r.setScissorTest(hide>0);if(hide)r.setScissor(0,Math.floor(hide*d)/d,W,H);
-  r.info.reset();r.setRenderTarget(post.target);r.setClearColor(0,1);r.clear();r.render(scene,cam);post.run()}
+  cull(hide);r.info.reset();r.setRenderTarget(post.target);r.setClearColor(0,1);r.clear();r.render(scene,cam);post.run()}
 
 // ---------- words and buttons
 const floats=[],pv=V();
