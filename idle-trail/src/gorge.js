@@ -47,8 +47,8 @@ export function gorge(B,t,o={}){
   const parapet=(yy,W,L,cr=true)=>{for(const q of[-1,1]){B.box(.26,.55,2*L,C.stone,q*W/2,yy,0);if(cr)for(let z=-L+.3;z<=L;z+=.8)B.box(.34,.32,.42,'#b9babd',q*W/2,yy+.55,z)}};
   const deck=(yy,W,L)=>{for(let z=-L+.25;z<L;z+=.55)for(let x=-W/2+.4;x<W/2-.2;x+=.62)B.box(.56,.06,.48,B.pick(['#c0b69f','#b1a893','#cbc2ab']),x,yy,z,{ry:B.r(-.05,.05)})};
   if(t<20){arches(-d-.5,y,2,-L,L,-d-.5,W,ST);deck(y,W,L);parapet(y+.02,W,L);
-    if(t>=16)for(const q of[-1,1])for(const z of[-L*.55,0,L*.55])statue(B,q*(W/2+.15),y+.5,z,q*Math.PI/2,1.05,t>=19);
-    if(t>=17)for(const z of[-L,L])gate(B,0,0,z,W,t);else for(const z of[-L,L])for(const q of[-1,1]){B.box(.9,2.2,.9,C.stone,q*(W/2+.1),0,z);B.box(1.1,.25,1.1,'#b9babd',q*(W/2+.1),2.2,z);B.flame(q*(W/2+.1),2.45,z,.8)}
+    for(const q of[-1,1])for(const z of t>=16?[-L*.55,0,L*.55]:[-L*.36,L*.36])statue(B,q*(W/2+.15),y+.5,z,q*Math.PI/2,1.05,t>=19);
+    if(t>=17)for(const z of[-L,L])gate(B,0,0,z,W,t);else for(const z of[-L,L])for(const q of[-1,1]){const x=q*(W/2+.55),n=Math.sign(z);B.cyl(.86,1.02,4.3,9,'#a9aab0',x,-.2,z,{jit:.07});B.cyl(1.08,.9,.45,9,'#c4c5ca',x,4.1,z);for(let k=0;k<7;k++){const a=k/7*6.283;B.box(.34,.4,.34,'#c4c5ca',x+Math.cos(a)*.86,4.55,z+Math.sin(a)*.86,{ry:-a})}B.cyl(.07,.07,1.5,5,C.woodD,x,4.5,z);B.cone(1.12,1.9,9,t>=16?'#2f5fb8':'#b23b34',x,5.3,z,{jit:.08});B.ball(.15,C.gold,x,7.3,z,{layer:'metal',d:1});B.banner(x,3.9,z+n*1.02,'#2f5fb8',2.3,{w:.8});B.box(.26,.75,.1,'#ffcf6b',x,2.3,z-n*.98,{layer:'glow',mul:1.7});B.flame(q*(W/2+.1),1.5,z+n*1.7,.7);B.cyl(.2,.28,1.5,6,C.stone,q*(W/2+.1),0,z+n*1.7)}
     people([[3,y+.06,'knight'],[1.3,y+.06,'wizard'],[-.6,y+.06,'barb'],[-2.4,y+.06,'ranger'],[-4,y+.06,'knight'],[hw+3.6,0,'wizard'],[hw+4.8,0,'barb']],1);
     serpent(B,[[5,yW+3.4,1.6],[5.8,yW+3.2,.9],[6.6,yW-.3,.2],[7.8,yW+1.8,.2],[9,yW-.6,.6]],.62);return}
   // double decker

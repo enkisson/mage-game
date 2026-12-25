@@ -102,7 +102,7 @@ function basicProps(P,{t,Y,T,on,mid,yW,SP,beast,m,gm,em,over,drop}){const L=Y.L,
     if(P.rope)P.rope.visible=!!on(8)}}
 
 export function filmClip(th,t){const F={...CLIPS.gorge,route:inStyle(CLIPS.gorge.route,{'Scale the gate':1,'Leap of faith':1,fling:1})};const flow=(k,T)=>[{t:0,off:[...BEHIND],look:[0,.7,-.6],fov:54},...k.filter(q=>q.t>gt.a+.2&&q.t<T-1.2),{t:T-.2,off:[...BEHIND],look:[0,.8,0],fov:54}];
-  if(th>=9&&t>=30)return{...F,full:true,cam:c=>flow(F.cam(c),c.T)};
+  if(th>=9&&t>=30)return{...F,route:F.route.map((s,i)=>i===F.route.length-1?{...s,d:.75}:s),full:true,cam:c=>flow(F.cam((c.ride=1,c)),c.T)};
   const i=F.route.findIndex(s=>s.id==='stare'),route=[...F.route.slice(0,i),{d:1.1,a:'cheer',face:Math.PI/2+.45},{d:.45,a:'run',to:[[1,0,-20.5]]}],cut=gt.stare,K=a=>a.filter(e=>e.t<cut&&!(e.t>=gt.roll+.3&&e.at?.z<-8.5&&e.at.z>-13&&e.at.x<0)&&!(e.t>=gt.roll+.4&&e.sz===3));
   return{...F,route,mood:q=>q>=gt.belly&&q<gt.burst-.001?['black',1]:['dusk',0],fx:c=>K(F.fx(c)),waves:c=>K(F.waves(c)),flash:()=>F.flash().filter(f=>f[0]<cut),cards:()=>[],shakes:()=>F.shakes().filter(f=>f[0]<cut),slow:()=>F.slow().filter(f=>f[0]<cut),sfx:()=>F.sfx().filter(f=>f[0]<cut),
-    cam:c=>flow(F.cam(c).filter(k=>k.t<cut),c.T),solo:true,foe:q=>F.foe(q,true)}}
+    cam:c=>flow(F.cam((c.ride=1,c)).filter(k=>k.t<cut),c.T),solo:true,foe:q=>F.foe(q,true)}}

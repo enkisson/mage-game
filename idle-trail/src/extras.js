@@ -2,7 +2,7 @@
 // before each new look shows it being built: posts before the bridge, half-raised towers before the castle, sleeping giants before they wake.
 // Positions are in obstacle units; a piece stands on the ground wherever it is put unless it says y.
 import {V,lerp,hash} from './kit.js';
-import {C,fall} from './nature.js';
+import {C,fall,flower} from './nature.js';
 import {goblin,troll,wolf} from './chars.js';
 import {gw,gd,giant,statue} from './gorge.js';
 import {dims} from './tree.js';
@@ -127,6 +127,9 @@ const stones=(B,c)=>{for(let k=0;k<9;k++){const a=k/9*2*PI,h=1.9+hash(k,7)*1.1;B
 const nest=(B,s=1)=>B.at(0,0,0,{s},()=>{for(let k=0;k<34;k++){const a=k*2.4,r=1.7+.35*((k*.618)%1);B.beam([Math.cos(a)*r,.1+.5*((k*.377)%1),Math.sin(a)*r],[Math.cos(a+.75)*r*1.05,.35+.6*((k*.27)%1),Math.sin(a+.75)*r*1.05],.13,['#7a5233','#94663e','#5e3f29'][k%3],{n:5})}for(const[x,z,h,c]of[[0,.1,1,'#d94a4a'],[.85,-.4,.8,'#e2ae3d'],[-.8,-.35,.78,'#7f5fd0']]){B.ball(.62*h,c,x,.75*h,z,{sq:[.85,1.25,.85],d:2,rough:.04});for(let k=0;k<5;k++)B.ball(.11*h,'#fff0c0',x+Math.cos(k*1.4)*.5*h,.6*h+k*.16,z+Math.sin(k*1.4)*.5*h,{d:0,layer:'glow',mul:1})}B.light(0,1.2,1.4,'#ffb06a',1.8,6)});
 const arch=(B,w,h,c,g)=>{for(const q of[-1,1])B.tube([[q*w,-.3,0],[q*w*1.05,h*.5,0],[q*w*.55,h*.92,0],[0,h*1.04,0]],u=>.46*(1-u*.35),7,c,{seg:12,rough:.08});for(let k=0;k<9;k++){const a=k/8*PI;B.ball(.36,['#5fa052','#74b058','#4f8f4a'][k%3],Math.cos(a)*w*.92,h*.3+Math.sin(a)*h*.78,.15,{layer:'leaf',sq:[1.2,.8,1]});if(k%2)B.ball(.13,g,Math.cos(a)*w*.85,h*.22+Math.sin(a)*h*.76,.5,{layer:'glow',mul:2.6,d:0})}B.lantern(0,h*.78,0,1.7,'#ffe28a')};
 function treeList(t){const D=dims(t),L=t<5?4:D.R*1.75+(t<10?4:4.5),A=[],add=(from,x,z,r,fn,o={})=>{if(t>=from&&t<=(o.to||30))A.push({x,z,r,fn,...o})},g=t>=25,at=(a,r)=>[Math.cos(a)*r,Math.sin(a)*r],roof=t>=20?'#5a86b8':'#4f8a78',wh='#f1ede2';
+  // from the first day this is a magic place: old rune stones round the clearing, sun through the leaves, flowers and fireflies
+  if(t<5){[.2,.85,2.35,2.95,3.6,5.7].forEach((a,k)=>add(1,...at(a,L+2.7),.7,B=>{const h=[2.3,1.7,2.6,1.6,2.2,1.9][k];B.box(.95,h,.55,['#9aa39a','#87918c','#aab3a4'][k%3],0,-.2,0,{rz:(k%2?1:-1)*.07,jit:.06});B.box(.7,.3,.5,'#6fa24a',0,h-.3,0,{jit:.1});for(const[x,y,q,l]of[[-.11,.13,.785,.36],[.11,.13,-.785,.36],[-.11,-.11,-.785,.36],[.11,-.11,.785,.36],[0,-.42,0,.12]])B.box(.09,l,.06,'#ffe28a',x-Math.sin(-q)*l*.0,h*.62+y-l*.5,.3,{rz:q,layer:'glow',mul:2.6});B.light(0,h*.5,1.2,'#ffd76a',1.3,4.5)},{ry:.8+(k%2?.25:-.2)}));
+    add(1,0,0,0,B=>{for(let k=0;k<3;k++)B.at([-2.4,2.2,3.4][k],0,[1.4,2.5,-.9][k],{rz:-.22},()=>B.cyl(1.1,1.3+k*.2,46,9,'#fff0b8',0,.05,0,{layer:'beam',mul:.036,jit:0}));for(let k=0;k<58;k++){const a=hash(k,3)*6.283,r=2.4+hash(k,8)*3.9;if(Math.abs(Math.cos(a)*r)<.9)continue;B.at(Math.cos(a)*r,0,Math.sin(a)*r,{s:1.15},()=>flower(B,0,0,0))}for(let k=0;k<22;k++){const a=k*2.1,r=1.6+(k*.377%1)*4.4;B.ball(.075,k%3?'#fff2a0':'#ffd8f4',Math.cos(a)*r,.6+(k*.618%1)*3.6,Math.sin(a)*r,{layer:'glow',mul:4,d:0})}},{y:0})}
   add(2,-L-4.6,4.4,1.5,B=>tent(B,0,0,1.2,1,'#6f9a6a'),{to:6});add(2,L+.2,2.6,1.1,B=>fire(B,0,0,.75),{to:9});
   if(!g)add(3,-3.6,L+(t<5?3:5),1.2,hive);
   add(4,L+.4,-1.2,1.3,B=>planks(B,12),{to:4});add(4,L+3.4,-3.4,1.3,B=>logs(B,6),{to:4,ry:.6});add(4,L+3.6,.4,1.6,B=>crane(B,3.8,C.wood),{to:4,ry:2.6});

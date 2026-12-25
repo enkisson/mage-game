@@ -10,7 +10,7 @@ const nice=n=>{const k=10**Math.max(0,Math.floor(Math.log10(n))-2);return Math.r
 const LONG=t=>1.115**Math.max(0,t-13);
 // First upgrade in each tier. Fitted by sim.mjs, then smoothed so prices never drop.
 export const FIRST=[0,45,80,120,190,280,440,580,730,1100,1700,2200,3000,4000,5000,7900,10000,13000,19000,27000,40000,72000,92000,120000,155000,270000,350000,470000,600000,770000].map((n,t)=>nice(n*LONG(t)));
-const THRILL=[170,540,1700,8000,38000,130000,480000,2300000,640000000].map((n,i)=>nice(n*(i<8?LONG(NEED[i]):1.25)));
+const THRILL=[170,540,1700,8000,21000,130000,480000,2300000,640000000].map((n,i)=>nice(n*(i<8?LONG(NEED[i]):1.25)));
 // One obstacle's rules. pay: how much richer it is than the gorge; price: how much dearer; boss: the same again for the last thrill; jump: [tier, extra gold]; worth: extra for a thrill that takes long; lead: extra at the very start, gone by tier 5; grow: a little extra with every tier, for a route that gets longer with each; film: moments in its route from tier 25, without and with the boss.
 const rules=({pay,price,film,jump,boss=1,worth=[],lead=1,grow=1,early=1})=>{
   const dear=t=>price*early**Math.max(0,(14-t)/13); // early: how much dearer its first tiers are, for a place that opens when gold already pours in
