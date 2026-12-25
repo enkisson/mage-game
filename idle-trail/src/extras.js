@@ -67,7 +67,7 @@ function gorgeList(t){const hw=gw(t)/2,d=gd(t),yW=-d+(t<5?.35:.9),L=[],add=(from
   for(const q of[1,-1])add(24,q*8.6,.6,0,B=>giant(B,0,0,0,q*-.12+.12,q,1,true),{to:24,y:4.4-14.2*1.36-3.6});
   // beyond the castle: outer keeps, floating isles, gold, and crystal
   for(const q of[-1,1])for(const z of[-1,1])add(26,q*18.4,z*(hw+3.4),2.6,B=>{rtower(B,10.5,{r:1.9,roof:t>=28?'#d9a53a':'#2c5aa8',flag:'#e2ae3d'});B.at(-q*2.4,0,0,()=>rtower(B,6.4,{r:1,roof:t>=28?'#d9a53a':'#2c5aa8'}));B.at(q*2.1,0,z*1.2,()=>rtower(B,5,{r:.9,roof:t>=28?'#d9a53a':'#2c5aa8'}))});
-  for(const[x,y,z,s]of[[-9.5,13,-15,1.6],[10,12,-13.5,1.6],[22,13,-7.5,1.2],[-22,13,-7,1.3],[9,15,-24,1.2],[-10,16,-26,1.3],[27,8,-13,1.1]])add(27,x,z,0,B=>isle(B,s),{y});
+  for(const[x,y,z,s]of[[-9.5,13,-15,1.6],[10,12,-13.5,1.6],[22,13,-7.5,1.2],[-22,13,-7,1.3]])add(27,x,z,0,B=>isle(B,s),{y});
   for(const[x,z]of[[-15.5,1],[15.5,1],[-15.5,-1],[15.5,-1],[-23,-1],[23,-1]])add(29,x,z*(hw+1.1),1.6,B=>crystals(B,8,2,'#7fe3ff'));
   for(const x of[-19,16])add(29,x,-hw+.4,0,B=>fall(B,0,0,-.05,yW,2.6,[0,1]),{to:29,y:0});
   return L}

@@ -1,7 +1,7 @@
 // Gold rules. Pure functions, so they can be simulated and tested.
 export const MAX_TIER=30,MAX_THRILL=9,NEED=[1,3,5,8,11,14,17,20,30],WAIT=.9; // NEED: tier each thrill opens at; WAIT: gap between adventurers
 // A fully grown place keeps earning legend levels: 3% more gold each, dearer every time, without end. Every CREST levels calls for a celebration.
-export const CREST=25,HONOR=['A floating crown','A guardian dragon','A ring of lanterns','A golden champion'];
+export const CREST=25,HONOR=['A floating crown','A guardian dragon','A ring of lanterns','A golden champion','A golden dragon','Northern lights','A golden wizard','A circle of stars'];
 // Grandeur: small upgrades fill the bar, a full bar builds the next tier. 10 of them to leave tier 1, slowly rising to 500 to leave tier 29.
 export const STEPS=[0,...Array.from({length:29},(_,i)=>{const n=10*50**(i/28);return n<30?Math.round(n):n<100?Math.round(n/5)*5:Math.round(n/10)*10})];
 export const stepsOf=t=>STEPS[t]||0;

@@ -1,0 +1,11 @@
+// The little pictures of what comes next, for the upgrade card: node play/looks.cjs (from idle-trail, after a build) → play/looks.jpg, 6 by 3 squares, gorge first
+const {chromium}=require('playwright'),path=require('path'),fs=require('fs');(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),p=await b.newPage({viewport:{width:390,height:700}});p.on('pageerror',e=>console.log('ERR',e.stack.slice(0,300)));
+await p.goto('file://'+(process.env.PAGE||path.join(__dirname,'../out/gorge.html'))+'#test');await p.waitForFunction(()=>window.__g&&!document.getElementById('load'),null,{timeout:60000});await p.addStyleTag({content:'body>*:not(canvas){visibility:hidden!important}body>*:not(canvas) *{visibility:hidden!important}'});
+const L=[],T=await p.evaluate(()=>__g.sites.map(s=>s.def.LOOKS.map(l=>l[0])));for(const i of[0,1])for(const t of T[i]){const f=path.join(__dirname,`../out/_look${L.length}.png`),half=await p.evaluate(async([i,t])=>{const g=__g,th=t>=25?8:0;if(i)await g.jump(20,8,0,0);await g.jump(t,th,0,i);g.tab(i);for(let k=0;k<80;k++)g.tick(1/30);g.view.yaw=g.view.ty;const o=g.sites[i],v=new g.THREE.Vector3(0,[4,4,7,11,22,38,44][Math.floor(t/5)]*(i?1.25:.75),o.oz),a=v.clone().project(g.cam);v.y+=o.Y.X*.001;const D=g.cam.position.distanceTo(v),W=[13,17,24,30,44,66,70][Math.floor(t/5)]*(i?1.05:1);const c=g.cam;c.clearViewOffset();const F=c.fov;c.fov=2*Math.atan(W/D)*57.3;c.aspect=1;c.lookAt(v);c.updateProjectionMatrix();c.updateMatrixWorld();g.weather.clock=20;g.draw();return 700-Math.max(0,document.getElementById('low').offsetHeight-54)},[i,t]);await p.waitForTimeout(120);await p.screenshot({path:f,clip:{x:0,y:0,width:390,height:half-4}});L.push(f)}await b.close();
+require('child_process').execFileSync('python3',['-c',`
+from PIL import Image,ImageEnhance
+import sys
+S=Image.new('RGB',(116*6,116*3))
+for i,f in enumerate(sys.argv[2:]):
+    m=Image.open(f).convert('RGB').resize((116,116),Image.LANCZOS);S.paste(m,(i%6*116,i//6*116))
+S.save(sys.argv[1],quality=80)`,path.join(__dirname,'looks.jpg'),...L]);for(const f of L)fs.unlinkSync(f);console.log(L.length,'pictures',fs.statSync(path.join(__dirname,'looks.jpg')).size)})()

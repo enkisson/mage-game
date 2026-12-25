@@ -4,8 +4,8 @@ import {V,lerp,clamp,ss} from '../src/kit.js';
 import {MOOD} from '../src/film.js';
 const col=h=>new THREE.Color(h).toArray(),flat=m=>[m.sun,m.am,m.gl,m.cl,m.rk,m.la??Math.max(1,m.gl),...m.a,...m.b,...m.s,...col(m.f),...col(m.m),...col(m.light||'#ffc88c')];
 const LOOK={...MOOD,day:{...MOOD.day,f:'#b3c3da'},dusk:{...MOOD.dusk,sun:.62,gl:.68,am:1.3,b:[.08,.14,.27]},blood:{...MOOD.blood,sun:.72,gl:.74,am:1.5,a:[.85,.28,.16],b:[.2,.08,.17]},black:{...MOOD.black,am:14,gl:1.7,la:1.7},
-  sunset:{sun:.8,gl:.78,la:1.35,s:[1.35,.5,.2],cl:1,rk:1.5,a:[.95,.42,.26],b:[.17,.13,.4],f:'#d08a62',m:'#d3a084',am:1,light:'#ff9a58'},
-  night:{sun:.42,gl:.5,la:1.9,s:[.42,.5,.8],cl:.75,rk:1.7,a:[.17,.22,.4],b:[.025,.04,.13],f:'#2f3b62',m:'#43537c',am:1.5,light:'#8fb0ff'},
+  sunset:{sun:.8,gl:.78,la:1.35,s:[1.35,.5,.2],cl:1,rk:1.5,a:[1,.5,.3],b:[.2,.15,.42],f:'#d99a84',m:'#dca3a2',am:1.12,light:'#ffb070'},
+  night:{sun:.6,gl:.52,la:1.95,s:[.46,.55,.85],cl:.75,rk:1.7,a:[.22,.28,.49],b:[.04,.062,.17],f:'#374672',m:'#4b5d8a',am:2.3,light:'#8fb0ff'},
   dawn:{sun:.7,gl:.8,la:1.25,s:[1.1,.6,.45],cl:1,rk:1.3,a:[.8,.5,.5],b:[.12,.2,.45],f:'#b99aa8',m:'#c6b8c6',am:1,light:'#ffb48c'},
   rain:{sun:.2,gl:.62,la:1.7,s:[.34,.4,.54],cl:1,rk:1.5,a:[.22,.29,.42],b:[.07,.11,.22],f:'#5b6a84',m:'#76869e',am:1.45,light:'#b9c8e6'}};
 const F=Object.fromEntries(Object.entries(LOOK).map(([k,m])=>[k,flat(m)]));
