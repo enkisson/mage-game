@@ -392,6 +392,7 @@ const locks: Lock[] = [];
 function lock(p0: Vector3, dir: Vector3, len: number, fat: number, o: { bone?: BoneName; tone?: number; out?: number; sag?: number; lay?: number; thin?: boolean; brow?: boolean } = {}) {
   if (woodNear(p0) < fat * 0.3) return;
   { const q = p0.clone().sub(h(0, 0, 0)), al = q.dot(HEAD_DIR) / S; if (!o.brow && al > 0.12 && q.dot(HEAD_UP) / S > -1.1 && p0.y > 9.6) return; } // none on the cheek
+  if (p0.x > 0.78 && p0.z > 1.5 && p0.y < 8.6 && p0.y > 4) return; // that side is a tree: no hair on the bole
   const n = 8, lay = o.lay ?? 0.03, pts = [onSkin(p0.clone(), lay - 0.16)], outs = [outward(pts[0])], d = dir.clone().normalize(), curl = (r() - 0.5) * 0.5;
   for (let i = 1; i <= n; i++) {
     const t = i / n, p = pts[i - 1].clone().addScaledVector(d, len / n), g = outward(p), side = new Vector3().crossVectors(g, d);

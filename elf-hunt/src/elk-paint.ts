@@ -99,11 +99,12 @@ export function hide(uni: Uni, fur: boolean) {
         outgoingLight += paint * mix(vec3(.17, .1, .085), vec3(.4, .42, .16), smoothstep(.25, -.85, wn.y)) * (.45 + .55 * vAo);
         vec3 toH = vec3(${HEART.toArray().map((v) => v.toFixed(3)).join(',')}) - vRest; float hd = length(toH), beat = .8 + .2 * sin(uPulse) + uHeat * .7;
         float lit = pow(max(dot(normalize(vRestN), toH / hd) * .7 + .3, 0.), 1.5) * smoothstep(.12, .75, vExt.y) / (1. + hd * hd * .62);
-        outgoingLight += vec3(1., .36, .06) * (paint * 1.6 + .035) * lit * beat * (1.9 + uCall * 5.);
+        outgoingLight += vec3(1., .36, .06) * (paint * 1.6 + .035) * lit * beat * (1.9 + uCall * 5.) * mix(1., .34, smoothstep(.55, .9, vExt.y));
         outgoingLight = mix(outgoingLight, mix(vec3(.7, .1, .008), vec3(1.4, .42, .04), clamp(seam * beat, 0., 1.)), clamp(seam * 1.2, 0., .9));
         // when it calls, the light comes up its throat
         float th = distance(vRest, vec3(${onHead(0.9, -0.5, 0).toArray().map((v) => v.toFixed(3)).join(',')})), under = exp(-th * th * .42) * smoothstep(-.2, .7, -vRestN.y + .25 * vRestN.z + .15);
-        outgoingLight += vec3(1., .42, .09) * uCall * ((paint + .05) * 6. * smoothstep(2.3, .1, th) * smoothstep(.62, .12, vAo) + (paint * 1.3 + .02) * under * 1.1);
+        outgoingLight = mix(outgoingLight, outgoingLight * vec3(1., .5, .2) + vec3(.62, .17, .015) * (.5 + dot(paint, vec3(.5))), clamp(under * uCall * .9, 0., .85));
+        outgoingLight += vec3(1., .38, .06) * uCall * (paint + .05) * 5. * smoothstep(2.3, .1, th) * smoothstep(.62, .12, vAo);
         vec3 vd = normalize(vViewPosition);
         float rim = pow(1. - max(dot(normal, vd), 0.), 3.) * smoothstep(-.35, .7, wn.y);
         outgoingLight += (paint * .8 + .07) * vec3(1., .86, .56) * rim * ${fur ? '.75' : '1.6'} * vAo;
@@ -180,12 +181,12 @@ export function amber(uni: Uni, broke: THREE.IUniform, veins: number, seed = fal
         float t = (float(i) + jit) / ${seed ? '14.' : '7.'}; vec3 p = vP + dir * len * t; float r = length(p);
         float veil = n31(p * ${veins.toFixed(1)} + vec3(0., uTime * .04, 0.)), sheet = smoothstep(.62, .95, ridge(p * ${(veins * 0.55).toFixed(2)} + veil * .9));
         vec3 c = mix(vec3(1.35, .5, .045), vec3(.8, .125, .003), smoothstep(.12, .58, r)); c = mix(c, vec3(.13, .008, .001), smoothstep(.5, .92, r));
-        float a = ${seed ? '.03 + .13 * sheet + .05 * veil' : '(.07 + .2 * sheet + .1 * veil) * 1.7'}; c *= 1. - sheet * .5; ${seed ? 'a *= mix(.12, 1.3, smoothstep(.2, .55, t));' : ''}
+        float a = ${seed ? '.03 + .13 * sheet + .05 * veil' : '(.05 + .24 * sheet + .1 * veil) * 1.5'}; c *= 1. - sheet * .5; ${seed ? 'a *= mix(.12, 1.3, smoothstep(.2, .55, t));' : 'a *= mix(.3, 1.2, smoothstep(.1, .5, t)); c += vec3(1.5, .8, .1) * exp(-r * r * 9.) * (.7 + .6 * beat); c *= mix(1., .3, smoothstep(.35, .8, r));'}
         ${seed ? 'float sd = sprout(p * .92); if (sd < .0) { c = mix(vec3(.03, .006, .002), vec3(.09, .085, .008), smoothstep(.12, .4, p.y) * .8); a = .95; } else { c += vec3(1.2, .62, .1) * 1.3 * exp(-sd * 8.); a *= .5; }' : ''}
         glowSum += c * a * clear; clear *= 1. - a;
       }
       vec3 c = (glowSum + vec3(.42, .05, .002) * clear) * life * (.72 + plane * .5) * vec3(1.12, .74, .5);
-      c *= mix(.34, 1., smoothstep(.0, .6, face)); c += vec3(.6, .075, .002) * pow(1. - face, 2.6) * .4;
+      c *= mix(${seed ? '.34' : '.12'}, 1., smoothstep(.0, ${seed ? '.6' : '.85'}, face)); c += vec3(.6, .075, .002) * pow(1. - face, 2.6) * .4;
       // sky on the polished skin: one dab of the brush, broken by the planes, and a thin cool edge
       vec3 hv = normalize(vd + normalize((viewMatrix * vec4(-.52, .62, .42, 0.)).xyz)); float shine = max(dot(nn, hv), 0.);
       c += vec3(1., .74, .42) * smoothstep(.955, .985, shine + (plane - .5) * .03 + (n31(vP * vec3(9., 3., 9.)) - .5) * .025) * .34;

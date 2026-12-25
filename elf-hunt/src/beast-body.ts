@@ -177,7 +177,7 @@ export class BeastBody {
       // light gathers low in the iris, as it does in a wet eye
       const l = c.createRadialGradient(0, 26, 2, 0, 20, 34); l.addColorStop(0, 'rgba(255,214,140,.42)'); l.addColorStop(1, 'rgba(255,190,110,0)'); c.fillStyle = l; c.beginPath(); c.arc(0, 0, 44, 0, 7); c.fill();
       c.restore();
-      c.fillStyle = '#080302'; c.beginPath(); c.ellipse(64, 128, 26, slit, 0, 0, 7); c.fill();
+      c.fillStyle = '#080302'; c.beginPath(); c.ellipse(64, 128, slit > 20 ? 24 : 21, slit, 0, 0, 7); c.fill();
     });
     // lids painted like the skin they belong to: folds, and a dark wet edge
     const lidSkin = (tone: THREE.Color) => paint((c) => {
@@ -193,7 +193,7 @@ export class BeastBody {
     const head = this.pin('head'), ball = new THREE.SphereGeometry(0.212, 28, 18);
     for (const s of [1, -1]) {
       const wild = s > 0, at = onHead(1.03, 0.115, s * (wild ? 0.49 : 0.4));
-      const map = wild ? iris('#1a0d06', [[0, '#ffe88e'], [0.35, '#ffb02a'], [0.72, '#d4560a'], [0.93, '#4a1804']], 'rgba(130,48,0,.45)', 26) : iris('#0c0605', [[0, '#8a5526'], [0.5, '#5f3414'], [0.85, '#2a1308']], 'rgba(24,9,3,.5)', 24);
+      const map = wild ? iris('#1a0d06', [[0, '#ffe88e'], [0.35, '#ffb02a'], [0.72, '#d4560a'], [0.93, '#4a1804']], 'rgba(130,48,0,.45)', 13) : iris('#0c0605', [[0, '#8a5526'], [0.5, '#5f3414'], [0.85, '#2a1308']], 'rgba(24,9,3,.5)', 24);
       const e = new THREE.Mesh(ball, wild ? new THREE.MeshBasicMaterial({ map, toneMapped: false }) : new THREE.MeshLambertMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.6 }));
       // sphere uv x = .25 looks along +z; turn that to the side and a little ahead
       e.position.copy(at); e.rotation.set(0.08, s * 0.98, 0, 'YXZ'); head.add(e);
@@ -206,14 +206,14 @@ export class BeastBody {
       if (wild) { const h = this.glow(0.95, 0.45); h.position.copy(at).add(V(0.24, 0.02, 0.1)); head.add(h); }
     }
     // worn ivory: six cropping teeth in the lower jaw, and the grinders behind
-    const jaw = this.pin('jaw'), ivory = new THREE.MeshLambertMaterial({ vertexColors: true }), low3 = (a: number, u: number, s: number) => onHead(a, u, s).sub(J.jaw).applyAxisAngle(V(1, 0, 0), JAW_REST).add(J.jaw), root = C('#a5814c'), tip = C('#efe3c2'), k = new THREE.Color();
+    const jaw = this.pin('jaw'), ivory = new THREE.MeshLambertMaterial({ vertexColors: true }), low3 = (a: number, u: number, s: number) => onHead(a, u, s).sub(J.jaw).applyAxisAngle(V(1, 0, 0), JAW_REST).add(J.jaw), root = C('#7d5f38'), tip = C('#e2d2a8'), k = new THREE.Color();
     const tooth = (a: THREE.Vector3, b: THREE.Vector3, w: number, thin: number) => {
       const d = b.clone().sub(a), L = d.length(), g = tint(new THREE.CapsuleGeometry(w, L, 3, 8), (p) => k.copy(root).lerp(tip, smooth(-L * 0.4, L * 0.5, p.y))); g.scale(1, 1, thin);
       return g.applyMatrix4(M.compose(a.clone().lerp(b, 0.5), Q.setFromUnitVectors(YUP, d.normalize()), V(1, 1, 1)));
     };
     const below: THREE.BufferGeometry[] = [], above: THREE.BufferGeometry[] = [];
     for (let i = 0; i < 6; i++) { const q = (i - 2.5) * 0.062, a = 2.62 - q * q * 3; below.push(tooth(low3(a, -0.32, q), low3(a + 0.05, -0.215, q * 1.15), 0.037, 0.6)); }
-    for (const s of [1, -1]) for (let i = 0; i < 5; i++) { const a = 1.5 + i * 0.1; above.push(tooth(onHead(a, -0.27, s * 0.17), onHead(a, -0.35, s * 0.165), 0.055, 0.9)); below.push(tooth(low3(a, -0.42, s * 0.15), low3(a, -0.33, s * 0.15), 0.052, 0.9)); }
+    for (const s of [1, -1]) for (let i = 0; i < 5; i++) { const a = 1.5 + i * 0.1; above.push(tooth(onHead(a, -0.25, s * 0.165), onHead(a, -0.285, s * 0.16), 0.056, 1)); below.push(tooth(low3(a, -0.42, s * 0.145), low3(a, -0.385, s * 0.145), 0.054, 1)); }
     jaw.add(new THREE.Mesh(mergeGeometries(below), ivory)); head.add(new THREE.Mesh(mergeGeometries(above), ivory));
   }
 
@@ -589,7 +589,7 @@ export class BeastBody {
     const out = b.call * 62 + (b.buckled && Math.cos(b.lungs) < -0.2 ? 20 : 0), lips = c3.copy(onHead(2.45, -0.5, 0)).applyMatrix4(head).clone(), way = V(0, -0.36, 0.93).transformDirection(head);
     for (let n = out * dt; n > 0; n--) if (n > 1 || r() < n) {
       a3.copy(lips).add(c3.set(r() - 0.5, r() - 0.5, r() - 0.5).multiplyScalar(0.3)); b3.copy(way).multiplyScalar(2.4 + b.call * 7 + r() * 2).add(c3.set(r() - 0.5, r() - 0.5, r() - 0.5).multiplyScalar(0.9));
-      this.spawn(this.breath, a3, b3, 1.2 + r() * 1.3, 0.2 + b.call * 0.16, 0.35, 1.7 + b.call * 1.6, MIST.clone().lerp(GOLD, b.call * (0.35 + r() * 0.5)));
+      this.spawn(this.breath, a3, b3, 1.2 + r() * 1.3, 0.22 + b.call * 0.3, 0.35, 1.7 + b.call * 2.1, MIST.clone().lerp(GOLD, b.call * (0.5 + r() * 0.5)));
     }
     this.waft(this.breath, dt, 0.5, 1.7);
     // the earth it shakes loose, and the amber it loses
