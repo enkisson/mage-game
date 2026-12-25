@@ -1,0 +1,78 @@
+// Pictures of the Elderhorn in the built game. Usage: npm run build && node tools/elk-look.cjs <outDir> [shot ...]
+const path = require('path'), fs = require('fs');
+const { chromium } = require('playwright');
+// eye and look-at are in the animal's own frame: [left, up, ahead]
+const S = {
+  hero: { t: 3, eye: [11, 2.6, 22], at: [0, 10.6, 1.5], fov: 56, elf: [4.5, 0, 9] },
+  side: { t: 4, eye: [19, 8, 19], at: [0, 10.6, 1.2], fov: 50, elf: 'back' },
+  front: { t: 5, eye: [1.5, 3, 27], at: [0, 11.2, 3], fov: 50 },
+  back: { t: 5, eye: [-11, 8, -20], at: [0, 11, 0], fov: 50 },
+  face: { t: 6, eye: [3.6, 11.4, 12.6], at: [0, 11.3, 7.6], fov: 44 },
+  profile: { t: 6, eye: [7.5, 11.4, 8.8], at: [0, 11.5, 8], fov: 40 },
+  heart: { t: 6, eye: [6.5, 8.2, 1.6], at: [0, 8.0, 0.4], fov: 46 },
+  legs: { t: 3.4, eye: [9, 2.4, 6], at: [0.5, 3, 0], fov: 48 },
+  below: { t: 4.4, eye: [4.5, 0.9, 10], at: [0, 9, 2], fov: 68 },
+  bugle: { bugle: 1.6, eye: [15, 4, 17], at: [0, 10.4, 2], fov: 56 },
+  kneel: { strike: 0, after: 3, eye: [14, 3.4, 18], at: [0, 7.6, 2], fov: 52 },
+  sit: { strike: 2, after: 3, eye: [21, 4, 5], at: [0, 8.4, 0.5], fov: 54 },
+  far: { t: 2, eye: [-9, 4, 40], at: [0, 9.5, 0], fov: 40 },
+  ride: { t: 5, eye: [6.5, 13.5, -10], at: [0, 11, 5], fov: 60, elf: 'back' },
+  foot: { t: 9, eye: [7, 2.2, 17], at: [0, 8.6, 3], fov: 72, elf: [2.6, 0, 6.5] },
+  clay: { t: 0, bare: 1, eye: [19, 7, 9], at: [0, 9, 1], fov: 50 },
+  clayside: { t: 0, bare: 1, eye: [23, 8, 1.2], at: [0, 9, 1.2], fov: 50 },
+};
+const PRE = `const g = window.game, B = g.beast, real = g.renderer.render.bind(g.renderer); g.renderer.render = () => {};
+  document.getElementById('menu').hidden = true;
+  const run = (s) => { for (let k = 0; k < Math.round(s * 60); k++) { B.update(1/60, false, window.gaze || null); g.body.update(1/60); g.scenery.update(1/60, B.pos); } };
+  const see = (c) => { const V = g.camera.position.constructor, Y = B.yaw, w = (p) => new V(B.pos.x + p[0]*Math.cos(Y) + p[2]*Math.sin(Y), B.pos.y + p[1], B.pos.z - p[0]*Math.sin(Y) + p[2]*Math.cos(Y));
+    const e = w(c.eye); e.y = Math.max(e.y, window.__h(e.x, e.z) + .7); g.camera.position.copy(e); g.camera.fov = c.fov; g.camera.near = c.clear ? c.clear : .08; g.camera.updateProjectionMatrix(); g.camera.lookAt(w(c.at)); g.elf.root.visible = !!c.elf; g.elf.world.visible = !!c.elf; g.marker.visible = false;
+    if (c.elf) { const m = g.mover, q = c.elf === 'back' ? B.spine.perch(.62, new V()) : w(c.elf); if (c.elf !== 'back') q.y = window.__h(q.x, q.z); m.pos.copy(q); m.vel.set(0,0,0); m.mode = 'ground'; m.on = c.elf === 'back' ? B.spine : null; m.facing = c.elf === 'back' ? Y : Y + Math.PI; for (let k = 0; k < 30; k++) g.elf.update(1/60, m, 0, false, 0, k / 60); } };
+  const show = () => real(g.scenery.scene, g.camera);
+  const bare = () => { const keep = new Set([g.body.mesh, g.body.fur, g.body.light, ...g.body.rigid.map((r) => r.g), ...g.body.strands.map((s) => s.mesh), g.scenery.sun, g.scenery.sun.target]); g.scenery.scene.children.forEach((c) => { if (!keep.has(c) && !c.isLight) c.visible = false; }); g.scenery.scene.fog = null; };
+  window.K = { g, B, run, see, show, bare };`;
+async function open(b, w = 1280, h = 720) {
+  const p = await b.newPage({ viewport: { width: w, height: h } });
+  p.on('pageerror', (e) => console.log('ERROR', e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/ERR_|Failed to load/.test(m.text())) console.log(m.text().slice(0, 900)); });
+  await p.route(/fonts\.g/, (r) => r.abort());
+  await p.goto('file://' + path.join(__dirname, '..', 'dist', 'elf-hunt.html') + '#manual');
+  await p.waitForFunction(() => window.game, null, { timeout: 60000 });
+  await p.addStyleTag({ content: '*{transition:none!important}.hud,#menu{display:none!important}' });
+  await p.evaluate(PRE);
+  return p;
+}
+// frames of a movement laid side by side: [seconds before, seconds between, frames, camera, action]
+const STRIPS = {
+  walk: { from: 7, step: 0.21, n: 12, eye: [-24, 6, 2], at: [0, 9.6, 1], fov: 52, clear: 13 },
+  fall: { from: 3, step: 0.16, n: 12, strike: 0, eye: [17, 4, 17], at: [0, 8.8, 1.5], fov: 56, clear: 11 },
+  rise: { from: 3, skip: 9.1, step: 0.2, n: 12, strike: 0, eye: [17, 4, 17], at: [0, 8.8, 1.5], fov: 56, clear: 11 },
+  sitting: { from: 3, step: 0.16, n: 12, strike: 2, eye: [23, 4, 1], at: [0, 9, 0], fov: 54, clear: 12 },
+  call: { from: 3, step: 0.36, n: 12, bugle: 1, eye: [15, 4, 17], at: [0, 10.4, 2], fov: 58, clear: 9 },
+  walkfront: { from: 9, step: 0.21, n: 12, eye: [4, 5, 26], at: [0, 10.4, 2], fov: 54, clear: 12 },
+};
+async function strip(b, name, out) {
+  const c = STRIPS[name], p = await open(b, 640, 360);
+  await p.evaluate((c) => { const K = window.K; K.run(c.from); if (c.strike !== undefined) { const l = K.B.legs[c.strike]; K.B.strike(l); K.B.strike(l); K.g.body.shed(60); } if (c.bugle) { K.B.mood = 'bugle'; K.B.moodT = 4.4; } if (c.skip) K.run(c.skip);
+    window.cv = document.createElement('canvas'); cv.width = 640 * 4; cv.height = 360 * 3; }, c);
+  for (let i = 0; i < c.n; i++) await p.evaluate(([c, i]) => { const K = window.K; if (i) K.run(c.step); K.see(c); K.show(); const x = cv.getContext('2d'); x.drawImage(K.g.renderer.domElement, (i % 4) * 640, Math.floor(i / 4) * 360, 640, 360); x.fillStyle = '#fff'; x.font = '20px sans-serif'; x.fillText((i * c.step).toFixed(2) + ' s', (i % 4) * 640 + 10, Math.floor(i / 4) * 360 + 26); }, [c, i]);
+  fs.writeFileSync(path.join(out, 'strip-' + name + '.jpg'), Buffer.from((await p.evaluate(() => cv.toDataURL('image/jpeg', 0.88))).split(',')[1], 'base64'));
+  await p.close();
+}
+module.exports = { open, S };
+if (require.main === module) (async () => {
+  const out = process.argv[2] || 'shots'; fs.mkdirSync(out, { recursive: true });
+  const want = process.argv.slice(3).length ? process.argv.slice(3) : [...Object.keys(S), ...Object.keys(STRIPS)];
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  await Promise.all([0, 1, 2, 3].map(async (lane) => {
+    for (const n of want.filter((_, i) => i % 4 === lane)) {
+      if (STRIPS[n]) { await strip(b, n, out); continue; }
+      const p = await open(b);
+      await p.evaluate((c) => { const K = window.K; K.run(c.t || 0.5);
+        if (c.bugle) { K.B.mood = 'bugle'; K.B.moodT = 4.4; K.run(c.bugle); }
+        if (c.strike !== undefined) { const l = K.B.legs[c.strike]; K.B.strike(l); K.B.strike(l); g = K.g; g.body.shed(60); K.run(c.after); }
+        if (c.bare) K.bare(); K.see(c); K.show(); }, S[n]);
+      fs.writeFileSync(path.join(out, n + '.jpg'), await p.screenshot({ type: 'jpeg', quality: 90 }));
+      await p.close();
+    }
+  }));
+  await b.close();
+})();

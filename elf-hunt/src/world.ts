@@ -13,6 +13,8 @@ export interface Lantern { p: Vector3; lit: boolean }
 /** Distance to the stream that winds across the forest. */
 const streamDist = (x: number, z: number) => Math.abs(z - (Math.sin(x / 27) * 13 + Math.sin(x / 11) * 3 - 4));
 
+const fords: number[] = [];
+
 /** The beast's round: a wide wandering loop, kept clear of trees. */
 export function trail(u: number, out: Vector3) {
   const a = u * Math.PI * 2;
@@ -30,6 +32,12 @@ const trailPts: number[] = [];
     p.set(Math.cos(a) * r + 14, 0, Math.sin(a) * r + 6);
     trailPts.push(p.x, p.z);
   }
+  let was = 0;
+  for (let i = 0; i <= 480; i += 2) {
+    const x = trailPts[i % 480], z = trailPts[(i % 480) + 1], side = z - (Math.sin(x / 27) * 13 + Math.sin(x / 11) * 3 - 4);
+    if (was * side < 0) fords.push(x, z);
+    was = side;
+  }
 }
 export function trailDist(x: number, z: number) {
   let d = 1e9;
@@ -41,6 +49,11 @@ export function height(x: number, z: number) {
   let h = (fbm(x / 34 + 20, z / 34 + 20) - 0.5) * 17 + (fbm(x / 9, z / 9) - 0.5) * 1.4 + 1.2;
   h = Math.max(h, -2.4 + h * 0.12);
   h = lerp(-5, h, smooth(1.8, 9, streamDist(x, z)));
+  // where the beast's trail crosses, the banks are worn down to a wide shallow ford
+  for (let i = 0; i < fords.length; i += 2) {
+    const d = Math.hypot(x - fords[i], z - fords[i + 1]);
+    if (d < 26) h = lerp(clamp(h, WATER - 0.55, WATER + 0.9), h, smooth(6, 26, d));
+  }
   // the high rock: sheer sides you cannot climb yet, so the way up is through the trees
   const dr = Math.hypot(x - HIGH_ROCK.x, z - HIGH_ROCK.z) + (fbm(x / 7, z / 7) - 0.5) * 7;
   h = lerp(HIGH_ROCK.h + fbm(x / 6, z / 6) * 1.6, h, smooth(HIGH_ROCK.r - 2.5, HIGH_ROCK.r + 2.5, dr));
@@ -75,7 +88,7 @@ export class World {
       const a = r() * Math.PI * 2, d = Math.sqrt(r()) * 116;
       const x = Math.cos(a) * d, z = Math.sin(a) * d;
       const rad = lerp(1.15, 2.15, r() ** 1.6);
-      if (trailDist(x, z) < 8 + rad || streamDist(x, z) < 5) continue;
+      if (trailDist(x, z) < 9.5 + rad || streamDist(x, z) < 5) continue;
       if (Math.hypot(x - START.x, z - START.z) < 8) continue;
       if (Math.hypot(x - HIGH_ROCK.x, z - HIGH_ROCK.z) < HIGH_ROCK.r + 5.5) continue;
       if (this.trees.some((t) => Math.hypot(t.x - x, t.z - z) < 11.5 + rad * 1.5)) continue;
@@ -96,7 +109,7 @@ export class World {
     for (let s = 0.2; s <= 1; s += 0.2) {
       const x = lerp(a.x, b.x, s), z = lerp(a.z, b.z, s), yy = lerp(a.y, b.y, s);
       if (yy < height(x, z) + 2.5) return false;
-      if (trailDist(x, z) < 6 && yy < height(x, z) + 12.5) return false;
+      if (trailDist(x, z) < 7.2) return false;
       if (this.trees.some((o, j) => j !== i && Math.hypot(o.x - x, o.z - z) < o.r + 0.8)) return false;
     }
     for (const o of this.branches[i]) {
@@ -135,7 +148,7 @@ export class World {
           const d = Math.hypot(p.x - T[i].x, p.z - T[i].z);
           if (d < bd) { bd = d; best = Math.atan2(p.z - T[i].z, p.x - T[i].x); }
         }
-        this.branch(i, best, T[i].y + 14.5, Math.max(4, bd - 4.5), 0.4, 0.55);
+        this.branch(i, best, T[i].y + 14.5, Math.max(3, bd - 7.4 - T[i].r), 0.4, 0.55);
       }
       for (let k = 0; k < 5; k++) this.branch(i, r() * 6.28, T[i].y + (k < 2 ? lerp(4.5, 7.5, r()) : lerp(10, 30, r())), lerp(4, 7.5, r()), r() * 1.6, lerp(0.36, 0.5, r()));
     }

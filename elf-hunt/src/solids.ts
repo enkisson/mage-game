@@ -18,6 +18,8 @@ export class Solid {
   moving = false;
   /** Tree this belongs to, so a climber can find the branches on their own trunk. */
   tree = -1;
+  /** A leg: climbed, never stood on. Holds the body it leads up to. */
+  leads: Solid | null = null;
 
   constructor(readonly kind: Kind, readonly a: Vector3, readonly b: Vector3, readonly ra: number, readonly rb: number) {}
 

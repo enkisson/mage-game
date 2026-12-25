@@ -119,7 +119,7 @@ export class Game {
       const h = dt * this.slow;
       this.tick(h, dt, wantsBow);
     } else {
-      this.beast.update(dt, false); this.body.update(this.time);
+      this.beast.update(dt, false); this.body.update(dt);
       this.elf.update(dt, m, 0, false, 0, this.time);
       this.time += dt;
       this.idleCamera();
@@ -142,7 +142,7 @@ export class Game {
     const i = this.input, m = this.mover;
     this.time += h;
     const riding = m.on?.kind === 'beast' || m.on?.kind === 'antler';
-    this.beast.update(h, riding);
+    this.beast.update(h, riding, m.pos);
     m.update(h, { x: i.x, y: i.y, yaw: i.yaw, pitch: i.pitch, sprint: i.sprint, jump: i.jump, jumpHeld: i.has('Space'), drop: i.drop, aiming: wantsBow });
     i.jump = i.drop = false;
     this.moved(riding);
@@ -159,7 +159,7 @@ export class Game {
     }
     i.loose = false;
     this.arrows.update(h, (s) => this.struck(s));
-    this.body.update(this.time);
+    this.body.update(h);
     this.elf.update(h, m, smooth(0, 1, this.draw), wantsBow || this.draw > 0.5, clamp(i.pitch + 0.03, -1.2, 1.2), this.time);
     this.follow(dt, wantsBow);
 
@@ -207,6 +207,8 @@ export class Game {
         if (m.pos.y < WATER + 0.1) this.puff(a.copy(m.pos).setY(WATER), '#dfe8cf', 3, 0.12);
       }
     }
+    const bd = clamp(1 - this.beast.pos.distanceTo(m.pos) / 90, 0, 1);
+    for (const v of this.beast.voices) { if (v === 'bugle') this.sound.bugle(bd); else this.sound.groan(bd * (v === 'huff' ? 0.5 : 0.8), v === 'huff'); }
     for (const f of this.beast.footfalls) {
       const near = clamp(1 - f.distanceTo(m.pos) / 60, 0, 1) ** 1.6;
       if (near > 0.02) { this.sound.thud(near); this.shake = Math.max(this.shake, near * (riding ? 0.12 : 0.3)); }
@@ -231,9 +233,9 @@ export class Game {
     if (s.kind === 'lantern') {
       this.scenery.light(s.index); this.sound.chime(); this.puff(s.at, '#ffd877', 5);
       this.score('lantern');
-    } else if (s.kind === 'knee') { this.sound.thunk(d); this.sound.groan(near, true); this.sound.thud(near); this.shake = near * 0.8; this.puff(s.at, '#ffb347', 8, 0.25); this.score('knee'); this.tell('knee', 'It is down for a few breaths. Climb, before it stands.'); }
-    else if (s.kind === 'knot') { this.sound.thunk(d); this.sound.groan(near * 0.7, true); this.puff(s.at, '#ff8a4a', 5); }
-    else { this.sound.thunk(d); this.puff(s.at, s.kind === 'hide' ? '#8a6a3c' : s.kind === 'wood' ? '#c9a878' : '#8c8a4a', 2.4, 0.09); }
+    } else if (s.kind === 'knee') { this.sound.thunk(d); this.sound.groan(near, true); this.sound.thud(near); this.shake = near * 0.8; this.puff(s.at, '#ffb347', 8, 0.25); this.body.shed(60); this.score('knee'); this.tell('knee', 'It is down for a few breaths. Climb, before it stands.'); }
+    else if (s.kind === 'knot') { this.sound.thunk(d); this.sound.groan(near * 0.7, true); this.puff(s.at, '#ff8a4a', 5); this.body.shed(16); }
+    else { this.sound.thunk(d); if (s.kind === 'hide') { this.beast.jolt(a.subVectors(s.at, this.beast.pos).setY(0).normalize().applyAxisAngle(b.set(0, 1, 0), -this.beast.yaw)); this.body.shed(5); } this.puff(s.at, s.kind === 'hide' ? '#8a6a3c' : s.kind === 'wood' ? '#c9a878' : '#8c8a4a', 2.4, 0.09); }
   }
 
   /** Clear distance from the pivot along the view, stopped by trunks, giants and ground. */

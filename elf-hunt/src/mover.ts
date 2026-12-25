@@ -198,7 +198,7 @@ export class Mover {
       if (t <= hi && t >= lo && t > y) { y = t; s = o; }
     };
     for (const o of this.world.grid.near(this.pos.x, this.pos.z)) look(o);
-    for (const o of this.world.movers) look(o);
+    for (const o of this.world.movers) if (!o.leads) look(o);
     return { s, y };
   }
 
@@ -451,7 +451,10 @@ export class Mover {
     s.closest(chest, hit);
     n.copy(hit.n);
     this.surfN.lerp(n, ease(16, dt)).normalize();
-    up.copy(UP).addScaledVector(n, -n.y);
+    up.copy(UP);
+    // on a leg, up means along it toward the body, so a bent hock is climbed over and not circled
+    if (s.leads) { v.lerpVectors(s.leads.a, s.leads.b, 0.5).sub(chest).normalize(); up.addScaledVector(v, 0.9); }
+    up.addScaledVector(n, -up.dot(n));
     if (up.lengthSq() < 0.02) up.set(n.z, 0, -n.x).setY(0.2);
     up.normalize();
     right.crossVectors(up, n);
@@ -489,7 +492,7 @@ export class Mover {
       this.pos.y = gy;
       if (rise < 0) { this.mode = 'ground'; this.on = null; this.cling = 0.3; this.vel.set(0, 0, 0); return; }
     }
-    if (hit.n.y > 0.7) {
+    if (hit.n.y > 0.7 && !s.leads) {
       const y = s.topAt(this.pos.x, this.pos.z, 0.5);
       if (y > -Infinity) { this.beginMantle(s, -1, y); return; }
     }

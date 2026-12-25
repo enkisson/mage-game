@@ -35,11 +35,11 @@ describe('the beast', () => {
   it('two arrows in a knee bring it down, and it gets up again', () => {
     const beast = new Beast(new World());
     for (let k = 0; k < 60; k++) beast.update(1 / 60, false);
-    const before = beast.spine.a.y;
+    const before = beast.spine.b.y;
     beast.strike(beast.legs[0]);
     expect(beast.strike(beast.legs[0])).toBe(true);
     for (let k = 0; k < 180; k++) beast.update(1 / 60, false);
-    expect(beast.spine.a.y).toBeLessThan(before - 1.5);
+    expect(beast.spine.b.y).toBeLessThan(before - 1.5);
     for (let k = 0; k < 60 * 14; k++) beast.update(1 / 60, false);
     expect(beast.speed).toBeGreaterThan(1.5);
   });

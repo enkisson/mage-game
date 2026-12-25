@@ -53,6 +53,19 @@ export class Sound {
     const f = pained ? 105 : 72;
     this.tone(f, 0.16 * near, 1.7, 'sawtooth', pained ? 0.55 : 1.25); this.tone(f * 1.51, 0.08 * near, 1.5, 'triangle', 0.7); this.hiss(320, 1.5, 0.22 * near, 1.3, 'bandpass', 0.5);
   }
+  /** An elk's call: a low growl that breaks upward into a long whistle, then falls away. */
+  bugle(near: number) {
+    const c = this.ctx; if (!c || near < 0.02) return;
+    const t = c.currentTime + 0.5, v = 0.16 * near;
+    for (const [mul, vol, type] of [[1, 1, 'triangle'], [1.503, 0.35, 'sine'], [0.25, 0.7, 'sawtooth']] as [number, number, OscillatorType][]) {
+      const o = c.createOscillator(), g = c.createGain(), w = c.createOscillator(), wg = c.createGain();
+      o.type = type; w.frequency.value = 6.5; wg.gain.value = 9 * mul; w.connect(wg).connect(o.frequency);
+      const f = o.frequency; f.setValueAtTime(150 * mul, t); f.linearRampToValueAtTime(210 * mul, t + 0.55); f.exponentialRampToValueAtTime(610 * mul, t + 1.0); f.setValueAtTime(610 * mul, t + 2.2); f.exponentialRampToValueAtTime(230 * mul, t + 3.0);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v * vol, t + 0.4); g.gain.setValueAtTime(v * vol, t + 2.2); g.gain.exponentialRampToValueAtTime(0.0001, t + 3.2);
+      o.connect(g).connect(this.out); o.start(t); w.start(t); o.stop(t + 3.3); w.stop(t + 3.3);
+    }
+    this.hiss(700, 0.8, 0.12 * near, 3.4, 'bandpass', 2);
+  }
   update(dt: number, speed: number, high: number) {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
