@@ -9,11 +9,11 @@ const SKY=(()=>{const M=10,hal=(i,b)=>{let f=1,x=0;while(i>0){f/=b;x+=f*(i%b);i=
   return Array.from({length:M},(_,i)=>{const y=.06+.94*Math.sqrt(1-(i+.5)/M),a=hal(i+1,5)*6.2832,h=Math.sqrt(1-y*y);return{d:V(Math.cos(a)*h,y,Math.sin(a)*h),c:hor.clone().lerp(zen,Math.min(1,y*1.5)).multiplyScalar(1.75/Math.PI/M*1.12)}})})();
 const REACH=[1.3,2.4,3.8,5.6,8,12];
 export function pack(builders,o={}){
-  // pieces of the obstacle carry a number saying when they drop into place; the sign says which obstacle they belong to
-  const L={},lights=[];let lo=1e9,hi=-1e9;for(const B of builders)for(const l of Object.values(B.L))if(l.d)for(let i=0;i<l.d.length;i+=2){if(l.d[i]<lo)lo=l.d[i];if(l.d[i]>hi)hi=l.d[i]}const when=(l,i)=>l.d?(o.sign||1)*(.03+.97*(.78*(l.d[i/9*2]-lo)/Math.max(1,hi-lo)+.22*l.d[i/9*2+1])):0;for(const B of builders){lights.push(...B.lights);for(const[n,l]of Object.entries(B.L)){const k=SAME[n]||n;(L[k]??=[]).push(l)}}
+  // pieces of the obstacle carry a number saying when they drop into place; its range says which obstacle they belong to (src/look.js reads it back)
+  const L={},lights=[];let lo=1e9,hi=-1e9;for(const B of builders)for(const l of Object.values(B.L))if(l.d)for(let i=0;i<l.d.length;i+=2){if(l.d[i]<lo)lo=l.d[i];if(l.d[i]>hi)hi=l.d[i]}const drop=[w=>w,w=>-.49*w,w=>-.51-.49*w][o.site||0],when=(l,i)=>l.d?drop(.03+.97*(.78*(l.d[i/9*2]-lo)/Math.max(1,hi-lo)+.22*l.d[i/9*2+1])):0;for(const B of builders){lights.push(...B.lights);for(const[n,l]of Object.entries(B.L)){const k=SAME[n]||n;(L[k]??=[]).push(l)}}
   // which one-unit cells are filled, for sky light
-  const X0=-150,Y0=-60,Z0=-210,NX=300,NY=170,NZ=360,occ=o.sky===false?null:new Uint8Array(NX*NY*NZ),cell=(x,y,z)=>{const i=Math.floor(x)-X0,j=Math.floor(y)-Y0,k=Math.floor(z)-Z0;return i<0||j<0||k<0||i>=NX||j>=NY||k>=NZ?-1:(j*NZ+k)*NX+i};
-  if(occ)for(const n in L){if(NOLIT(n)||n==='water'||n==='cloud')continue;for(const{p}of L[n])for(let i=0;i<p.length;i+=9){const ax=p[i],ay=p[i+1],az=p[i+2],bx=p[i+3]-ax,by=p[i+4]-ay,bz=p[i+5]-az,cx=p[i+6]-ax,cy=p[i+7]-ay,cz=p[i+8]-az,m=Math.max(Math.abs(bx),Math.abs(by),Math.abs(bz),Math.abs(cx),Math.abs(cy),Math.abs(cz));if(m<.45)continue;const q=Math.min(24,Math.ceil(m/.8));
+  const[X0,Y0,Z0,NX,NY,NZ]=o.grid||[-150,-60,-210,300,170,360],occ=o.sky===false?null:new Uint8Array(NX*NY*NZ),cell=(x,y,z)=>{const i=Math.floor(x)-X0,j=Math.floor(y)-Y0,k=Math.floor(z)-Z0;return i<0||j<0||k<0||i>=NX||j>=NY||k>=NZ?-1:(j*NZ+k)*NX+i};
+  if(occ)for(const n in L){if(NOLIT(n)||n==='water'&&!o.thin||n==='cloud')continue; /* falls stand in the camera's way at the tree */for(const{p}of L[n])for(let i=0;i<p.length;i+=9){const ax=p[i],ay=p[i+1],az=p[i+2],bx=p[i+3]-ax,by=p[i+4]-ay,bz=p[i+5]-az,cx=p[i+6]-ax,cy=p[i+7]-ay,cz=p[i+8]-az,m=Math.max(Math.abs(bx),Math.abs(by),Math.abs(bz),Math.abs(cx),Math.abs(cy),Math.abs(cz));if(m<.45||o.thin&&Math.hypot(by*cz-bz*cy,bz*cx-bx*cz,bx*cy-by*cx)/m<o.thin)continue;const q=Math.min(24,Math.ceil(m/.8));
       for(let a=0;a<=q;a++)for(let b=0;b<=q-a;b++){const u=a/q,v=b/q,c=cell(ax+bx*u+cx*v,ay+by*u+cy*v,az+bz*u+cz*v);if(c>=0)occ[c]=1}}}
   const CS=12,grid=new Map();for(const l of lights)for(let a=Math.floor((l.p.x-l.d)/CS);a<=Math.floor((l.p.x+l.d)/CS);a++)for(let b=Math.floor((l.p.z-l.d)/CS);b<=Math.floor((l.p.z+l.d)/CS);b++){const k=a*4096+b;grid.has(k)||grid.set(k,[]);grid.get(k).push(l)}
   const out=[],a=V(),b=V(),c=V(),n=V(),d=V(),g=[0,0,0];
@@ -30,7 +30,8 @@ export function pack(builders,o={}){
       out.push({n:name,P,N,K,G,c:[(bx0+bx1)/2,(by0+by1)/2,(bz0+bz1)/2],r:Math.hypot(bx1-bx0,by1-by0,bz1-bz0)/2})}}
   if(occ)out.occ={d:occ,X0,Y0,Z0,NX,NY,NZ};return out}
 // one tier: detailed land with full light, plus the far part drawn plainly
-export function packTier(b,sign=1){const n=pack(b,{sign}),f=pack([b.far],{sky:false,chunk:false}),o=n.occ;for(const q of f)q.far=true;const l=[...n,...f];l.occ=o;l.gobs=b.gobs;return l}
+const TALL=[-120,-16,-170,240,196,330]; // the tree: higher, and no gorge under it
+export function packTier(b,i=0){const n=pack(b,{site:i,grid:i===2?TALL:null,thin:i===2?.42:0}),f=pack([b.far],{sky:false,chunk:false}),o=n.occ;for(const q of f)q.far=true;const l=[...n,...f];l.occ=o;l.gobs=b.gobs;return l}
 export const buffers=l=>l.flatMap(q=>[q.P.buffer,q.N.buffer,q.K.buffer,...(q.G?[q.G.buffer]:[])]);
 export function meshes(list,mats){const G=new THREE.Group();for(const q of list){if(!q.P)continue;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(q.P,3));g.setAttribute('normal',new THREE.BufferAttribute(q.N,4,true));g.setAttribute('color',new THREE.BufferAttribute(q.K,4,!!q.G));if(q.G)g.setAttribute('gl',new THREE.BufferAttribute(q.G,4,true));g.boundingSphere=new THREE.Sphere(V(...q.c),q.r);
     const m=new THREE.Mesh(g,mats[q.n]||mats.solid);m.castShadow=!q.far&&!['glow','water','beam','cloud'].includes(q.n);m.receiveShadow=!q.far&&!NOLIT(q.n);m.userData.n=q.n;m.matrixAutoUpdate=false;G.add(m)}return G}

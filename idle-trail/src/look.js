@@ -21,7 +21,7 @@ const FRAG_END=(mist)=>`{
   vec3 wd=vWp-cameraPosition;float fd=length(wd);wd/=fd;float hz=(1.-exp(-max(fd-haze.x,0.)/haze.y))*haze.z;vec3 hc=mix(fogC,skyBase(normalize(vec3(wd.x,max(wd.y,0.)*.35+.01,wd.z))),sK);
   gl_FragColor.rgb=mix(gl_FragColor.rgb,hc,max(hz,smoothstep(fogR.x,fogR.y,fd)));if(!(dot(gl_FragColor.rgb,vec3(1.))<6e4&&dot(gl_FragColor.rgb,vec3(1.))>=0.))gl_FragColor.rgb=fogC;}`;
 // While an obstacle is being built its pieces fall into place, lowest first.
-const DROP=a=>`\n#ifdef USE_COLOR_ALPHA\n{float ca=${a};if(bS*ca>.02&&bT<1.){float k=1.-clamp((bT-abs(ca)*.82)/.18,0.,1.);transformed.y+=k*k*20.;if(k>=1.)transformed=vec3(0.,-900.,0.);}}\n#endif\n`;
+const DROP=a=>`\n#ifdef USE_COLOR_ALPHA\n{float ca=${a};bool on=bS>.5?ca>.02:bS<-1.5?ca<-.5:bS<-.5&&ca<-.01&&ca>-.5;ca=bS>.5?ca:bS<-1.5?-2.*ca-1.:-2.*ca;if(on&&bT<1.){float k=1.-clamp((bT-ca*.82)/.18,0.,1.);transformed.y+=k*k*20.;if(k>=1.)transformed=vec3(0.,-900.,0.);}}\n#endif\n`;
 // kinds: solid, leaf (sways, lets light through), metal and water (reflect the sky)
 export function makeMats(env){const U=lookU(env);
   const mk=(o,kind='solid',mist=true,rim=0)=>{const lite=env.lite&&kind!=='metal'&&kind!=='water',m=lite?new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true,...o}):new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92,metalness:0,flatShading:true,...o}); // lite: cheaper lighting for phones

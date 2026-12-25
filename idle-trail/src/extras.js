@@ -5,6 +5,8 @@ import {V,lerp,hash} from './kit.js';
 import {C,fall} from './nature.js';
 import {goblin,troll,wolf} from './chars.js';
 import {gw,gd,giant,statue} from './gorge.js';
+import {dims} from './tree.js';
+import {glowTree} from './env.js';
 import {tent,stake,pal,look,skull,drum,cata,tower,swall,king,colossus,crown,hammer,fire} from './goblin.js';
 const PI=Math.PI,W=['#7a5233','#6b4730','#875c3a'],ST='#a5a6ab',DK='#5d6274',DK2='#757b90';
 
@@ -117,6 +119,36 @@ function holdList(t){const S=t<5?5:t<10?8.6:t<15?7.6:t<20?8.2:7.2,L=[],add=(from
     add(29,16.7,3.4,0,B=>{for(let k=0;k<11;k++){const a=k/11*2*PI;B.rock(1.5,DK2,Math.cos(a)*5.6,.2,Math.sin(a)*5.6,{sq:[1,1.3,1]})}B.at(0,-1.2,0,{s:1.15},()=>{colossus(B,'head');B.at(0,4.4,0,()=>crown(B))});B.light(0,2,5,'#ff9a4a',2,9)},{to:29,ry:-1.87});
     if(t===29)for(let i=0;i<9;i+=2){const a=2.6+i*.2,c=Math.cos(a),q=Math.sin(a);add(29,0,-1.8,0,B=>B.tube([[c*11.5,-1,q*11.5],[c*15,4,q*15],[c*14,8.6,q*14]],u=>.9*(1-u*.8),7,'#d9cfb4',{rough:.12,seg:9}),{y:0})}}
   return L}
-export const pieces=(i,t)=>!t?[]:i?holdList(t):gorgeList(t);
+// ---------- the tree
+const gazebo=(B,c='#4f8a78')=>{B.cyl(1.7,1.85,.3,8,'#d9d2c0');for(let k=0;k<6;k++){const a=k*PI/3;B.cyl(.09,.12,2.1,6,'#efe6cc',Math.cos(a)*1.4,.3,Math.sin(a)*1.4)}B.cone(2.1,1.5,8,c,0,2.35,0,{jit:.08});B.ball(.17,C.gold,0,3.95,0);B.lantern(0,1.75,0,1.4,'#ffe28a');for(const a of[.6,2.2])B.box(.8,.4,.3,'#c9b48c',Math.cos(a)*.9,.3,Math.sin(a)*.9,{ry:-a+PI/2})};
+const hive=B=>{B.tube([[0,-.2,0],[.1,1.9,0],[.75,2.6,0],[1.3,2.5,0]],u=>.15*(1-u*.4),6,'#7a5233',{seg:9});B.at(1.3,1.35,0,()=>{for(let k=0;k<5;k++){const r=[.28,.44,.5,.42,.24][k];B.cyl(r*.94,r,.24,9,k%2?'#d99a24':'#f0bd4a',0,k*.23,0)}B.ball(.12,'#3a2412',0,.45,.46,{d:0});B.cyl(.05,.05,.3,4,'#5e3f29',0,1.1,0)});for(let k=0;k<9;k++)B.ball(.06,'#ffcf3a',1.3+Math.cos(k*2.4)*(.7+k*.05),1.2+(k*.618%1)*1.4,Math.sin(k*2.4)*.8,{d:0})};
+const capHut=(B,c,s=1)=>B.at(0,0,0,{s},()=>{B.cyl(.72,.95,1.5,8,'#efe6cc',0,0,0,{jit:.05});B.cyl(.5,1.75,.85,10,c,0,1.4,0,{jit:.07});B.cyl(.12,.5,.35,10,c,0,2.25,0);B.cyl(1.75,1.1,.16,10,'#ffe9d2',0,1.25,0);for(let k=0;k<7;k++){const a=k*2.4,r=.5+k*.15;B.ball(.17,'#fff6e0',Math.cos(a)*r,2.5-r*.62,Math.sin(a)*r,{sq:[1,.5,1],d:1})}B.box(.5,.95,.1,'#7a4a2c',0,0,.9);for(const a of[.6,-.6])B.box(.3,.3,.1,'#ffcf6b',Math.sin(a)*.86,.75,Math.cos(a)*.86,{ry:a,layer:'glow',mul:2.2});B.light(0,.8,1.8,'#ffb545',1,4)});
+const stones=(B,c)=>{for(let k=0;k<9;k++){const a=k/9*2*PI,h=1.9+hash(k,7)*1.1;B.box(.85,h,.5,['#9aa39a','#87918c','#aab3a4'][k%3],Math.cos(a)*2.6,-.1,Math.sin(a)*2.6,{ry:-a+PI/2});B.box(.2,.6,.07,c,Math.cos(a)*2.32,h*.4,Math.sin(a)*2.32,{ry:-a+PI/2,layer:'glow',mul:2.2});if(k%3===0)B.box(2.1,.34,.6,'#aab3a4',Math.cos(a+.35)*2.5,2.35,Math.sin(a+.35)*2.5,{ry:-a-.35+PI/2})}B.cyl(1.1,1.3,.3,9,'#c4c5ca');B.ball(.42,c,0,1.1,0,{layer:'glow',mul:2,d:1});B.light(0,1.2,0,c,2,7)};
+const nest=(B,s=1)=>B.at(0,0,0,{s},()=>{for(let k=0;k<34;k++){const a=k*2.4,r=1.7+.35*((k*.618)%1);B.beam([Math.cos(a)*r,.1+.5*((k*.377)%1),Math.sin(a)*r],[Math.cos(a+.75)*r*1.05,.35+.6*((k*.27)%1),Math.sin(a+.75)*r*1.05],.13,['#7a5233','#94663e','#5e3f29'][k%3],{n:5})}for(const[x,z,h,c]of[[0,.1,1,'#d94a4a'],[.85,-.4,.8,'#e2ae3d'],[-.8,-.35,.78,'#7f5fd0']]){B.ball(.62*h,c,x,.75*h,z,{sq:[.85,1.25,.85],d:2,rough:.04});for(let k=0;k<5;k++)B.ball(.11*h,'#fff0c0',x+Math.cos(k*1.4)*.5*h,.6*h+k*.16,z+Math.sin(k*1.4)*.5*h,{d:0,layer:'glow',mul:1})}B.light(0,1.2,1.4,'#ffb06a',1.8,6)});
+const arch=(B,w,h,c,g)=>{for(const q of[-1,1])B.tube([[q*w,-.3,0],[q*w*1.05,h*.5,0],[q*w*.55,h*.92,0],[0,h*1.04,0]],u=>.46*(1-u*.35),7,c,{seg:12,rough:.08});for(let k=0;k<9;k++){const a=k/8*PI;B.ball(.36,['#5fa052','#74b058','#4f8f4a'][k%3],Math.cos(a)*w*.92,h*.3+Math.sin(a)*h*.78,.15,{layer:'leaf',sq:[1.2,.8,1]});if(k%2)B.ball(.13,g,Math.cos(a)*w*.85,h*.22+Math.sin(a)*h*.76,.5,{layer:'glow',mul:2.6,d:0})}B.lantern(0,h*.78,0,1.7,'#ffe28a')};
+function treeList(t){const D=dims(t),L=t<5?4:D.R*1.75+(t<10?4:4.5),A=[],add=(from,x,z,r,fn,o={})=>{if(t>=from&&t<=(o.to||30))A.push({x,z,r,fn,...o})},g=t>=25,at=(a,r)=>[Math.cos(a)*r,Math.sin(a)*r],roof=t>=20?'#5a86b8':'#4f8a78',wh='#f1ede2';
+  add(2,-L-4.6,4.4,1.5,B=>tent(B,0,0,1.2,1,'#6f9a6a'),{to:6});add(2,L+.2,2.6,1.1,B=>fire(B,0,0,.75),{to:9});
+  if(!g)add(3,-3.6,L+(t<5?3:5),1.2,hive);
+  add(4,L+.4,-1.2,1.3,B=>planks(B,12),{to:4});add(4,L+3.4,-3.4,1.3,B=>logs(B,6),{to:4,ry:.6});add(4,L+3.6,.4,1.6,B=>crane(B,3.8,C.wood),{to:4,ry:2.6});
+  for(const a of[.35,1.05,2.1,2.8,3.5,-.35])add(5,...at(a,L+1.3),.4,B=>lampPost(B,2.2),{to:14,ry:-a+PI/2});
+  add(6,L+3.4,2,2,B=>gazebo(B,roof),{s:t>=15?1.25:1,to:24});if(t>=8&&t<15)for(const[a,b]of[[.35,1.05],[2.1,2.8],[2.8,3.5],[-.35,.35]]){const P=at(a,L+1.3),Q=at(b,L+1.3),m=[(P[0]+Q[0])/2,(P[1]+Q[1])/2];add(8,...m,0,B=>bunting(B,[P[0]-m[0],2.1,P[1]-m[1]],[Q[0]-m[0],2.1,Q[1]-m[1]]))}
+  add(9,L+3,-3.4,1.5,B=>capHut(B,'#e2566a'),{ry:-.7,to:24});add(9,-L-1.4,4.8,1.6,B=>logs(B,6),{to:9});add(9,-L-1.2,-2,2,B=>crane(B,5,C.wood),{to:9,ry:.8});
+  if(!g)add(10,0,L+5.6,0,B=>arch(B,t>=20?3:2.5,t>=20?5.6:4.4,t>=20?'#e6e2d6':'#77543a',t>=20?'#7ff0ff':'#ffe28a'));
+  add(11,-L-2.6,-2.8,1.6,B=>crystals(B,6,1.6,'#6fe0d0'));add(13,-L-3.4,1.4,1.5,B=>capHut(B,'#8a6ad8',1.1),{ry:.9});add(13,-L-5.6,3.9,1.5,B=>capHut(B,'#4fa8c8',.95),{ry:1.3});add(13,-L-3.2,5.2,1.4,B=>capHut(B,'#e28a4a',.85),{ry:2});
+  add(14,L+6.4,-1,1.4,B=>blocks(B,11),{to:14});add(14,L+5,4.6,2,B=>crane(B,5.2),{to:14,ry:-2.2});
+  add(16,L+6.8,5.6,3.1,B=>stones(B,t>=22?'#7ff0ff':'#ffd76a'));
+  if(t>=17)for(const[a,r,y,s]of[[2.5,L+7,9,1.1],[-.75,L+8,11,1.2],[3.9,L+7,13,1.3]])add(17,...at(a,r+(g?4:0)),0,B=>isle(B,s*(g?1.5:1)),{y:y*(g?1.5:1)});
+  for(const[a,r]of[[.12,L+4.6],[2.7,L+5],[-.9,L+4],[3.8,L+4.4]])add(18,...at(a,r),1.5,B=>crystals(B,7,2,'#c98bff'));
+  for(const q of[-1,1])add(19,q*3.3,L+(g?9:8),1.4,B=>{B.box(1.8,.7,1.8,'#d9d2c0');statue(B,0,.7,0,0,1.9,true)});add(19,L+4.4,-6,2,B=>crane(B,6,wh),{to:19,ry:2.2});add(19,-L-5,-6,1.6,B=>{rtower(B,2.6,{c:wh,c2:'#ddd5c4',half:1});scaf(B,3,3,3)},{to:19});
+  for(const[a,r,h]of[[-.45,L+6,7],[3.6,L+6.4,8]])add(20,...at(a,r),2,B=>rtower(B,h,{c:wh,c2:'#ddd5c4',r:1.3,roof:t>=28?'#d9a53a':'#5a86b8',flag:'#e2ae3d',glow:'#ffe28a'}));
+  for(const a of[.55,1.95,2.6,-.1])add(22,...at(a,L+3.2),1,B=>obelisk(B,4.8,'#7ff0ff',wh));
+  if(t>=23)for(const[a,r,y,s]of[[-.3,L+11,15,1.7],[2.9,L+12,18,1.9]])add(23,...at(a,r+(g?10:0)),0,B=>isle(B,s*(g?1.3:1)),{y:y*(g?1.5:1)});
+  add(24,-L-6,.4,2.6,B=>nest(B,1.6));add(24,L+8.6,0,2.4,B=>glowTree(B,0,0,0,2.4,25));
+  if(g){for(const[a,r,h]of[[.1,19,11],[2.85,20,12],[-.75,18.5,10],[4.1,19.5,11.5]])add(26,...at(a,r),3,B=>{rtower(B,h,{c:wh,c2:'#ddd5c4',r:1.9,roof:t>=28?'#d9a53a':'#5a86b8',flag:'#e2ae3d',glow:'#ffe28a'});for(const q of[-1,1])B.at(q*2.5,0,q*.9,()=>rtower(B,h*.6,{c:wh,c2:'#ddd5c4',r:.95,roof:t>=28?'#d9a53a':'#5a86b8',glow:'#ffe28a'}))},{ry:-a});
+    for(const[a,r,y]of[[2.45,34,19],[3.6,33,27],[-.75,35,36]])add(27,...at(a,r),0,B=>{isle(B,2.6);B.at(1.6,.8,-1.4,()=>rtower(B,5.4,{c:wh,c2:'#ddd5c4',r:1.1,roof:'#d9a53a',flag:'#5a86b8',glow:'#ffe28a'}))},{y});
+    for(let k=0;k<30;k++){const a=k/30*2*PI;add(28,...at(a,15.4),0,B=>B.box(k%3?.5:1.3,.12,k%3?1.3:.4,k%2?'#ffe28a':'#7ff0ff',0,.1,0,{layer:'glow',mul:1.8}),{ry:-a})}
+    for(const a of[.3,.75,2.45,3.3,-.55,4.3])add(29,...at(a,16.8),2.2,B=>glowTree(B,0,0,0,2.3,25,true));for(const a of[-.2,2.65])add(28,...at(a,14),1.6,B=>crystals(B,9,2.4,'#7ff0ff'))}
+  return A}
+export const pieces=(i,t)=>!t?[]:i===2?treeList(t):i?holdList(t):gorgeList(t);
 // g: ground height in obstacle units
 export function extras(B,i,t,g,skip){for(const p of pieces(i,t)){if(skip&&p.r&&skip(p))continue;B.at(p.x,p.y??g(p.x,p.z)-.05,p.z,{ry:p.ry||0,s:p.s||1},()=>p.fn(B))}}
