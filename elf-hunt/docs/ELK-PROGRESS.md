@@ -90,3 +90,28 @@ drop of resin with a bright sprouting seed, seen through a clean window with two
 body acts in the call and the breath leaves the mouth; elk's head (short deep muzzle, long ears, beard), cloven hooves, bark in three
 values, softer lichen, sap that burns like cracks of fire in the call; leaves near the camera shrink instead of dissolving into dots.
 Fixed by the wider motion test: root toes that snapped or flipped, a tick at 80 % of every step. Solids: rump, shoulder, brisket, jaw, toes.
+
+Round 4 of the board (five new critics, same brief):
+
+| critic | look | style | uniqueness | coolness | polish |
+|---|---|---|---|---|---|
+| art director | 8.0 | 8.1 | 8.1 | 8.3 | 7.2 |
+| creature artist | 8.1 | 8.5 | 8.2 | 8.5 | 7.0 |
+| hunt designer | 8.0 | 8.5 | 8.2 | 8.4 | 7.1 |
+| animator | 8.0 | 8.4 | 8.5 | 8.3 | 7.3 |
+| technical QA | 8.3 | 8.7 | 8.8 | 8.5 | 7.2 |
+| **average** | **8.1** | **8.4** | **8.4** | **8.4** | **7.2** |
+
+What they agreed on, and the work list for round 5:
+1. Hooves and knees jump in one frame when a joint breaks mid-step (QA, measured up to 1.9 m).
+2. The call: neck kinks, stump swings like a lever, flat orange patches, separate puffs of breath.
+3. Falls and rises too light and too fast for eleven metres.
+4. Bark as dark as the trees behind it; hard-edged moss; heart too clean and brighter than the weak points; fungi like ticks.
+5. More mass in chest and haunches, roots that grow into the hide, ruff with an edge.
+
+Round 5, done: a foot in the air carries its speed over when its goal changes, tested at many places and moments; pain, a fight to stay
+up, a crash with rebound, one failed try to rise, then the real one; the neck shares its bend over four joints; the stump has a bone of
+its own; the call stamps the root foot, leans back and drives forward, with cracks measured in true distance (white core, orange edge,
+charred lips, light in the mouth) and breath laid down in long strokes; heart dim and caged until a joint breaks, with a bowed seedling
+asleep in it; broken knots are dark hollow sockets; sun-silvered bark; the bone horn is one palm with every point growing out of its rim;
+the stump is torn into shards; fungi gone. New test: nothing in the sculpture floats.

@@ -121,6 +121,11 @@ describe('the Elderhorn moves without glitches', () => {
     const g = elkGeometry(), P = g.attributes.position, I = g.index!, a = new Vector3(), b = new Vector3(); let long = 0;
     for (let i = 0; i < I.count; i++) long = Math.max(long, a.fromBufferAttribute(P, I.getX(i)).distanceTo(b.fromBufferAttribute(P, I.getX(i % 3 === 2 ? i - 2 : i + 1))));
     expect(long).toBeLessThan(0.8);
+    // every piece of the sculpture hangs together: apart from the locks of hair and the seams between the meshes, nothing floats
+    const up = Int32Array.from({ length: P.count }, (_, i) => i), root = (i: number) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
+    for (let i = 0; i < I.count; i += 3) for (const k of [1, 2]) up[root(I.getX(i + k))] = root(I.getX(i));
+    const size = new Map<number, number>(); for (let i = 0; i < P.count; i++) size.set(root(i), (size.get(root(i)) ?? 0) + 1);
+    expect([...size.values()].filter((n) => n > 105 && n < 2000)).toEqual([]);
     const beast = new Beast(new World(), 0.3) as unknown as { parts: { a: Vector3; b: Vector3; s: { ra: number; rb: number } }[] }, d = new Vector3();
     const depth = (p: Vector3) => Math.min(...beast.parts.map((o) => { d.subVectors(o.b, o.a); const t = Math.max(0, Math.min(1, b.subVectors(p, o.a).dot(d) / d.lengthSq())); return b.addScaledVector(d, -t).length() - (o.s.ra + (o.s.rb - o.s.ra) * t); }));
     // along the way the elf walks, from the rump to the stump

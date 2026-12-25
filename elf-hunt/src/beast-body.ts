@@ -20,17 +20,18 @@ interface Cloud { points: THREE.Points; list: Mote[]; next: number }
 /** Solid scraps that fly, bounce and lie: splinters and drops of amber, clods of earth. */
 interface Bit { p: THREE.Vector3; v: THREE.Vector3; axis: THREE.Vector3; turn: number; spin: number; age: number; life: number; s: number; sap: boolean; down: boolean }
 interface Bits { im: THREE.InstancedMesh; list: Bit[]; next: number }
-const FIRE = C('#ffae5c'), MIST = C('#d9d4c0'), GOLD = C('#ffcf7a');
+const c2 = new THREE.Color(), EMBER = C('#ff9a3c'), FIRE = C('#ffae5c'), MIST = C('#d9d4c0'), GOLD = C('#ffcf7a');
 
 export class BeastBody {
   private mesh: THREE.SkinnedMesh;
   private fur!: THREE.SkinnedMesh;
   private rigid: { bone: number; g: THREE.Object3D }[] = [];
   private uni: Uni = { uTime: { value: 0 }, uHeat: { value: 0.25 }, uPulse: { value: 0 }, uCall: { value: 0 }, uLag: { value: V() }, uMane: { value: V() }, uOpen: { value: 0 } };
-  private knots: { halo: THREE.Sprite; broke: THREE.IUniform }[] = [];
+  private knots: { halo: THREE.Sprite; broke: THREE.IUniform; m: THREE.Mesh; teeth: THREE.Mesh; out: THREE.Vector3; d: THREE.Vector3; size: THREE.Vector3 }[] = [];
   private heart!: THREE.Mesh;
   private heartHalo!: THREE.Sprite;
   private stumpHalo!: THREE.Sprite;
+  private coal!: { eye: THREE.MeshBasicMaterial; halo: THREE.Sprite };
   private hurt = 0;
   private lids: { m: THREE.Mesh; open: number; shut: number }[] = [];
   private strands: Strand[] = [];
@@ -203,7 +204,7 @@ export class BeastBody {
       for (const [m, open, shut] of [[upper, -0.42, 0.3], [lower, Math.PI + 0.5, Math.PI + 0.22]] as [THREE.Mesh, number, number][]) { m.position.copy(at); m.rotation.order = 'YXZ'; m.rotation.y = s * 1.16; head.add(m); this.lids.push({ m, open, shut }); }
       const glint = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshBasicMaterial({ color: '#fff8e4', toneMapped: false }));
       for (const [y, z, k] of [[0.06, 0.1, 0.021], [-0.05, 0.04, 0.009]]) { const o = glint.clone(); o.position.copy(at).add(a3.set(s * 0.17, y, z).setLength(0.213)); o.scale.setScalar(k); head.add(o); }
-      if (wild) { const h = this.glow(0.95, 0.45); h.position.copy(at).add(V(0.24, 0.02, 0.1)); head.add(h); }
+      if (wild) { const h = this.glow(0.95, 0.45); h.position.copy(at).add(V(0.24, 0.02, 0.1)); head.add(h); this.coal = { eye: e.material as THREE.MeshBasicMaterial, halo: h }; }
     }
     // worn ivory: six cropping teeth in the lower jaw, and the grinders behind
     const jaw = this.pin('jaw'), ivory = new THREE.MeshLambertMaterial({ vertexColors: true }), low3 = (a: number, u: number, s: number) => onHead(a, u, s).sub(J.jaw).applyAxisAngle(V(1, 0, 0), JAW_REST).add(J.jaw), root = C('#7d5f38'), tip = C('#e2d2a8'), k = new THREE.Color();
@@ -230,7 +231,6 @@ export class BeastBody {
     s.scale.setScalar(size);
     return s;
   }
-  /** A nugget of amber: a rounded stone knapped into broad planes, their edges worn soft. */
   /** A drop of old resin: fuller on one side, dimpled, and quite smooth. */
   private drop(detail: number, seed: number, lobes: number) {
     const g = mergeVertices(new THREE.IcosahedronGeometry(1, detail).deleteAttribute('normal').deleteAttribute('uv')), P = g.attributes.position;
@@ -246,18 +246,29 @@ export class BeastBody {
     this.heart = new THREE.Mesh(this.drop(18, 1.2, 0.17), amber(this.uni, { value: 0 }, 2.2, true));
     this.heart.position.copy(HEART); this.heart.rotation.set(0.25, 0.3, -0.28); chest.add(this.heart);
     this.heartHalo = this.glow(4.2, 0.5); this.heartHalo.position.copy(HEART).add(V(-0.75, 0, 0)); chest.add(this.heartHalo);
-    const stump = this.pin('chest');
+    const stump = this.pin('stump');
     this.stumpHalo = this.glow(2.4, 0.3); this.stumpHalo.position.copy(STUMP.rim).add(V(0, -0.45, 0.1)); stump.add(this.stumpHalo);
     this.beast.legs.forEach((l, i) => {
       const K = knotOf(l.front, l.side), g = this.pin((l.front ? 'rad' : 'met') + (l.side > 0 ? 'L' : 'R') as BoneName), broke = { value: 0 }, d = V(K.dir.x * l.side, K.dir.y, K.dir.z);
       const m = new THREE.Mesh(this.drop(9, 2 + i * 1.3, 0.14), amber(this.uni, broke, 2.0)), at = V(K.at.x * l.side, K.at.y, K.at.z);
       m.position.copy(at).addScaledVector(d, -K.r * 0.3); m.quaternion.setFromUnitVectors(V(0, 0, 1), d); m.scale.set(K.r * 0.98, K.r * 1.12, K.r * 0.74);
       const halo = this.glow(1.9, 0.5); halo.position.copy(at).addScaledVector(d, K.r * 0.55);
-      g.add(m, halo); this.knots.push({ halo, broke });
+      const teeth = new THREE.Mesh(this.teeth(i), new THREE.MeshLambertMaterial({ color: '#4a2a14', emissive: '#4a1602', side: THREE.DoubleSide })); teeth.position.copy(at).addScaledVector(d, -K.r * 0.25); teeth.quaternion.copy(m.quaternion); teeth.scale.setScalar(K.r); teeth.visible = false;
+      g.add(m, halo, teeth); this.knots.push({ halo, broke, m, teeth, out: m.position.clone(), d: d.multiplyScalar(-K.r * 0.62), size: m.scale.clone() });
     });
   }
 
-  /** What has taken root on its back: moss, ferns, small flowers, shelves of fungus sunk in the bark. */
+  /** What is left in the socket when the amber has burst: a ragged ring of splinters. */
+  private teeth(seed: number) {
+    const r = rng(60 + seed), all: THREE.BufferGeometry[] = [];
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * 6.283 + r() * 0.4, L = 0.28 + r() * 0.42, g = new THREE.ConeGeometry(0.13 + r() * 0.1, L, 4).translate(0, L * 0.35, 0);
+      all.push(g.applyMatrix4(M.compose(V(Math.cos(a) * 0.86, Math.sin(a) * 0.98, 0.05), Q.setFromUnitVectors(YUP, V(-Math.cos(a) * 0.55, -Math.sin(a) * 0.55, 0.6 + r() * 0.5).normalize()), V(1, 1, 0.6))));
+    }
+    return mergeGeometries(all);
+  }
+
+  /** What has taken root on its back: moss, ferns, small flowers. */
   private garden() {
     const r = rng(41), g = this.mesh.geometry, P = g.attributes.position, N = g.attributes.normal, E = g.attributes.ext, SI = g.attributes.skinIndex, A = g.attributes.ao;
     const pins = new Map<number, THREE.Group>(), names = Object.keys(BONE_INDEX) as BoneName[];
@@ -285,12 +296,6 @@ export class BeastBody {
       const nn = o.attributes.normal; for (let i = 0; i < nn.count; i++) nn.setXYZ(i, 0, 1, 0);
       return o;
     };
-    const shelf = mergeGeometries([0, 1, 2].map((i) => {
-      const cap = new THREE.LatheGeometry([[0, 0.1], [0.1, 0.09], [0.18, 0.06], [0.235, 0.018], [0.246, 0], [0.225, -0.018], [0.12, -0.05], [0, -0.12]].map(([x, y]) => new THREE.Vector2(x, y)), 14);
-      const dark = C('#6b3d1e'), mid = C('#b9793c'), rim = C('#f3e2b8'), k = new THREE.Color();
-      tint(cap, (p) => { const d = Math.hypot(p.x, p.z); return k.copy(dark).lerp(mid, smooth(0.02, 0.15, d + noise(p.x * 30, p.z * 30) * 0.03)).lerp(rim, Math.max(smooth(0.185, 0.235, d), p.y < -0.005 ? 1 : 0)); });
-      return cap.scale(1 - i * 0.24, 1 - i * 0.1, 1 - i * 0.24).translate((i - 1) * 0.09, i * 0.17, 0.0);
-    }));
     const petals = mergeGeometries([0, 1, 2, 3, 4].map((k) => new THREE.CircleGeometry(0.034, 7).scale(1.25, 0.8, 1).translate(0.046, 0, 0).rotateY(0.35).rotateZ(k * 1.257).rotateX(-1.45).translate(0, 0.1, 0)));
     // arching blades: `drop` is how far each one bows over; narrow for sedge, broad for the plants of the shade
     const blades = (n: number, L: number, w: number, drop: number, shape: (t: number) => number, dark: string, light: string) => {
@@ -317,7 +322,6 @@ export class BeastBody {
       { geo: clumpGeometry(8, 3), mat: sway(new THREE.MeshLambertMaterial({ map: this.leaf, alphaTest: 0.5, side: THREE.DoubleSide, emissive: '#252d08', emissiveIntensity: 0.6 }), 0.02, false), n: 90, size: [0.13, 0.26], tones: ['#76853a', '#8d8a3c', '#5f7034'], sink: 0.03, up: 0.6 },
       { geo: frond(), mat: sway(new THREE.MeshLambertMaterial({ map: fern, alphaTest: 0.45, side: THREE.DoubleSide, emissive: '#1c2a08' }), 0.05, true), n: 22, size: [0.42, 0.85], tones: ['#7ea348', '#9ab552', '#6d9148'], sink: 0.06, up: 0.68 },
       { geo: petals, mat: new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, emissive: '#6a624c' }), n: 60, size: [0.8, 1.5], tones: ['#f4efdc', '#f6d98a'], sink: 0, up: 0.6 },
-      { geo: shelf, mat: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), n: 8, size: [0.7, 1.25], tones: ['#e4d2bb', '#cbb096'], sink: 0.24, up: -9 },
       { geo: blades(13, 0.62, 0.016, 0.62, (t) => 1.1 - t, '#4d5f24', '#b9b45c'), mat: painted(0.06), n: 26, size: [0.6, 1.15], tones: ['#ffffff', '#e8e2b8'], sink: 0.03, up: 0.5 },
       { geo: blades(7, 0.42, 0.085, 0.75, (t) => Math.sin(Math.PI * Math.pow(t, 0.7)) * 0.95 + 0.08 * (1 - t), '#38561f', '#8db04c'), mat: painted(0.03), n: 16, size: [0.6, 1.1], tones: ['#ffffff', '#dfe8c0'], sink: 0.03, up: 0.6 },
       { geo: bells, mat: painted(0.05), n: 22, size: [0.8, 1.35], tones: ['#ffffff', '#dcd6ff'], sink: 0.02, up: 0.6 },
@@ -329,15 +333,14 @@ export class BeastBody {
       for (let i = 0, tries = 0; i < k.n && tries < 90000; tries++) {
         const v = Math.floor(r() * P.count);
         a3.fromBufferAttribute(P, v); b3.fromBufferAttribute(N, v); const ly = unlift(a3.y);
-        if (A.getX(v) < 0.45 || ly < 1.8 || a3.distanceTo(HEART) < (kind === 3 ? 3 : 2.1) || clear.some((p) => p.distanceTo(a3) < 1.25)) continue;
-        if (kind === 3 ? E.getX(v) < 0.8 || Math.abs(b3.y) > 0.5 || ly < 5.2 || ly > 10.4 || (a3.x > 0 && Math.abs(ly - 7.05) < 1.9 && Math.abs(a3.z) < 1.5) : E.getW(v) < 0.45 || b3.y < k.up) continue;
+        if (A.getX(v) < 0.45 || ly < 1.8 || a3.distanceTo(HEART) < 2.1 || clear.some((p) => p.distanceTo(a3) < 1.25)) continue;
+        if (E.getW(v) < 0.45 || b3.y < k.up) continue;
         // keep a clear path along the top for the rider, and nothing growing over the heart
-        if ((kind === 1 || kind > 3) && Math.abs(a3.x) < 0.45) continue;
-        if ((kind === 1 || kind === 3) && taken.some((p) => p.distanceTo(a3) < 0.55)) continue;
-        if (kind === 1 || kind === 3) taken.push(a3.clone());
+        if ((kind === 1 || kind > 2) && Math.abs(a3.x) < 0.45) continue;
+        if (kind === 1 && taken.some((p) => p.distanceTo(a3) < 0.55)) continue;
+        if (kind === 1) taken.push(a3.clone());
         const s = lerp(k.size[0], k.size[1], r());
-        if (kind === 3) Q.setFromRotationMatrix(M.lookAt(b3.setY(0).normalize(), V(), YUP));
-        else Q.setFromUnitVectors(YUP, b3).multiply(new THREE.Quaternion().setFromAxisAngle(YUP, r() * 6.28));
+        Q.setFromUnitVectors(YUP, b3).multiply(new THREE.Quaternion().setFromAxisAngle(YUP, r() * 6.28));
         const bone = SI.getX(v), list = per.get(bone) ?? []; per.set(bone, list);
         list.push({ m: new THREE.Matrix4().compose(a3.addScaledVector(b3, -k.sink * s), Q, V(s, s, s)), c: C(k.tones[Math.floor(r() * k.tones.length)]).multiplyScalar(0.8 + r() * 0.4) });
         i++;
@@ -429,16 +432,21 @@ export class BeastBody {
     this.fall.frustumCulled = false; this.scene.add(this.fall);
     const tones = ['#d6431c', '#ee7a20', '#f5b33a'].map(C);
     for (let i = 0; i < 170; i++) { this.leaves.push({ p: V(0, -99, 0), v: V(), spin: this.r() * 9, age: 0, life: this.r() * 9, rest: false, s: 0 }); this.fall.setColorAt(i, tones[i % 3]); }
-    const cloud = (n: number, map: THREE.Texture, lit: boolean) => {
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3).fill(-999), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 4), 4)); g.setAttribute('wide', new THREE.BufferAttribute(new Float32Array(n).fill(1), 1));
+    const cloud = (n: number, map: THREE.Texture, lit: boolean, drawn = false) => {
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3).fill(-999), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 4), 4)); g.setAttribute('wide', new THREE.BufferAttribute(new Float32Array(n).fill(1), 1)); if (drawn) g.setAttribute('fly', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
       const m = new THREE.PointsMaterial({ map, size: 1, transparent: true, depthWrite: false, blending: lit ? THREE.AdditiveBlending : THREE.NormalBlending, vertexColors: true, fog: !lit });
-      m.customProgramCacheKey = () => 'elk-cloud' + lit;
-      m.onBeforeCompile = (q) => { q.vertexShader = 'attribute float wide;\n' + q.vertexShader.replace('gl_PointSize = size;', 'gl_PointSize = size * wide;'); };
+      m.customProgramCacheKey = () => 'elk-cloud' + lit + drawn;
+      m.onBeforeCompile = (q) => {
+        q.vertexShader = 'attribute float wide;\n' + q.vertexShader.replace('gl_PointSize = size;', 'gl_PointSize = size * wide;');
+        if (!drawn) return;
+        q.vertexShader = 'attribute vec3 fly; varying vec2 vWay;\n' + q.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 on = projectionMatrix * modelViewMatrix * vec4(position + fly * .2, 1.); vec2 w = on.xy / on.w - gl_Position.xy / gl_Position.w; w.x *= projectionMatrix[1][1] / projectionMatrix[0][0]; vWay = length(w) > 1e-5 ? normalize(w) : vec2(1., 0.); }');
+        q.fragmentShader = 'varying vec2 vWay;\n' + q.fragmentShader.replace('#include <map_particle_fragment>', 'vec2 pc = vec2(gl_PointCoord.x, 1. - gl_PointCoord.y) - .5; pc = vec2(dot(pc, vWay), dot(pc, vec2(-vWay.y, vWay.x))) + .5; diffuseColor *= texture2D(map, clamp(pc, 0., 1.));');
+      };
       const points = new THREE.Points(g, m); points.frustumCulled = false; points.renderOrder = lit ? 3 : 2; this.scene.add(points);
       return { points, next: 0, list: Array.from({ length: n }, () => ({ p: V(0, -999, 0), v: V(), age: 9, life: 1, k: 1, s0: 1, s1: 1, tone: new THREE.Color() })) };
     };
     const smoke = this.puffy();
-    this.embers = cloud(140, this.glowTex, true); this.breath = cloud(210, smoke, false); this.dust = cloud(300, smoke, false);
+    this.embers = cloud(140, this.glowTex, true); this.breath = cloud(260, this.dab(), false, true); this.dust = cloud(300, smoke, false);
     // splinters of amber and drops of sap, and the earth a falling giant throws up
     const bits = (geo: THREE.BufferGeometry, mat: THREE.Material, n: number) => {
       // one that flies right past the eye would be a flat shape across the whole view: it shrinks away first
@@ -451,6 +459,16 @@ export class BeastBody {
     this.chips = bits(chip, new THREE.MeshBasicMaterial({ toneMapped: false }), 150);
     this.clods = bits(new THREE.DodecahedronGeometry(1, 0).scale(1, 0.6, 0.85), new THREE.MeshLambertMaterial(), 90);
     this.flash = this.glow(1, 0); this.scene.add(this.flash);
+  }
+  /** One long stroke of a dry brush: full where it is set down, streaked and thin where it lifts. */
+  private dab() {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c = cv.getContext('2d')!, r = rng(19);
+    for (let i = 0; i < 46; i++) {
+      const y = 64 + (r() + r() + r() - 1.5) * 34, off = Math.abs(y - 64) / 34, x0 = 8 + r() * 22 + off * 18, x1 = 122 - r() * 34 - off * 26, w = 3 + r() * 7 * (1 - off * 0.5), v = 222 + Math.floor(r() * 33);
+      const g = c.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, `rgba(${v},${v},${v},0)`); g.addColorStop(0.16, `rgba(${v},${v},${v},.3)`); g.addColorStop(0.62, `rgba(${v},${v},${v},.2)`); g.addColorStop(1, `rgba(${v},${v},${v},0)`);
+      c.strokeStyle = g; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(x0, y); c.quadraticCurveTo((x0 + x1) / 2, y + (r() - 0.5) * 9, x1, y + (r() - 0.5) * 12); c.stroke();
+    }
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
   }
   /** A soft painted puff: a few round dabs, thick in the middle and torn at the rim. */
   private puffy() {
@@ -466,7 +484,7 @@ export class BeastBody {
     m.p.copy(at); m.v.copy(v); m.age = 0; m.life = life; m.k = k; m.s0 = s0; m.s1 = s1; m.tone.copy(tone);
   }
   private waft(c: Cloud, dt: number, rise: number, slow: number) {
-    const g = c.points.geometry, pos = g.attributes.position as THREE.BufferAttribute, col = g.attributes.color as THREE.BufferAttribute, wide = g.attributes.wide as THREE.BufferAttribute;
+    const g = c.points.geometry, pos = g.attributes.position as THREE.BufferAttribute, col = g.attributes.color as THREE.BufferAttribute, wide = g.attributes.wide as THREE.BufferAttribute, fly = g.attributes.fly as THREE.BufferAttribute | undefined;
     let any = false;
     c.list.forEach((m, i) => {
       m.age += dt; const t = m.age / m.life;
@@ -475,10 +493,10 @@ export class BeastBody {
       m.v.multiplyScalar(Math.exp(-slow * dt)); m.v.y += rise * dt;
       m.v.x += Math.sin(this.time * 1.7 + i * 2.1) * 0.7 * dt; m.v.z += Math.cos(this.time * 1.4 + i * 1.3) * 0.7 * dt;
       m.p.addScaledVector(m.v, dt); pos.setXYZ(i, m.p.x, m.p.y, m.p.z);
-      const f = smooth(0, 0.1, t) * smooth(1, 0.35, t) * m.k; col.setXYZW(i, m.tone.r, m.tone.g, m.tone.b, f);
+      const f = smooth(0, fly ? 0.05 : 0.1, t) * smooth(1, 0.35, t) * m.k; if (fly) { fly.setXYZ(i, m.v.x, m.v.y, m.v.z); c2.copy(EMBER).lerp(m.tone, smooth(0.02, 0.32, t)); } else c2.copy(m.tone); col.setXYZW(i, c2.r, c2.g, c2.b, f);
       wide.setX(i, lerp(m.s0, m.s1, 1 - (1 - t) * (1 - t)));
     });
-    c.points.visible = any; pos.needsUpdate = col.needsUpdate = wide.needsUpdate = true;
+    c.points.visible = any; pos.needsUpdate = col.needsUpdate = wide.needsUpdate = true; if (fly) fly.needsUpdate = true;
   }
   private toss(o: Bits, at: THREE.Vector3, v: THREE.Vector3, s: number, life: number, tone: THREE.Color, sap = false) {
     const i = o.next, m = o.list[i]; o.next = (i + 1) % o.list.length;
@@ -555,22 +573,24 @@ export class BeastBody {
     const thump = Math.pow(0.5 + 0.5 * Math.sin(b.pulse), 4) + 0.5 * Math.pow(0.5 + 0.5 * Math.sin(b.pulse - 1.5), 6), strong = b.heat * 0.4 + b.call * 0.8 + this.hurt + clamp(b.wide, 0, 1.2) * 0.75;
     const size = 0.62 * (0.96 + thump * 0.075 + b.inhale * 0.1 + b.call * 0.12 + this.hurt * 0.1);
     this.heart.scale.set(size * 0.94, size * 1.22, size);
-    const halo = this.heartHalo.material as THREE.SpriteMaterial; halo.opacity = 0.24 + thump * 0.1 + strong * 0.3; this.heartHalo.scale.setScalar(3.6 + strong * 1.8);
+    const halo = this.heartHalo.material as THREE.SpriteMaterial; halo.opacity = 0.1 + thump * 0.07 + strong * 0.36; this.heartHalo.scale.setScalar(3.4 + strong * 2.0);
     (this.stumpHalo.material as THREE.SpriteMaterial).opacity = 0.1 + thump * 0.06 + b.call * 0.85; this.stumpHalo.scale.setScalar(2 + b.call * 3.4);
-    a3.copy(HEART).add(b3.set(1.1, 0, 0)).applyMatrix4(b.bones[BONE_INDEX.loin]); this.light.position.copy(a3); this.light.intensity = 24 + thump * 8 + strong * 40;
+    a3.copy(HEART).add(b3.set(1.1, 0, 0)).applyMatrix4(b.bones[BONE_INDEX.loin]); this.light.position.copy(a3); this.light.intensity = 13 + thump * 6 + strong * 46;
     b.legs.forEach((l, i) => {
       const k = this.knots[i], p = 0.85 + 0.15 * Math.sin(b.time * 2.4 + i * 1.7);
       k.broke.value = l.down > 0 ? 1 : l.hits ? 0.42 : Math.max(0, k.broke.value - dt * 0.4);
-      (k.halo.material as THREE.SpriteMaterial).opacity = l.down > 0 ? 0.08 : l.hits ? 0.8 : 0.36 * p;
+      const hole = l.down > 0 ? 1 : smooth(0, 0.6, k.broke.value); k.teeth.visible = l.down > 0 || (hole > 0.01 && !l.hits); k.m.position.copy(k.out).addScaledVector(k.d, l.hits ? 0 : hole); k.m.scale.copy(k.size).multiplyScalar(1 - 0.12 * (l.hits ? 0 : hole));
+      (k.halo.material as THREE.SpriteMaterial).opacity = l.down > 0 ? 0.05 : l.hits ? 0.8 : 0.36 * p;
       k.halo.scale.setScalar(l.hits ? 2.3 : 1.8);
     });
+    { const k = Math.max(b.call, b.inhale * 0.5, this.hurt * 0.7); this.coal.eye.color.setScalar(1 + k * 1.3); this.coal.halo.scale.setScalar(0.95 + k * 1.5); this.coal.halo.material.opacity = 0.45 + k * 0.5; }
     for (const l of this.lids) l.m.rotation.x = lerp(l.open, l.shut, b.blink);
     this.shout(dt); this.hang(dt); this.drift(dt);
   }
 
   /** The call seen: breath from the mouth, light and leaves out of the broken trunk, a ring of wind through the grass. */
   private shout(dt: number) {
-    const b = this.beast, r = this.r, chest = b.bones[BONE_INDEX.chest], head = b.bones[BONE_INDEX.head];
+    const b = this.beast, r = this.r, chest = b.bones[BONE_INDEX.stump], head = b.bones[BONE_INDEX.head];
     if (b.voices.includes('bugle')) { this.shed(80, 6); this.ring = 0; this.ringTo = 60; this.ringK = 1.1; gust.value.set(b.pos.x, b.pos.z, 0, 0); }
     if (this.ring < this.ringTo) { this.ring += dt * 24; gust.value.z = this.ring; gust.value.w = this.ringK * smooth(this.ringTo, this.ringTo * 0.2, this.ring) * smooth(0, 3, this.ring); } else gust.value.w = 0;
     if (b.call > 0.1 && r() < dt * 14) this.shed(1, 4);
@@ -587,7 +607,7 @@ export class BeastBody {
     for (let n = out * dt; n > 0; n--) if (n > 1 || r() < n) {
       // a blast that leaves the mouth narrow and fast, and opens into a cloud
       const fast = Math.pow(r(), 1.1); a3.copy(lips).add(c3.set(r() - 0.5, r() - 0.5, r() - 0.5).multiplyScalar(0.34)).addScaledVector(way, r() * b.call * 0.8); b3.copy(way).multiplyScalar(2.4 + b.call * (5 + fast * 15)).add(c3.set(r() - 0.5, r() - 0.5, r() - 0.5).multiplyScalar(0.9 + b.call * 6.5));
-      this.spawn(this.breath, a3, b3, 0.9 + r() * 1.2, 0.22 + b.call * 0.36, 0.3 + b.call * 0.35, 1.7 + b.call * (1.6 + (1 - fast) * 2.6), MIST.clone().lerp(GOLD, b.call * (0.35 + r() * 0.65)));
+      this.spawn(this.breath, a3, b3, 0.9 + r() * 1.2, 0.2 + b.call * 0.3, 0.5 + b.call * 0.9, 1.9 + b.call * (2.6 + (1 - fast) * 3), MIST.clone().lerp(GOLD, b.call * (0.35 + r() * 0.65)));
       if (b.call > 0.3 && r() < 0.16) this.spawn(this.embers, a3, b3.multiplyScalar(0.9), 1.4 + r(), 0.8, 0.34, 0.1, FIRE);
     }
     this.waft(this.breath, dt, 0.55, 2.0);
@@ -596,7 +616,7 @@ export class BeastBody {
     b.legs.forEach((l, i) => {
       const was = this.wounds[i], now = l.down > 0 ? 2 : l.hits; this.wounds[i] = now;
       if (now > was) this.shatter(l, now === 2);
-      if (l.down > 0 && r() < dt * 7) this.toss(this.chips, a3.copy(l.knot).add(b3.set(r() - 0.5, -0.5, r() - 0.5).multiplyScalar(0.4)), b3.set((r() - 0.5) * 0.5, -0.2, (r() - 0.5) * 0.5), 0.07 + r() * 0.07, 5 + r() * 3, C(r() < 0.5 ? '#ffb02e' : '#f08a18'), true);
+      if (l.down > 0 && r() < dt * 13) this.toss(this.chips, a3.copy(l.knot).add(b3.set(r() - 0.5, -0.5, r() - 0.5).multiplyScalar(0.4)), b3.set((r() - 0.5) * 0.5, -0.2, (r() - 0.5) * 0.5), 0.07 + r() * 0.07, 5 + r() * 3, C(r() < 0.5 ? '#ffb02e' : '#f08a18'), true);
     });
     this.waft(this.dust, dt, 0.12, 2.1); this.tumble(this.chips, dt); this.tumble(this.clods, dt);
     this.flashed = Math.max(0, this.flashed - dt * 3.2); this.flash.visible = this.flashed > 0; this.flash.scale.setScalar(3 + (1 - this.flashed) * 9); (this.flash.material as THREE.SpriteMaterial).opacity = this.flashed * this.flashed;

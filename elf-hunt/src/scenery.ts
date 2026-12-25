@@ -216,13 +216,13 @@ export class Scenery {
   private rocks() {
     const parts: THREE.BufferGeometry[] = [], grey = C('#969282'), moss = C('#74903a'), k = new THREE.Color();
     for (const s of this.world.grid.all) if (s.kind === 'rock') {
-      const g = new THREE.SphereGeometry(s.ra, 20, 14), p = g.attributes.position;
+      const g = new THREE.SphereGeometry(s.ra, 44, 30), p = g.attributes.position;
       for (let i = 0; i < p.count; i++) {
-        const x = p.getX(i), y = p.getY(i), z = p.getZ(i), q = 0.9 + noise(x * 1.6 / s.ra + s.b.x, (y + z) * 1.6 / s.ra + s.b.z) * 0.2;
+        const x = p.getX(i), y = p.getY(i), z = p.getZ(i), q = 0.9 + noise(x * 1.6 / s.ra + s.b.x, (y + z) * 1.6 / s.ra + s.b.z) * 0.2 - Math.pow(Math.abs(noise(x * 4.2 / s.ra + s.b.z, (y * 1.7 + z) * 3.4 / s.ra + s.b.x) * 2 - 1), 0.6) * 0.035;
         p.setXYZ(i, x * q + s.b.x, y * q + s.b.y, z * q + s.b.z);
       }
       g.computeVertexNormals(); g.deleteAttribute('uv');
-      parts.push(tint(g.toNonIndexed(), (v, n) => k.copy(grey).lerp(moss, smooth(0.35, 0.8, n.y)).multiplyScalar(0.85 + noise(v.x * 2, v.z * 2) * 0.3)));
+      parts.push(tint(g.toNonIndexed(), (v, n) => k.copy(grey).lerp(moss, smooth(0.42, 0.62, n.y + (noise(v.x * 1.7 + v.y, v.z * 1.7) - 0.5) * 0.9) * 0.85).multiplyScalar(0.62 + noise(v.x * 5, v.z * 5 + v.y * 3) * 0.32 + noise(v.x * 1.3, v.z * 1.3) * 0.3)));
     }
     // a broken elven arch on the high rock, to climb for
     const hx = HIGH_ROCK.x, hz = HIGH_ROCK.z, y = height(hx, hz), stone = C('#d8cfb4');

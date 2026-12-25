@@ -13,8 +13,8 @@ const S = {
   heart: { t: 6, eye: [7.4, 9.2, 2.4], at: [0.4, 8.5, 0.3], fov: 48 },
   legs: { t: 3.4, eye: [10, 2.4, 8], at: [0.5, 3.4, 0.4], fov: 50 },
   below: { t: 4.4, eye: [4.5, 0.9, 10], at: [0, 9, 2], fov: 68 },
-  bugle: { t: 10, bugle: 3.4, eye: [16, 4, 11], at: [0, 11, 2], fov: 62 },
-  kneel: { t: 5, strike: 0, after: 2.2, eye: [13, 3, 14], at: [0, 7.4, 2], fov: 58 },
+  bugle: { t: 10, bugle: 3.4, eye: [17.5, 4, 12.5], at: [0, 9.9, 2], fov: 63 },
+  kneel: { t: 5, strike: 0, after: 3.3, eye: [13, 3, 14], at: [0, 7.4, 2], fov: 58 },
   sit: { t: 11, strike: 2, after: 3, eye: [17, 3.5, 9], at: [0, 7.8, 0], fov: 58 },
   far: { t: 5, eye: [-9, 4, 40], at: [0, 9.5, 0], fov: 40 },
   ride: { t: 5, eye: [-5.5, 15, -10], at: [0, 11.6, 5], fov: 62, elf: 'back' },
@@ -45,10 +45,10 @@ async function open(b, w = 1280, h = 720) {
 // frames of a movement laid side by side: [seconds before, seconds between, frames, camera, action]
 const STRIPS = {
   walk: { from: 22.5, step: 0.27, n: 12, eye: [23, 5, -1], at: [0, 9.2, 1], fov: 54, clear: 13 },
-  fall: { from: 10, step: 0.15, n: 12, strike: 0, eye: [18, 3.5, 9.5], at: [0, 10.3, 2], fov: 66 },
+  fall: { from: 10, step: 0.22, n: 12, strike: 0, eye: [18, 3.5, 9.5], at: [0, 10.3, 2], fov: 66 },
   rise: { from: 10, skip: 6.9, step: 0.4, n: 12, strike: 0, eye: [18, 3.5, 9.5], at: [0, 10.3, 2], fov: 66 },
-  sitting: { from: 11, step: 0.16, n: 12, strike: 2, eye: [21, 4, 4.4], at: [0, 9, 0], fov: 57, clear: 12 },
-  call: { from: 10, step: 0.58, n: 12, bugle: 1, eye: [17, 4, 11], at: [0, 11, 2], fov: 62 },
+  sitting: { from: 11, step: 0.24, n: 12, strike: 2, eye: [18, 3.5, 9.5], at: [0, 9.2, 0], fov: 64 },
+  call: { from: 10, step: 0.58, n: 12, bugle: 1, eye: [18.5, 4, 13], at: [0, 10.2, 2], fov: 66 },
   walkfront: { from: 22.5, step: 0.27, n: 12, eye: [4, 5, 26], at: [0, 10.8, 2], fov: 56 },
 };
 async function strip(b, name, out) {
