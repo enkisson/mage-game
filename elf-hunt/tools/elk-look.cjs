@@ -43,8 +43,8 @@ async function open(b, w = 1280, h = 720) {
 // frames of a movement laid side by side: [seconds before, seconds between, frames, camera, action]
 const STRIPS = {
   walk: { from: 7, step: 0.21, n: 12, eye: [-24, 6, 2], at: [0, 9.6, 1], fov: 52, clear: 13 },
-  fall: { from: 3, step: 0.16, n: 12, strike: 0, eye: [17, 4, 17], at: [0, 8.8, 1.5], fov: 56, clear: 11 },
-  rise: { from: 3, skip: 9.1, step: 0.2, n: 12, strike: 0, eye: [17, 4, 17], at: [0, 8.8, 1.5], fov: 56, clear: 11 },
+  fall: { from: 3, step: 0.16, n: 12, strike: 0, eye: [17, 4, 17], at: [0, 8.8, 1.5], fov: 56 },
+  rise: { from: 3, skip: 9.1, step: 0.2, n: 12, strike: 0, eye: [17, 4, 17], at: [0, 8.8, 1.5], fov: 56 },
   sitting: { from: 3, step: 0.16, n: 12, strike: 2, eye: [23, 4, 1], at: [0, 9, 0], fov: 54, clear: 12 },
   call: { from: 3, step: 0.36, n: 12, bugle: 1, eye: [15, 4, 17], at: [0, 10.4, 2], fov: 58, clear: 9 },
   walkfront: { from: 9, step: 0.21, n: 12, eye: [4, 5, 26], at: [0, 10.4, 2], fov: 54, clear: 12 },

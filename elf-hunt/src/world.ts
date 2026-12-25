@@ -15,37 +15,8 @@ const streamDist = (x: number, z: number) => Math.abs(z - (Math.sin(x / 27) * 13
 
 const fords: number[] = [];
 
-/** The beast's round: a wide wandering loop, kept clear of trees. */
-export function trail(u: number, out: Vector3) {
-  const a = u * Math.PI * 2;
-  const r = 63 + Math.sin(a * 3 + 0.6) * 11 + Math.sin(a * 2) * 5;
-  out.set(Math.cos(a) * r + 14, 0, Math.sin(a) * r + 6);
-  out.y = height(out.x, out.z);
-  return out;
-}
-const trailPts: number[] = [];
-{
-  const p = new Vector3();
-  for (let i = 0; i < 240; i++) {
-    const a = (i / 240) * Math.PI * 2;
-    const r = 63 + Math.sin(a * 3 + 0.6) * 11 + Math.sin(a * 2) * 5;
-    p.set(Math.cos(a) * r + 14, 0, Math.sin(a) * r + 6);
-    trailPts.push(p.x, p.z);
-  }
-  let was = 0;
-  for (let i = 0; i <= 480; i += 2) {
-    const x = trailPts[i % 480], z = trailPts[(i % 480) + 1], side = z - (Math.sin(x / 27) * 13 + Math.sin(x / 11) * 3 - 4);
-    if (was * side < 0) fords.push(x, z);
-    was = side;
-  }
-}
-export function trailDist(x: number, z: number) {
-  let d = 1e9;
-  for (let i = 0; i < trailPts.length; i += 2) d = Math.min(d, (trailPts[i] - x) ** 2 + (trailPts[i + 1] - z) ** 2);
-  return Math.sqrt(d);
-}
-
-export function height(x: number, z: number) {
+/** The land as it would be if nothing had ever walked on it. */
+function wild(x: number, z: number) {
   let h = (fbm(x / 34 + 20, z / 34 + 20) - 0.5) * 17 + (fbm(x / 9, z / 9) - 0.5) * 1.4 + 1.2;
   h = Math.max(h, -2.4 + h * 0.12);
   h = lerp(-5, h, smooth(1.8, 9, streamDist(x, z)));
@@ -56,7 +27,63 @@ export function height(x: number, z: number) {
   }
   // the high rock: sheer sides you cannot climb yet, so the way up is through the trees
   const dr = Math.hypot(x - HIGH_ROCK.x, z - HIGH_ROCK.z) + (fbm(x / 7, z / 7) - 0.5) * 7;
-  h = lerp(HIGH_ROCK.h + fbm(x / 6, z / 6) * 1.6, h, smooth(HIGH_ROCK.r - 2.5, HIGH_ROCK.r + 2.5, dr));
+  return lerp(HIGH_ROCK.h + fbm(x / 6, z / 6) * 1.6, h, smooth(HIGH_ROCK.r - 2.5, HIGH_ROCK.r + 2.5, dr));
+}
+
+/** The beast's round: a wide wandering loop, kept clear of trees and well away from the high rock. */
+function path(u: number, out: Vector3) {
+  const a = u * Math.PI * 2, r = 63 + Math.sin(a * 3 + 0.6) * 11 + Math.sin(a * 2) * 5;
+  const dx = Math.cos(a) * r + 14 - HIGH_ROCK.x, dz = Math.sin(a) * r + 6 - HIGH_ROCK.z, d = Math.hypot(dx, dz);
+  const k = Math.max(16 - Math.abs(d - 31), 0) / 16, away = (Math.max(d, 31) + k * k * 4) / d;
+  return out.set(HIGH_ROCK.x + dx * away, 0, HIGH_ROCK.z + dz * away);
+}
+export function trail(u: number, out: Vector3) {
+  path(u, out);
+  out.y = height(out.x, out.z);
+  return out;
+}
+
+const STEPS = 240, CELL = 20, trailX: number[] = [], trailZ: number[] = [], trailY: number[] = [], near = new Map<number, number[]>();
+const cell = (i: number, j: number) => (i + 64) * 256 + j + 64;
+{
+  const p = new Vector3();
+  for (let i = 0; i < STEPS; i++) {
+    path(i / STEPS, p); trailX.push(p.x); trailZ.push(p.z);
+    const cx = Math.floor(p.x / CELL), cz = Math.floor(p.z / CELL);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const k = cell(cx + a, cz + b), l = near.get(k); if (l) l.push(i); else near.set(k, [i]); }
+  }
+  for (let i = 0, was = 0; i <= STEPS; i++) {
+    const x = trailX[i % STEPS], z = trailZ[i % STEPS], side = z - (Math.sin(x / 27) * 13 + Math.sin(x / 11) * 3 - 4);
+    if (was * side < 0) fords.push(x, z);
+    was = side;
+  }
+  // centuries of the same walk have worn the way smooth: it cuts through the rises and is never steep
+  const step = (i: number) => Math.hypot(trailX[(i + 1) % STEPS] - trailX[i % STEPS], trailZ[(i + 1) % STEPS] - trailZ[i % STEPS]), GRADE = 0.24;
+  let y = trailX.map((x, i) => wild(x, trailZ[i]));
+  for (let k = 0; k < STEPS * 2; k++) { const i = k % STEPS, j = (i + 1) % STEPS; y[j] = Math.min(y[j], y[i] + step(i) * GRADE); }
+  for (let k = STEPS * 2; k > 0; k--) { const j = k % STEPS, i = (k - 1) % STEPS; y[i] = Math.min(y[i], y[j] + step(i) * GRADE); }
+  for (let k = 0; k < 14; k++) y = y.map((v, i) => (y[(i + STEPS - 1) % STEPS] + v * 2 + y[(i + 1) % STEPS]) / 4);
+  trailY.push(...y);
+}
+const at = { d: 1e9, y: 0 };
+/** Nearest place on the trail, looked for no farther than 20 m away. */
+function nearest(x: number, z: number) {
+  at.d = 1e18;
+  const list = near.get(cell(Math.floor(x / CELL), Math.floor(z / CELL)));
+  if (list) for (const i of list) {
+    const j = (i + 1) % STEPS, ex = trailX[j] - trailX[i], ez = trailZ[j] - trailZ[i], t = clamp(((x - trailX[i]) * ex + (z - trailZ[i]) * ez) / (ex * ex + ez * ez), 0, 1);
+    const d = (trailX[i] + ex * t - x) ** 2 + (trailZ[i] + ez * t - z) ** 2;
+    if (d < at.d) { at.d = d; at.y = lerp(trailY[i], trailY[j], t); }
+  }
+  at.d = Math.sqrt(at.d);
+  return at;
+}
+export const trailDist = (x: number, z: number) => nearest(x, z).d;
+
+export function height(x: number, z: number) {
+  const n = nearest(x, z);
+  let h = n.d < 3 ? n.y : wild(x, z);
+  if (n.d >= 3 && n.d < 16) h = lerp(n.y, h, smooth(3, 16, n.d));
   // the forest climbs into hills at the edge
   return h + smooth(EDGE - 18, EDGE + 30, Math.hypot(x, z)) * 46;
 }
