@@ -203,7 +203,12 @@ for (const s of [1, -1]) {
   // the socket, with a tear duct running out of its front corner
   hell('head', 1.03, 0.115, s * 0.58, 0.19, 0.15, 0.225, 0.05, 'lip', carve);
   cone('head', h(1.2, 0.07, s * 0.5), h(1.5, -0.02, s * 0.44), 0.045, 0.02, 0.04, 'lip', carve);
-  cone('head', h(0.18, 0.4, s * 0.28), h(-0.1, 0.72, s * 0.37), 0.3, 0.34, 0.2, s > 0 ? 'root' : 'bone');
+  cone('head', h(0.18, 0.4, s * 0.28), h(-0.1, 0.72, s * 0.37), 0.3, 0.27, 0.2, s > 0 ? 'root' : 'bone');
+  { // the burr: a rough crown of knuckles where the horn breaks out of the skin
+    const a = h(0.18, 0.4, s * 0.28), b = h(-0.1, 0.72, s * 0.37), ax = b.clone().sub(a).normalize(), e1 = new Vector3().crossVectors(ax, V(0, 0, 1)).normalize(), e2 = new Vector3().crossVectors(ax, e1), c = a.clone().lerp(b, 0.72);
+    for (let i = 0; i < 11; i++) { const g = (i / 11) * 6.283 + (r() - 0.5) * 0.25, R = 0.3 + r() * 0.05, p0 = c.clone().addScaledVector(e1, Math.cos(g) * R).addScaledVector(e2, Math.sin(g) * R).addScaledVector(ax, (r() - 0.5) * 0.12), o = p0.clone().sub(c).normalize(); cone('head', p0, p0.clone().addScaledVector(o, 0.05 + r() * 0.07).addScaledVector(ax, 0.05 + r() * 0.09), 0.075 + r() * 0.035, 0.045, 0.045, s > 0 ? 'root' : 'bone'); }
+  }
+  if (s > 0) { cone('head', h(0.5, 0.44, 0.4), h(0.98, 0.36, 0.6), 0.15, 0.13, 0.08, 'root'); cone('head', h(0.98, 0.36, 0.6), h(1.42, 0.16, 0.52), 0.13, 0.05, 0.07, 'root'); cone('head', h(0.74, -0.06, 0.55), h(1.3, -0.09, 0.53), 0.09, 0.05, 0.06, 'root'); } // the ember looks out from under a brow of root
   const ear = (s > 0 ? 'earL' : 'earR') as BoneName, eq = new Quaternion().setFromRotationMatrix(earBasis(s)), mat: Mat = s > 0 ? 'root' : 'hide';
   ears.push(() => {
     cone(ear, h(0.05, 0.1, s * 0.46), h(-0.1, 0.2, s * 0.8), 0.17, 0.19, 0.12, mat);
@@ -510,6 +515,8 @@ function lock(p0: Vector3, dir: Vector3, len: number, fat: number, o: { bone?: B
     const pts = Array.from({ length: 9 }, (_, j) => a0.clone().add(V(q * 0.5 * (j / 8), -len * (j / 8), -0.16 * len * (j / 8) ** 2)));
     locks.push({ pts, out: pts.map(() => away.clone()), fat: lerp(0.24, 0.13, u), tone: 0.45 + r() * 0.5, bone: 'jaw' });
   }
+  // short soft hair up the throat, so that beard and mane are one coat
+  for (let i = 0; i < 9; i++) for (const q of [-0.62, -0.3, 0.02, 0.32]) { const t = lerp(0.6, 0.98, i / 8), c = neckAt.getPointAt(t); lock(onSkin(c.clone().add(V(q + (r() - 0.5) * 0.14, -0.62, 0.72))), V(q * 0.25, -1, -0.12), lerp(1.1, 0.6, i / 8) * lerp(0.8, 1.2, r()), lerp(0.2, 0.13, i / 8), { out: 0.07, tone: 0.45 + r() * 0.5, thin: true, brow: true }); }
   // cape over the right shoulder
   for (let i = 0; i < 7; i++) lock(onSkin(V(-1.2 - i * 0.03, 9.1 - i * 0.12, 3.4 - i * 0.42)), V(-0.35, -1, -0.12 - i * 0.03), lerp(1.8, 1.3, i / 6), 0.36, { out: 0.2, tone: 0.5 + r() * 0.5 });
   // a short plume of a tail
@@ -604,7 +611,7 @@ const P: number[] = [], N: number[] = [], C: number[] = [], X: number[] = [], F:
 const col = (s: string) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16) / 255);
 const mixc = (a: number[], b: number[], t: number) => { const k = clamp(t, 0, 1); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; };
 const RUST = col('#8f5a38'), UMBER = col('#66432f'), GOLDEN = col('#bd8f58'), SOOT = col('#4f3426'), CREAM = col('#ead9b6'), SILVER = col('#cdbfa2'), SHADE = col('#7d6a55');
-const WOOD = col('#84705a'), WOODD = col('#38281d'), PALE = col('#cfc3a6'), HEARTWOOD = col('#552710'), BONE = col('#f1ebdb'), BONED = col('#77654f'), HOOF = col('#4a3a30'), NOSE = col('#4a3832'), PINK = col('#4a221d'), TONGUE = col('#a35a50'), LIP = col('#4a342b'), SOCKET = col('#4b2c1f'), EARIN = col('#7d4f3c'), PIT = col('#1d110e'), HOAR = col('#d9cfbb');
+const WOOD = col('#84705a'), WOODD = col('#38281d'), PALE = col('#dad6c6'), HEARTWOOD = col('#552710'), BONE = col('#f1ebdb'), BONED = col('#77654f'), HOOF = col('#4a3a30'), NOSE = col('#4a3832'), PINK = col('#4a221d'), TONGUE = col('#a35a50'), LIP = col('#4a342b'), SOCKET = col('#4b2c1f'), EARIN = col('#7d4f3c'), PIT = col('#1d110e'), HOAR = col('#d9cfbb');
 const bark0 = BONE_INDEX.earL, bark1 = BONE_INDEX.earR;
 const poll = h(0, 0, 0);
 for (const part of parts) {
@@ -667,9 +674,14 @@ for (const part of parts) {
     c = mixc(c, mixc(mixc(NOSE, HOOF, smooth(0.62, 0.16, y)), PALE, (0.5 + 0.5 * Math.sin((y - z * 0.18) * 62 + drift * 4)) * 0.2 + smooth(0.12, 0.0, y) * 0.5), hoof);
     // wood: pale on the ridges, dark in the creases, silver toward the living bough
     const rel = grainOf ? clamp((relief(grainOf, x, y, z) / Math.max(0.01, (grainOf as Prim).amp) + 0.4) / 1.1, 0, 1) : 0.3;
-    let w = mixc(mixc(WOOD, PALE, smooth(10.4, 13.4, y) * 0.75 + (drift - 0.4) * 0.4), WOODD, smooth(0.3, 0.8, rel) * 0.62);
+    let w = mixc(mixc(WOOD, PALE, smooth(10.4, 13.4, y) * 0.75 + (drift - 0.4) * 0.4), WOODD, smooth(0.3, 0.8, rel) * 0.42);
     // years of sun have silvered every plane that faces the sky; below, it stays dark and wet
     w = mixc(w, PALE, smooth(0.0, 0.6, n.y + (drift - 0.5) * 0.3) * (1 - smooth(0.35, 0.8, rel)) * lerp(0.35, 0.88, smooth(6.0, 8.6, y))); w = mixc(w, WOODD, smooth(0.0, -0.55, n.y) * 0.8);
+    // the great forms before the small ones: one silvered top plane where the sky falls on it, one quiet dark beneath
+    if (bark > 0.05 && y < 13 && y > 1.2) {
+      const e = 0.55, gx = field(x + e, y, z, ...q) - field(x - e, y, z, ...q), gy = field(x, y + e, z, ...q) - field(x, y - e, z, ...q), gz = field(x, y, z + e, ...q) - field(x, y, z - e, ...q), up = gy / (Math.hypot(gx, gy, gz) || 1) + gz * 0.1;
+      w = mixc(w, WOODD, smooth(0.12, -0.35, up) * 0.62); w = mixc(w, PALE, smooth(0.1, 0.62, up) * (1 - smooth(0.45, 0.95, rel) * 0.7) * smooth(4.5, 7.5, y) * 0.6);
+    }
     w = mixc(w, HEARTWOOD, smooth(12.2, 11.2, y) * smooth(10.9, 11.4, y) * smooth(2.4, 1.2, Math.abs(z - 1.3)) * 0.16);
     cave *= smooth(11.7, 10.9, y);
     c = mixc(c, w, bark);
@@ -690,6 +702,8 @@ for (const part of parts) {
     if (y < 5.3) { n.y /= 1.25; n.normalize(); }
     const b0 = BONES[top[0][0]], broader = b0 === 'jaw' || b0 === 'head' ? 1 : broad(y);
     n.x /= broader; n.normalize(); fl.x *= broader; fl.normalize();
+    // where a rib is rooted in the rim it is stained like the rim, so that when it springs open no black stub is left
+    if (b0 === 'ribA' || b0 === 'ribB') { const end = Math.max(smooth(7.7, 8.2, y), smooth(6.35, 5.9, y)); c = mixc(c, [0.5, 0.2, 0.08], end * 0.9); ao = lerp(ao, 1, end); }
     P.push(x * broader, lift(y), z); N.push(n.x, n.y, n.z); F.push(fl.x, fl.y, fl.z, bone);
     C.push(...c.map((q2) => Math.round(clamp(q2, 0, 1) * 255)), Math.round(clamp(ao, 0.1, 1) * 255));
     X.push(Math.round(bark * 255), Math.round(glow * 255), Math.round(clamp(fur * plain * smooth(0.02, 0.22, near.root) * smooth(1.95, 2.25, Math.hypot(x - HEART.x, y - HEART.y, z - HEART.z)), 0, 1) * 255), Math.round(mossy * 255));

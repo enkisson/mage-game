@@ -162,7 +162,7 @@ export class BeastBody {
     // painted as a few great masses: gold where the sun strikes the crown, wine-dark beneath and within
     const mass = tips.map((t) => { let n = 0; const c = V(); for (const o of tips) if (o.p.distanceTo(t.p) < 1.9) { c.add(o.p); n++; } return c.divideScalar(n); }), heart = V(); for (const t of tips) heart.addScaledVector(t.p, 1 / tips.length);
     tips.forEach((t, i) => {
-      const s = t.s * 1.22, high = clamp(0.46 + a3.subVectors(t.p, heart).dot(sun) * 0.13 + b3.subVectors(t.p, mass[i]).dot(sun) * 0.34 + (r() - 0.5) * 0.12, 0, 0.999), at = high * 4, i0 = Math.floor(at);
+      const s = t.s * 1.22, high = clamp(0.56 + a3.subVectors(t.p, heart).dot(sun) * 0.13 + b3.subVectors(t.p, mass[i]).dot(sun) * 0.34 + (r() - 0.5) * 0.12, 0, 0.999), at = high * 4, i0 = Math.floor(at);
       im.setMatrixAt(i, M.compose(t.p, Q.setFromEuler(new THREE.Euler(r() * 0.8, r() * 6.3, r() * 0.8)), V(s, s * 0.8, s)));
       im.setColorAt(i, tones[i0].clone().lerp(tones[Math.min(4, i0 + 1)], smooth(0.25, 0.75, at - i0)).multiplyScalar(0.94 + r() * 0.12));
     });
@@ -258,7 +258,7 @@ export class BeastBody {
       const m = new THREE.Mesh(this.drop(9, 2 + i * 1.3, 0.14), amber(this.uni, broke, 2.0)), at = V(K.at.x * l.side, K.at.y, K.at.z);
       m.position.copy(at).addScaledVector(d, -K.r * 0.3); m.quaternion.setFromUnitVectors(V(0, 0, 1), d); m.scale.set(K.r * 0.98, K.r * 1.12, K.r * 0.74);
       const halo = this.glow(1.9, 0.5); halo.position.copy(at).addScaledVector(d, K.r * 0.55);
-      const teeth = new THREE.Mesh(this.teeth(i), new THREE.MeshLambertMaterial({ color: '#4a2a14', emissive: '#4a1602', side: THREE.DoubleSide })); teeth.position.copy(at).addScaledVector(d, -K.r * 0.25); teeth.quaternion.copy(m.quaternion); teeth.scale.setScalar(K.r); teeth.visible = false;
+      const teeth = new THREE.Mesh(this.teeth(i), new THREE.MeshLambertMaterial({ color: '#e6cf9c', emissive: '#5a2206', side: THREE.DoubleSide })); teeth.position.copy(at).addScaledVector(d, -K.r * 0.25); teeth.quaternion.copy(m.quaternion); teeth.scale.setScalar(K.r); teeth.visible = false;
       g.add(m, halo, teeth); this.knots.push({ halo, broke, m, teeth, out: m.position.clone(), d: d.multiplyScalar(-K.r * 0.62), size: m.scale.clone() });
     });
   }
@@ -266,9 +266,9 @@ export class BeastBody {
   /** What is left in the socket when the amber has burst: a ragged ring of splinters. */
   private teeth(seed: number) {
     const r = rng(60 + seed), all: THREE.BufferGeometry[] = [];
-    for (let i = 0; i < 9; i++) {
-      const a = (i / 9) * 6.283 + r() * 0.4, L = 0.28 + r() * 0.42, g = new THREE.ConeGeometry(0.13 + r() * 0.1, L, 4).translate(0, L * 0.35, 0);
-      all.push(g.applyMatrix4(M.compose(V(Math.cos(a) * 0.86, Math.sin(a) * 0.98, 0.05), Q.setFromUnitVectors(YUP, V(-Math.cos(a) * 0.55, -Math.sin(a) * 0.55, 0.6 + r() * 0.5).normalize()), V(1, 1, 0.6))));
+    for (let i = 0; i < 13; i++) {
+      const a = (i / 13) * 6.283 + r() * 0.4, L = 0.5 + r() * 0.75, g = new THREE.ConeGeometry(0.12 + r() * 0.1, L, 4).translate(0, L * 0.35, 0);
+      all.push(g.applyMatrix4(M.compose(V(Math.cos(a) * 0.86, Math.sin(a) * 0.98, 0.05), Q.setFromUnitVectors(YUP, V(Math.cos(a) * (r() * 0.7 - 0.25), Math.sin(a) * (r() * 0.7 - 0.25), 0.8).normalize()), V(1, 1, 0.6))));
     }
     return mergeGeometries(all);
   }
@@ -547,7 +547,7 @@ export class BeastBody {
     for (let i = 0; i < n; i++) {
       const a = (i / n) * 6.283 + r() * 0.5, d = big ? 0.8 + r() * 1.4 : 0.3 + r() * 0.4, v = big ? 7 + r() * 9 * o.force : (1.8 + r() * 2.8) * (0.6 + tread * 0.6);
       a3.set(o.at.x + Math.cos(a) * d, 0, o.at.z + Math.sin(a) * d); a3.y = height(a3.x, a3.z) + (big ? 0.5 : 0.25);
-      this.spawn(this.dust, a3, b3.set(Math.cos(a) * v, big ? 0.6 + r() * 2.4 : 0.3 + r() * 0.5, Math.sin(a) * v), big ? 0.9 + r() * 1.2 : 1.0 + r() * 1.0, big ? 0.55 + 0.2 * o.force : 0.24 + 0.2 * tread, big ? 1.4 : 0.55, big ? 3 + (1.2 + r() * 2.4) * o.force : 1.6 + tread * 1.2, k.copy(earth).lerp(pale, r()));
+      this.spawn(this.dust, a3, b3.set(Math.cos(a) * v, big ? 0.6 + r() * 2.4 : 0.3 + r() * 0.5, Math.sin(a) * v), big ? 0.9 + r() * 1.2 : 1.0 + r() * 1.0, big ? 0.4 + 0.15 * o.force : 0.24 + 0.2 * tread, big ? 1.4 : 0.55, big ? 3 + (1.2 + r() * 2.4) * o.force : 1.6 + tread * 1.2, k.copy(earth).lerp(pale, r()));
     }
     const soil = ['#5b4128', '#6d5030', '#4a5a24', '#7a8a35'].map(C);
     for (let i = big ? Math.round(46 * o.force) : o.kind === 'root' ? 11 : 4; i > 0; i--) { const a = r() * 6.283, v = big ? 3 + r() * 7 : 1 + r() * 2; a3.copy(o.at); a3.y += 0.2; this.toss(this.clods, a3.add(b3.set(Math.cos(a), 0, Math.sin(a)).multiplyScalar(big ? 1.2 : 0.4)), b3.set(Math.cos(a) * v, (big ? 4 : 1.6) + r() * (big ? 6 : 2), Math.sin(a) * v), (big ? 0.09 : 0.05) + r() * r() * (big ? 0.26 : 0.08), 5 + r() * 5, soil[Math.floor(r() * 4)]); }
@@ -588,7 +588,7 @@ export class BeastBody {
       (k.halo.material as THREE.SpriteMaterial).opacity = l.down > 0 ? 0.05 : l.hits ? 0.8 : 0.36 * p;
       k.halo.scale.setScalar(l.hits ? 2.3 : 1.8);
     });
-    { const k = Math.max(b.call, b.inhale * 0.5, this.hurt * 0.7); this.coal.eye.color.setScalar(1 + k * 1.3); this.coal.halo.scale.setScalar(0.95 + k * 1.5); this.coal.halo.material.opacity = 0.45 + k * 0.5; }
+    { const k = Math.max(b.call, b.inhale * 0.5, this.hurt * 0.7) - (b.buckled ? 0.32 + 0.16 * Math.sin(this.time * 3.1) : 0); this.coal.eye.color.setScalar(1 + k * 1.3); this.coal.halo.scale.setScalar(0.95 + k * 1.5); this.coal.halo.material.opacity = 0.45 + k * 0.5; }
     for (const l of this.lids) l.m.rotation.x = lerp(l.open, l.shut, b.blink);
     this.shout(dt); this.hang(dt); this.drift(dt);
   }
@@ -666,10 +666,10 @@ export class BeastBody {
         l.age += dt;
         if (!l.rest) {
           const sw = l.age * 2.1 + l.spin;
-          l.v.x = lerp(l.v.x, Math.sin(sw) * 1.3 + 0.3, ease(2, dt)); l.v.z = lerp(l.v.z, Math.cos(sw * 0.8) * 1.1, ease(2, dt)); l.v.y = lerp(l.v.y, -1.35 - Math.cos(sw * 2) * 0.5, ease(2, dt));
+          l.v.x = lerp(l.v.x, Math.sin(sw) * 1.3 + 1.1, ease(2, dt)); l.v.z = lerp(l.v.z, Math.cos(sw * 0.8) * 1.1 - 1.3, ease(2, dt)); l.v.y = lerp(l.v.y, -1.35 - Math.cos(sw * 2) * 0.5, ease(2, dt));
           l.p.addScaledVector(l.v, dt);
           // it slides round the animal instead of through it, and the wind carries it off downwind of the fight
-          if ((i + this.tick) % 2 === 0) for (const s of b.solids) { s.closest(l.p, this.hit); if (this.hit.dist < 0.7) { l.p.addScaledVector(this.hit.n, 0.7 - this.hit.dist); l.v.addScaledVector(this.hit.n, Math.max(0, 1.2 - l.v.dot(this.hit.n))); } }
+          if ((i + this.tick) % 2 === 0) for (const s of b.solids) { s.closest(l.p, this.hit); if (this.hit.dist < 0.7) { l.p.addScaledVector(this.hit.n, 0.7 - this.hit.dist); l.life = Math.min(l.life, l.age + 1.9); l.v.addScaledVector(this.hit.n, Math.max(0, 1.2 - l.v.dot(this.hit.n))); } }
           const g = height(l.p.x, l.p.z) + 0.05; if (l.p.y < g) { l.p.y = g; l.rest = true; }
         }
         if (l.age > l.life) l.s = 0;

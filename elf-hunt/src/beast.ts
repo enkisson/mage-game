@@ -133,6 +133,8 @@ export class Beast {
   private due = false;
   private flinch = new Vector3();
   private flinchV = new Vector3();
+  /** How far it is hauling itself up on the sound side only, 0 to 1. */
+  private get haul() { let k = 0; for (const l of this.legs) if (l.down > 0 && l.down < RISE) { const t = RISE - l.down; k = Math.max(k, smooth(0.7, 1.7, t) * smooth(3.7, 2.4, t)); } return k; }
   private neckV = { yaw: 0, pitch: 0, lift: 0, nose: 0, tilt: 0, jaw: 0 };
   private neck = { yaw: 0, pitch: 0, lift: 0, nose: 0, tilt: 0, jaw: 0 };
   private ear = [0, 0];
@@ -307,7 +309,7 @@ export class Beast {
     // up in three heaves: it gathers, sinks back, gathers again, and straightens last of all, trembling with the strain
     const strain = smooth(0.1, 0.8, t) * smooth(3.7, 2.6, t);
     this.heave = -smooth(0.6, 1.0, t) * smooth(1.4, 1.15, t) + smooth(1.2, 1.6, t) * smooth(2.1, 1.85, t) - smooth(1.95, 2.3, t) * smooth(2.7, 2.45, t) + smooth(2.5, 3.0, t) * smooth(3.8, 3.2, t);
-    return lerp(1, 0.66, smooth(0, 0.8, t)) + 0.09 * smooth(0.75, 1.2, t) - 0.43 * smooth(1.2, 2.1, t) + 0.07 * smooth(2.05, 2.5, t) - 0.39 * smooth(2.5, 3.75, t) + strain * (0.007 * Math.sin(t * 27) + 0.004 * Math.sin(t * 41));
+    return lerp(1, 0.66, smooth(0, 0.8, t)) + 0.09 * smooth(0.75, 1.2, t) - 0.43 * smooth(1.05, 2.25, t) + 0.07 * smooth(2.05, 2.5, t) - 0.39 * smooth(2.5, 3.75, t) + strain * (0.007 * Math.sin(t * 27) + 0.004 * Math.sin(t * 41));
   }
 
   /** The body meets the ground. */
@@ -353,7 +355,7 @@ export class Beast {
       const sits = l.front && Math.max(this.legs[2].down, this.legs[3].down) > RISE, stand = l.heavy ? 1.75 : 1.2;
       if (sits) this.flat(rest.x * l.side * 1.06, stand, p);
       else if (givesWay) this.flat(rest.x * l.side * (near ? 1.6 : 1.9), near ? SITAT - 0.15 : SITAT, p);
-      else this.flat(rest.x * l.side * (0.92 + brace * 0.4), rest.z + lead * (brace > 0 ? 0 : 0.96) + brace * 3.2, p);
+      else this.flat(rest.x * l.side * (0.92 + brace * (l.front ? 0.75 : 0.5)), rest.z + lead * (brace > 0 ? 0 : 0.96) + brace * (l.front ? 3.7 : 3.2), p);
       p.y = clamp(height(p.x, p.z), this.bodyY - 2.2, this.bodyY + 2.2);
       const off = Math.hypot(p.x - l.foot.x, p.z - l.foot.z);
       // metres this hoof is behind (or already ahead of) where the stride would have it
@@ -410,7 +412,7 @@ export class Beast {
     if (l.down > 0) return 0;
     if (l.front) { const o = this.legs[l === this.legs[0] ? 1 : 0]; return o.down > RISE - 1.3 && o.down < DOWN - 0.12 ? 1 : 0; }
     // and behind, the hoof on the sound side steps up under the belly
-    const o = this.legs[l.side > 0 ? 1 : 0]; return o.down > RISE - 1.3 && o.down < DOWN - 0.5 && this.sit < 0.01 ? 0.32 : 0;
+    const o = this.legs[l.side > 0 ? 1 : 0]; return o.down > RISE - 1.3 && o.down < DOWN - 0.5 && this.sit < 0.01 ? 0.5 : 0;
   }
 
   /** Where it looks, how it holds its head, and the small restless movements. */
@@ -436,7 +438,7 @@ export class Beast {
     }
     if (this.buckled) {
       const K = Math.min(1, this.kneel), S = Math.min(1, this.sit), pant = Math.sin(this.lungs), effort = this.legs.some((l) => l.down > 0 && l.down < RISE) ? 1 : 0;
-      lift = 0.16 * K - 0.02 * S - 0.12 * effort * K - 0.26 * this.heave; nose = 0.05 * K - 0.12 * S + pant * 0.08; { const o = this.legs.find((l) => l.down > 0), since = o ? DOWN - o.down : 0; lift += pant * 0.035 + 0.13 * smooth(1.6, 2.9, since) * smooth(4.3, 3.7, since); } jaw = 0.24 + 0.1 * pant + effort * 0.12 + Math.max(0, this.heave) * 0.2; tilt = this.lame * 0.2; yaw = clamp(yaw, -0.6, 0.6) - this.lame * 0.25; rate = 2.4;
+      lift = 0.16 * K - 0.02 * S - 0.12 * effort * K - 0.26 * this.heave; nose = 0.05 * K - 0.12 * S + pant * 0.08; { const o = this.legs.find((l) => l.down > 0), since = o ? DOWN - o.down : 0; lift += pant * 0.06 + 0.3 * K * smooth(1.3, 2.5, since) * (1 - Math.max(0, this.heave)) * (effort ? smooth(RISE - 1.6, RISE, o!.down) : 1) + 0.13 * S * smooth(1.6, 2.9, since) * smooth(4.3, 3.7, since); } jaw = 0.24 + 0.1 * pant + effort * 0.12 + Math.max(0, this.heave) * 0.2; tilt = this.lame * 0.2; yaw = clamp(yaw, -0.6, 0.6) - this.lame * 0.25; rate = 2.4;
     }
     if (this.shiver > 0) { const k = smooth(0, 0.7, this.shiver) * smooth(1.5, 0.9, this.shiver); tilt += Math.sin(t * 11.5) * 0.12 * k; yaw += Math.sin(t * 11.5 + 1) * 0.1 * k; rate = lerp(rate, 5, k); }
     // a joint has just burst: the head is flung up and round toward the wound, mouth open, before the fall
@@ -494,11 +496,11 @@ export class Beast {
     if (dt) { const o = this.sore, k = o && this.limp > 0 ? Math.min(1, this.limp / 3) * (0.45 + 0.55 * o.load) : 0; this.spare.lerp(q.set(o ? o.side * 0.055 : 0, o?.front ? -0.02 : 0.02, o?.front ? 0.05 : 0).multiplyScalar(k), ease(5, dt)); }
     const sung = this.mood === 'bugle' ? CALL - this.moodT : -1, spent = smooth(4.9, 5.9, sung) * smooth(7, 6.2, sung), hitch = smooth(0, 0.16, this.ouch) * smooth(0.5, 0.2, this.ouch), gather = Math.max(0, -this.heave), shove = Math.max(0, this.heave);
     this.raised = lerp(this.raised, sung >= 0 && L[0].swing >= 0 ? 1 : 0, dt ? ease(5, dt) : 0);
-    const pitch = this.slope - 0.035 * (1 - Math.min(1, K + S)) + Math.sin(g * 2 + 0.9) * 0.034 * go + this.give.y + K * TILT - S * LEAN + this.flinch.z * 0.05 + (K + S) * Math.sin(this.lungs) * 0.028 - this.inhale * 0.14 - spent * 0.045 + this.heave * (K > S ? 0.05 : -0.04) + hitch * (this.hurt?.front ? -0.05 : 0.05) + this.call * (0.045 + 0.006 * Math.sin(t * 29) + 0.03 * Math.sin((CALL - this.moodT) * 2.2)) + this.spare.y;
+    const pitch = this.slope - 0.035 * (1 - Math.min(1, K + S)) + Math.sin(g * 2 + 0.9) * 0.034 * go + this.give.y + K * TILT - S * LEAN + this.flinch.z * 0.05 + (K + S) * Math.sin(this.lungs) * 0.028 - this.inhale * 0.14 - spent * 0.045 + this.heave * (K > S ? 0.05 : -0.04) + hitch * (this.hurt?.front ? -0.05 : 0.05) + this.call * (-0.045 + 0.006 * Math.sin(t * 29) + 0.03 * Math.sin((CALL - this.moodT) * 2.2)) + this.spare.y;
     const shake = this.shiver > 0 ? Math.sin(t * 11.5 - 0.8) * 0.04 * smooth(0, 0.7, this.shiver) * smooth(1.5, 0.9, this.shiver) : 0;
-    const roll = this.bank + this.give.z + Math.sin(g + 0.5) * 0.07 * go * (1 + Math.min(1, this.limp / 3) * 0.8) - this.lame * Math.max(0.24 * K, 0.17 * S) + this.lame * hitch * 0.06 + this.raised * 0.05 - this.flinch.x * 0.07 + shake + this.call * Math.sin((CALL - this.moodT) * 1.5) * 0.045 + this.spare.x;
-    const sway = Math.sin(g + 0.5) * 0.52 * go + this.flinch.x * -0.25 + this.lame * 0.25 * Math.max(K, S) - this.raised * 0.4, back2 = 0.2 - S * BACK - this.inhale * 0.95 + this.call * 0.75 - spent * 0.3 + K * 1.8 - gather * 0.42 + shove * 0.2;
-    const breath = Math.sin(this.lungs) * (1 + this.pain * 2.6), swell = this.inhale * 9 - this.call * (1.2 - 1.5 * Math.sin(t * 23) - 1.2 * Math.sin((CALL - this.moodT) * 2.2));
+    const roll = this.bank + this.give.z + Math.sin(g + 0.5) * 0.07 * go * (1 + Math.min(1, this.limp / 3) * 0.8) - this.lame * Math.max(0.24 * K, 0.17 * S) + this.lame * hitch * 0.06 + this.raised * 0.05 - this.flinch.x * 0.07 + shake + this.call * Math.sin((CALL - this.moodT) * 1.5) * 0.075 + this.spare.x - this.lame * 0.12 * this.haul;
+    const sway = Math.sin(g + 0.5) * 0.52 * go + this.flinch.x * -0.25 + this.lame * (0.25 * Math.max(K, S) - 0.55 * this.haul) - this.raised * 0.4 + this.call * 0.5 * Math.sin((CALL - this.moodT - 1.4) * 0.95), back2 = 0.2 - S * BACK - this.inhale * 0.95 + this.call * 0.75 - spent * 0.3 + K * 1.8 - gather * 0.42 + shove * 0.2;
+    const breath = Math.sin(this.lungs) * (1 + this.pain * 2.6), swell = this.inhale * 9 - this.call * (1.2 - 1.5 * Math.sin(t * 23) - 2.8 * Math.sin((CALL - this.moodT) * 2.2));
     f.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)); r.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
     f.y = -Math.tan(pitch); f.normalize();
     r.y = Math.tan(roll); r.normalize();

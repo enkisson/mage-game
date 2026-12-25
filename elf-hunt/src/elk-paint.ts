@@ -26,7 +26,7 @@ const SIGNS = `
     // only on the hide that is turned outward, where a painter could reach
     s *= smoothstep(.12, .45, face);
     // rings round the foreleg
-    s = max(s, (1. - hair) * (band(p.y - 5.75, .07) + band(p.y - 5.45, .05) + band(p.y - 5.2, .035)) * step(1.8, p.z) * step(p.z, 4.4));
+    s = max(s, (1. - hair) * smoothstep(-.35, .15, face) * (band(p.y - 5.75, .07) + band(p.y - 5.45, .05) + band(p.y - 5.2, .035)) * step(1.8, p.z) * step(p.z, 4.4));
     return clamp(s, 0., 1.) * smoothstep(.2, .62, n31(p * 5.) * .55 + x * .55) * .8;
   }`;
 /**
@@ -101,7 +101,7 @@ export function hide(uni: Uni, fur: boolean) {
             float l0 = split(vRest), e = .035; vec3 slope = vec3(split(vRest + vec3(e, 0., 0.)), split(vRest + vec3(0., e, 0.)), split(vRest + vec3(0., 0., e))) - l0;
             float cd = abs(l0) / max(length(slope) / e, .12);
             // here and there the bark is thin: there the crack gapes, and it runs out to a hair at both ends
-            float where = smoothstep(.5 - uCall * .2, .74, n31(vRest * .85 + 3.) * .7 + n31(vRest * 2.1 + 7.) * .3) * smoothstep(1., .72, vAo) * (1. - vExt.y * .6);
+            float where = smoothstep(.5 - uCall * .34, .74 - uCall * .16, n31(vRest * .85 + 3.) * .7 + n31(vRest * 2.1 + 7.) * .3) * smoothstep(1., .72, vAo) * (1. - vExt.y * .6);
             float wd = (.004 + .085 * pow(n31(vRest * 1.7 + 11.), 2.)) * where * (.55 + .45 * uCall), px = dist * .0011, w = max(wd, px), thin = wd / w;
             float wave = pow(.5 + .5 * sin(uPulse - dh * 1.1), 3.), hot = reach * smoothstep(0., .3, where) * (.3 + .7 * wave + uCall * (.5 + .8 * wave)), awake = clamp(uCall * 2. + uOpen, 0., 1.);
             // the lips of the crack are charred, its edges glow orange, and its depth is almost white
@@ -120,6 +120,8 @@ export function hide(uni: Uni, fur: boolean) {
         vec3 toH = ${v3(HEART)} - vRest; float hd = length(toH), beat = .8 + .2 * sin(uPulse) + uHeat * .7;
         float lit = pow(max(dot(normalize(vRestN), toH / hd) * .7 + .3, 0.), 1.5) * smoothstep(.12, .75, vExt.y) / (1. + hd * hd * .62);
         outgoingLight += vec3(1., .36, .06) * (paint * 1.6 + .035) * lit * beat * (1.05 + uOpen * 1.6 + uCall * 5.) * mix(1., .34, smoothstep(.55, .9, vExt.y));
+        // the open sky draws a cool edge along its back, neck and brow, so it stands clear of the trees
+        outgoingLight += (paint * .8 + .1) * vec3(.55, .72, .85) * pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.) * smoothstep(-.1, .65, wn.y) * .75;
         outgoingLight = mix(outgoingLight, mix(vec3(1.05, .19, .012), vec3(3.4, 2.3, 1.05), clamp(white * .95, 0., 1.)), clamp(seam * 1.3, 0., 1.));
         outgoingLight += (paint * 1.7 + vec3(.03, .012, .004)) * vec3(1., .33, .05) * halo * 2.1;
         // when it calls, the light comes up through the skin of its throat and stands in its open mouth

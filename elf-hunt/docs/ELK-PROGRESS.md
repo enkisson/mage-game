@@ -152,3 +152,10 @@ Round 7, by agreement among the critics:
 3. The mouth: curved jaw, cheek skin, tongue, dark lining, opening a third smaller.
 4. Artefacts: paint masked by normal, lanterns turned along the cord, leaves kept off the body, rib stubs, antler bases, leg fringes, throat fur.
 5. Bark side values: light top planes, one quiet dark. 6. Call: body keeps acting. 7. Lighter model far away.
+
+Round 7, done: broader haunches with roots growing down the near thigh, clear tendon and heel, hind ambers larger and turned a little back,
+soft hanging feathering; sits with a folded hind leg, rump down, leaning less; kneels with shin and root foot thrown clear of the forearm, brace
+leg farther out, head sinks to the grass and heaves; hauls itself up over the sound side; curved jaw with cheek skin, opening smaller; chest and
+hips move through the call and light runs as one web; bark in two values with a silver top plane and a cool sky rim; burrs at the horns, root brow
+over the ember eye, hair up the throat; paint only on outward hide; lanterns hang along their cords; leaves slide off the body; pale splinters in
+a burst knot. Worst jump when a leg breaks 0.188 (limit 0.2). Not done: lighter model far away, crown shear in the fall.
