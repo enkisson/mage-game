@@ -454,12 +454,12 @@ const flue = [cone('chest', V(0.55, 7.7, 0.55), V(0.42, 9.3, 1.7), 0.52, 0.55, 0
   for (let i = 0; i < 18; i++) { const a = (i / 18) * 6.283, f = (g: number) => 0.2 + 0.07 * Math.sin(g * 2 + 1) + 0.05 * Math.sin(g * 5); const p = cone('loin', rim(a, 1.04), rim(((i + 1) / 18) * 6.283, 1.04), f(a), f(((i + 1) / 18) * 6.283), 0.12, 'root', late); p.amp = 0.03; p.w = 0.1; p.seed = 8; }
   // ribs of root arch across it; the middle ones have broken away
   for (const [z, lean, r0, whole] of [[-0.62, -0.1, 0.115, 1], [-0.2, 0.05, 0.1, 0.2], [0.72, 0.12, 0.115, 1], [0.3, 0.1, 0.09, 0.15]] as number[][]) {
-    const pts = [V(1.25, 8.5, z * 0.75), V(1.78, 7.95, z), V(1.95, 7.1, z + lean), V(1.75, 6.2, z + lean * 0.5), V(1.2, 5.6, z * 0.8)], c = new CatmullRomCurve3(pts), cut = whole;
-    grow(Array.from({ length: 6 }, (_, i) => c.getPointAt((i / 5) * cut)), (t) => (cut < 1 ? lerp(r0 * 1.3, 0.025, t * t) : r0 * (1.25 - Math.sin(t * Math.PI) * 0.4)), z > 0 ? 'ribA' : 'ribB', { k: 0.09, to: late, amp: 0.2 });
+    const pts = [V(1.25, 8.5, z * 0.75), V(1.78, 7.95, z), V(1.95, 7.1, z + lean), V(1.75, 6.2, z + lean * 0.5), V(1.02, 5.38, z * 0.8)], c = new CatmullRomCurve3(pts), cut = whole;
+    grow(Array.from({ length: 6 }, (_, i) => c.getPointAt((i / 5) * cut)), (t) => (cut < 1 ? lerp(r0 * 1.3, 0.025, t * t) : r0 * (1.25 - Math.sin(t * Math.PI) * 0.4)), cut < 1 ? 'loin' : z > 0 ? 'ribA' : 'ribB', { k: 0.09, to: late, amp: 0.2 });
   }
   // roots that hold the heart
   for (let i = 0; i < 9; i++) {
-    if (Math.cos(i * 0.698 + 0.3) > 0.2) continue; // none in front, where they would hide it
+    if (Math.cos(i * 0.698 + 0.3) > -0.3) continue; // none in front, where they would hide it
     const a = i * 0.698 + 0.3, up = i % 3 !== 2, from = V(0.35 + Math.cos(a) * 0.9, up ? 8.35 : 5.95, 0.1 + Math.sin(a) * 0.95), to = HEART.clone().add(V(Math.cos(a) * 0.3 - 0.12, up ? 0.42 : -0.5, Math.sin(a) * 0.32));
     grow([from, from.clone().lerp(to, 0.5).add(V(Math.cos(a + 1) * 0.18 - 0.1, 0, Math.sin(a + 1) * 0.18)), to], (t) => lerp(0.17, 0.06, t), 'loin', { k: 0.08, to: late, amp: 0.15 });
   }
@@ -633,7 +633,7 @@ for (const part of parts) {
     const soft = Math.min(near.hide, near.lock), over = (d: number, w: number) => smooth(w, 0, d - Math.min(best, 0) * 0 - Math.max(0, best));
     let bark = near.root < 0.09 ? smooth(0.035, -0.02, near.root - Math.min(soft, near.bone)) : 0;
     if (near.root < 0.02) bark = Math.max(bark, smooth(0.03, 0.0, near.root));
-    const bone = near.bone < 0.05 ? smooth(0.03, -0.01, near.bone - Math.min(soft, near.root)) : 0;
+    const bone = near.bone < 0.05 || (x < -1.2 && y > 12.4 && near.bone < 0.5) ? smooth(0.03, -0.01, near.bone - Math.min(soft, near.root)) : 0;
     const hoof = over(near.hoof, 0.05), nose = over(near.nose, 0.05), tongue = over(near.tongue, 0.04), lip = over(near.lip, 0.045);
     // inside the hollow and the flue
     let cave = 0; for (const p of [hollow, ...flue]) cave = Math.max(cave, smooth(0.16, 0.02, dist(p, x, y, z)));
@@ -685,7 +685,7 @@ for (const part of parts) {
     w = mixc(w, HEARTWOOD, smooth(12.2, 11.2, y) * smooth(10.9, 11.4, y) * smooth(2.4, 1.2, Math.abs(z - 1.3)) * 0.16);
     cave *= smooth(11.7, 10.9, y);
     c = mixc(c, w, bark);
-    c = mixc(c, mixc(mixc(BONE, BONED, smooth(14.4, 12.6, y) * 0.75 + smooth(0.3, 0.9, rel) * 0.5), BONED, smooth(0.55, 0.8, drift) * 0.35), bone);
+    c = mixc(c, mixc(mixc(BONE, BONED, Math.min(0.6, smooth(14.4, 12.6, y) * 0.45 + smooth(0.3, 0.9, rel) * 0.35)), BONED, smooth(0.5, 0.85, drift) * 0.2), bone);
     c = mixc(c, HEARTWOOD, cave * 0.85);
     // moss lies on everything that faces the sky
     const mossy = clamp(smooth(0.15, 0.8, n.y) * bark * (0.45 + drift) * smooth(12.2, 11.0, y) + smooth(0.45, 0.95, n.y) * smooth(7.6, 8.6, y) * smooth(4.4, 2.8, z) * smooth(-5.2, -3.6, z) * (drift - 0.12) * (1 - hair) + bark * smooth(-0.3, 0.7, n.y) * smooth(2.2, 0.6, y) * 0.2, 0, 1) * (1 - cave) * (1 - bone) * (al > 0.2 && y > 9.6 ? 0.2 : 1) * (z < -3 && y < 5 ? 0.25 : 1) * lerp(1, smooth(0.42, 0.62, drift), smooth(8.0, 9.0, y) * 0.75);
@@ -703,7 +703,7 @@ for (const part of parts) {
     const b0 = BONES[top[0][0]], broader = b0 === 'jaw' || b0 === 'head' ? 1 : broad(y);
     n.x /= broader; n.normalize(); fl.x *= broader; fl.normalize();
     // where a rib is rooted in the rim it is stained like the rim, so that when it springs open no black stub is left
-    if (b0 === 'ribA' || b0 === 'ribB') { const end = Math.max(smooth(7.7, 8.2, y), smooth(6.35, 5.9, y)); c = mixc(c, [0.5, 0.2, 0.08], end * 0.9); ao = lerp(ao, 1, end); }
+    if (b0 === 'ribA' || b0 === 'ribB') { const end = Math.max(smooth(7.7, 8.2, y), smooth(6.35, 5.9, y)); c = mixc(c, [0.3, 0.19, 0.12], end * 0.75); ao = lerp(ao, Math.max(ao, 0.7), end); }
     P.push(x * broader, lift(y), z); N.push(n.x, n.y, n.z); F.push(fl.x, fl.y, fl.z, bone);
     C.push(...c.map((q2) => Math.round(clamp(q2, 0, 1) * 255)), Math.round(clamp(ao, 0.1, 1) * 255));
     X.push(Math.round(bark * 255), Math.round(glow * 255), Math.round(clamp(fur * plain * smooth(0.02, 0.22, near.root) * smooth(1.95, 2.25, Math.hypot(x - HEART.x, y - HEART.y, z - HEART.z)), 0, 1) * 255), Math.round(mossy * 255));

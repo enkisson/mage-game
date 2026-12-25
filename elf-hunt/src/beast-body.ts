@@ -406,11 +406,14 @@ export class BeastBody {
     cloth(13, 0.55, '#d8cba8', 7, 0.13); cloth(12, 0.55, '#3f7f86', 8, 0.15); cloth(16, 0.62, '#b4502e', 8, 0.15); cloth(15, 0.5, '#d8cba8', 6, 0.1); cloth(9, 0.55, '#caa04a', 9, 0.15); cloth(17, 0.75, '#3f7f86', 7, 0.12);
     for (const [b, t] of [[0, 0.35], [0, 0.6], [2, 0.4], [3, 0.5], [4, 0.6], [7, 0.6], [2, 0.75]]) for (let j = 0; j < 3; j++) this.strand('head', on(b, clamp(t + (r() - 0.5) * 0.12, 0, 1)), 5, 0.13 + r() * 0.13, 0.05, '#8c9558', 'moss');
     // glass lanterns hung on the horn of bone by the elves
-    const iron = new THREE.MeshLambertMaterial({ color: '#a8854a', emissive: '#4a2f10' }), pane = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), bulb = tint(new THREE.SphereGeometry(0.2, 14, 10).scale(1, 1.12, 1), (p) => { const k = smooth(0.24, 0.02, Math.abs(p.y + 0.05)); return new THREE.Color().setRGB(lerp(0.85, 1.5, k), lerp(0.24, 0.95, k), lerp(0.03, 0.4, k)); });
+    // tall lamps of amber glass between bronze ribs; from below you see the glow, never a dark lid
+    const iron = new THREE.MeshLambertMaterial({ color: '#8a6430', emissive: '#4a2608' }), pane = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+    const wall = [[0.0, -0.36], [0.07, -0.33], [0.145, -0.2], [0.18, -0.02], [0.16, 0.16], [0.1, 0.27]].map(([x, y]) => new THREE.Vector2(x, y));
+    const glass = tint(new THREE.LatheGeometry(wall, 14), (p) => { const k = smooth(-0.36, -0.12, p.y) * smooth(0.27, 0.0, p.y); return new THREE.Color().setRGB(lerp(0.78, 1.15, k), lerp(0.2, 0.62, k), lerp(0.03, 0.16, k)); });
+    const frame = mergeGeometries([new THREE.ConeGeometry(0.15, 0.16, 10).translate(0, 0.32, 0), ...Array.from({ length: 5 }, (_, k) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wall.slice(1).map((q) => V(Math.cos(k * 1.2566) * (q.x + 0.008), q.y, Math.sin(k * 1.2566) * (q.x + 0.008)))), 8, 0.013, 4))]);
     for (const [b, t, n] of [[17, 0.96, 4], [16, 0.35, 5], [15, 0.62, 4], [9, 0.5, 4], [12, 0.8, 3]]) {
       const st = this.strand('head', on(b, t), n, 0.22, 0.045, '#3a2d1c', 'cord', 3), g = new THREE.Group();
-      g.add(new THREE.Mesh(new THREE.ConeGeometry(0.23, 0.18, 12).translate(0, 0.25, 0), iron), new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.07, 0.09, 12).translate(0, -0.22, 0), iron),
-        new THREE.Mesh(bulb, pane), this.glow(1.25, 0.5));
+      g.add(new THREE.Mesh(frame, iron), new THREE.Mesh(glass, pane), this.glow(1.25, 0.42));
       this.scene.add(g); st.end = g;
     }
     // broken spears and old arrows
@@ -652,7 +655,7 @@ export class BeastBody {
       });
       pos.needsUpdate = true; s.mesh.geometry.computeVertexNormals();
       // what hangs on it hangs in line with the cord
-      if (s.end) { c3.subVectors(s.p[Math.max(0, n - 2)], s.p[n]).normalize(); s.end.quaternion.setFromUnitVectors(YUP, c3); s.end.position.copy(s.p[n]).addScaledVector(c3, -0.33); }
+      if (s.end) { c3.subVectors(s.p[Math.max(0, n - 2)], s.p[n]).normalize(); s.end.quaternion.setFromUnitVectors(YUP, c3); s.end.position.copy(s.p[n]).addScaledVector(c3, -0.4); }
     }
   }
 
