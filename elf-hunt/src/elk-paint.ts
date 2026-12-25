@@ -26,8 +26,8 @@ const SIGNS = `
     // only on the hide that is turned outward, where a painter could reach
     s *= smoothstep(.12, .45, face);
     // rings round the foreleg
-    s = max(s, (1. - hair) * smoothstep(-.35, .15, face) * (band(p.y - 5.75, .07) + band(p.y - 5.45, .05) + band(p.y - 5.2, .035)) * step(1.8, p.z) * step(p.z, 4.4));
-    return clamp(s, 0., 1.) * smoothstep(.2, .62, n31(p * 5.) * .55 + x * .55) * .8;
+    float wob = (n31(p * 2.3) - .5) * .09, ring = (1. - hair) * smoothstep(-.35, .15, face) * (band(p.y - 5.72 + wob, .125) + band(p.y - 5.36 + wob, .07)) * step(1.8, p.z) * step(p.z, 4.4);
+    return max(clamp(s, 0., 1.) * smoothstep(.2, .62, n31(p * 5.) * .55 + x * .55), ring * smoothstep(-.1, .35, x)) * .8;
   }`;
 /**
  * One coat of brush strokes, each laid along the grain of the surface. Every stroke has its own
@@ -117,6 +117,10 @@ export function hide(uni: Uni, fur: boolean) {
             halo = (exp(-cd * 11.) * .75 + exp(-cd * 3.2) * .3) * where * hot * (.35 + uCall);
           }
         }`}
+        // the painter's light: broad planes that face the sky are laid in light, those that face the ground in shadow, on the shaded side too
+        { float up = inverseTransformDirection(normalize(vNormal) * (gl_FrontFacing ? 1. : -1.), viewMatrix).y; diffuseColor.rgb *= mix(vec3(.5, .49, .56), vec3(1.24, 1.2, 1.12), smoothstep(-.75, .85, up)); }
+        // where the hide runs under the bark: a soft line of shade, broken by the strokes, instead of a cut edge
+        { float b = vExt.x + (${fur ? '0.' : '(stroke.x - .5) * .5 + (fine.x - .5) * .25'}); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.085, .045, .03), smoothstep(.04, .3, b) * smoothstep(.96, .55, b) * .72 * (1. - max(vFlow.w, 0.))); }
         if (vRest.x < -.35) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .74, .55), signs(vRest, ${fur ? '.6' : 'stroke.x'}, -normalize(vRestN).x, ${fur ? '1.' : '0.'}) * (1. - vExt.x) * smoothstep(.2, .5, vAo) * (1. - max(vFlow.w, 0.)));
         vec3 paint = diffuseColor.rgb;`)
       .replace('#include <opaque_fragment>', `
@@ -197,6 +201,7 @@ ${STROKES}
       float leafy(vec3 p, vec3 a, vec3 d, float L){ vec3 q = p - a; float t = clamp(dot(q, d) / L, 0., 1.); vec3 o = q - d * t * L; return length(o) - L * .36 * sqrt(max(0., t * (1. - t))) * (1.6 - t); }
       // a seedling the moment before it stands up: an acorn, a root feeling downward, the shoot still bowed over with two leaves folded. It faces out of the ribs
       float sprout(vec3 q){
+        { float bend = sin(uTime * .8) * .16 * smoothstep(-.3, .5, q.y); float cs = cos(bend), sn = sin(bend); q.xz = mat2(cs, sn, -sn, cs) * q.xz; q.z += .035 * sin(uTime * 1.1 + q.y * 3.) * smoothstep(-.35, .4, q.y); }
         vec3 p = vec3(-q.z, q.y + .02, q.x); float d = (length((p - vec3(.1, -.27, 0.)) / vec3(.13, .17, .13)) - 1.) * .13;
         d = min(d, seg(p, vec3(.1, -.4, 0.), vec3(.03, -.58, .03), .03, .009)); d = min(d, seg(p, vec3(.1, -.42, 0.), vec3(.2, -.56, -.02), .02, .007));
         d = min(d, seg(p, vec3(.08, -.13, 0.), vec3(-.07, .06, 0.), .04, .036)); d = min(d, seg(p, vec3(-.07, .06, 0.), vec3(-.1, .27, 0.), .036, .032));
@@ -217,11 +222,14 @@ ${STROKES}
       c += ${seed ? 'vec3(.95, .52, .1)' : 'vec3(.92, .4, .045)'} * exp(-near * near * ${seed ? '5.' : '6.'}) * (${seed ? '.12' : '.7'} + ${seed ? '.14' : '.35'} * beat);
       ${seed ? `// the sprout: the ray is walked to where it passes closest
       float st = 0., md = 1.; for (int i = 0; i < 14; i++) { float d = sprout((vP + dir * st) * 1.02); md = min(md, d); st += max(d * .85, .03); if (st > len) break; }
-      float w = max(fwidth(md), .006), body = 1. - smoothstep(-w * .5, w * 1.5, md - .004); vec3 at = vP + dir * min(st, len);
+      float w = max(fwidth(md), .014), body = 1. - smoothstep(-w * .4, w * 1.6, md - .004); vec3 at = vP + dir * min(st, len);
       // asleep it is a dark thing in the resin; woken, it stands black against the blaze
       float behind = exp(-max(md, 0.) * 3.2); c += vec3(.85, .34, .035) * behind * (.4 + .3 * beat) * (1. - body);
       vec3 sleep = mix(vec3(.14, .035, .008), vec3(.34, .3, .03), smoothstep(.05, .3, at.y)) * (.8 + .5 * dab.x), fire = mix(vec3(.2, .03, .004), vec3(.3, .12, .01), smoothstep(-.05, .35, at.y)) * (.8 + .5 * dab.x);
-      c += vec3(1.2, .5, .07) * exp(-max(md, 0.) * 15.) * wake * (.45 + .3 * beat); c = mix(c, mix(sleep / max(life, .3), fire, wake), body * .96);` : ''}
+      c += vec3(1.2, .5, .07) * exp(-max(md, 0.) * 15.) * wake * (.45 + .3 * beat); vec3 sk = vec3(sprout((at + vec3(.03, 0., 0.)) * 1.02), sprout((at + vec3(0., .03, 0.)) * 1.02), sprout((at + vec3(0., 0., .03)) * 1.02)) - sprout(at * 1.02); vec3 sn = normalize(sk + 1e-5);
+      // light wraps it from the core behind, and the resin in front of it takes some of its darkness away
+      vec3 grown = mix(sleep / max(life, .3), fire, wake); grown *= .55 + .75 * smoothstep(-.5, .9, sn.y); grown += vec3(1.1, .4, .04) * pow(1. - abs(dot(sn, dir)), 2.) * (.35 + .4 * wake); grown = mix(grown, c, smoothstep(.15, 1.1, st) * .32);
+      c = mix(c, grown, body * .94);` : ''}
       c *= life * mix(.3, 1., smoothstep(.0, .5, face));
       // light that has come right through gathers along the lower edge
       c += vec3(.9, .2, .01) * pow(1. - face, 2.2) * smoothstep(.3, -.7, nn.y) * .7;

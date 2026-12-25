@@ -130,16 +130,16 @@ for (const s of [1, -1]) {
   ell('pelvis', at(0.92, 7.5, -3.75), 0.72, 1.12, 1.28, 0.55, 'hide', spin(0.22)); // the great muscle of the croup, over which the thigh slides
   cone('loin', at(1.2, 6.55, -1.35), at(1.32, 6.0, -2.25), 0.34, 0.24, 0.5); cone(B('fem'), at(1.32, 6.0, -2.25), at(1.2, 6.9, -2.3), 0.24, 0.42, 0.45); // the fold of skin from flank to knee
   // the thigh: a broad fan of muscle in front that narrows to the kneecap, and a long strap behind it, with a furrow between
-  ell(B('fem'), at(1.0, 6.95, -3.15), 0.8, 1.45, 1.26, 0.42, 'hide', spin(0.3));
-  ell(B('fem'), at(1.24, 6.2, -2.72), 0.5, 0.9, 0.62, 0.3, 'hide', spin(-0.32));
+  ell(B('fem'), at(1.04, 6.95, -3.2), 0.92, 1.52, 1.42, 0.42, 'hide', spin(0.3));
+  ell(B('fem'), at(1.28, 6.2, -2.76), 0.56, 0.98, 0.72, 0.3, 'hide', spin(-0.32));
   ell(B('fem'), at(1.38, 7.2, -3.3), 0.3, 0.42, 0.36, 0.26); // the head of the thigh bone
   ell(B('tib'), at(1.43, 5.62, -2.2), 0.27, 0.36, 0.27, 0.14); cone(B('tib'), at(1.43, 5.5, -2.2), at(1.4, 5.05, -2.65), 0.17, 0.12, 0.14); // the kneecap and the cord below it
   cone(B('fem'), at(0.72, 7.95, -4.6), at(0.96, 6.75, -4.38), 0.42, 0.5, 0.42); cone(B('fem'), at(0.96, 6.75, -4.38), at(1.12, 5.7, -3.95), 0.5, 0.33, 0.34); cone(B('tib'), at(1.14, 5.95, -4.05), at(1.24, 4.95, -4.3), 0.31, 0.13, 0.24);
   cone(B('fem'), at(1.66, 7.35, -4.05), at(1.62, 5.75, -3.45), 0.1, 0.14, 0.24, 'hide', carve);
   cone(B('fem'), at(1.72, 6.9, -2.75), at(1.7, 5.95, -2.6), 0.07, 0.1, 0.24, 'hide', carve);
   // the shank: full below the knee, drawn in to bone and cord above the heel
-  cone(B('tib'), at(1.36, 5.45, -2.8), at(1.23, 4.05, -4.35), 0.54, 0.155, 0.18);
-  ell(B('tib'), at(1.4, 5.12, -3.2), 0.42, 0.7, 0.48, 0.2, 'hide', spin(0.82)); ell(B('tib'), at(1.18, 5.05, -3.55), 0.3, 0.8, 0.36, 0.18, 'hide', spin(0.75));
+  cone(B('tib'), at(1.36, 5.45, -2.85), at(1.23, 4.05, -4.35), 0.62, 0.185, 0.18);
+  ell(B('tib'), at(1.42, 5.12, -3.22), 0.48, 0.8, 0.56, 0.2, 'hide', spin(0.82)); ell(B('tib'), at(1.18, 5.05, -3.55), 0.3, 0.8, 0.36, 0.18, 'hide', spin(0.75));
   cone(B('tib'), at(1.24, 5.45, -4.1), at(1.23, 4.5, -5.04), 0.17, 0.115, 0.14); // the great tendon, standing clear of the bone
   cone(B('tib'), at(1.5, 5.15, -4.0), at(1.46, 4.35, -4.66), 0.14, 0.14, 0.1, 'hide', carve); cone(B('tib'), at(0.97, 5.15, -4.0), at(1.0, 4.35, -4.66), 0.13, 0.13, 0.1, 'hide', carve);
   cone(B('tib'), at(1.235, 5.2, -3.85), at(1.23, 4.3, -4.7), 0.15, 0.13, 0.1); // the skin stretched between them
@@ -682,13 +682,13 @@ for (const part of parts) {
     // wood: pale on the ridges, dark in the creases, silver toward the living bough
     const bole0 = x > 0.5 ? smooth(5.6, 6.6, y) * smooth(11.4, 10.2, y) * smooth(1.2, 1.8, z) * smooth(4.6, 4.0, z) * smooth(0.5, 1.0, x) : 0;
     const rel = grainOf ? clamp((relief(grainOf, x, y, z) / Math.max(0.01, (grainOf as Prim).amp) + 0.4) / 1.1, 0, 1) : 0.3;
-    let w = mixc(mixc(WOOD, PALE, smooth(10.4, 13.4, y) * 0.75 + (drift - 0.4) * 0.4), WOODD, smooth(0.3, 0.8, rel) * 0.42);
+    let w = mixc(mixc(WOOD, PALE, smooth(10.4, 13.4, y) * 0.75 + (drift - 0.4) * 0.4), WOODD, smooth(0.3, 0.8, rel) * 0.3);
     // years of sun have silvered every plane that faces the sky; below, it stays dark and wet
-    w = mixc(w, PALE, smooth(0.0, 0.6, n.y + (drift - 0.5) * 0.3) * (1 - smooth(0.35, 0.8, rel)) * lerp(0.35, 0.88, smooth(6.0, 8.6, y))); w = mixc(w, WOODD, smooth(0.0, -0.55, n.y) * 0.8);
+    w = mixc(w, PALE, smooth(0.0, 0.6, n.y + (drift - 0.5) * 0.3) * (1 - smooth(0.35, 0.8, rel)) * lerp(0.28, 0.5, smooth(6.0, 8.6, y))); w = mixc(w, WOODD, smooth(0.0, -0.55, n.y) * 0.8);
     // the great forms before the small ones: one silvered top plane where the sky falls on it, one quiet dark beneath
     if (bark > 0.05 && y < 13 && y > 1.2) {
       const e = 0.55, gx = field(x + e, y, z, ...q) - field(x - e, y, z, ...q), gy = field(x, y + e, z, ...q) - field(x, y - e, z, ...q), gz = field(x, y, z + e, ...q) - field(x, y, z - e, ...q), up = gy / (Math.hypot(gx, gy, gz) || 1) + gz * 0.1;
-      w = mixc(w, WOODD, smooth(0.06, -0.4, up) * 0.6); w = mixc(w, PALE, smooth(0.1, 0.62, up) * (1 - smooth(0.45, 0.95, rel) * 0.6) * smooth(4.5, 7.5, y) * 0.82);
+      w = mixc(w, WOODD, smooth(0.06, -0.4, up) * 0.6); w = mixc(w, PALE, smooth(0.1, 0.62, up) * (1 - smooth(0.45, 0.95, rel) * 0.4) * smooth(4.5, 7.5, y) * 0.8);
     }
     // where stump, bole and shoulder run together the trunk keeps one straight grain, with dark furrows in it
     if (bole0 > 0) { const g = Math.atan2(z - 2.85, x - 0.9), v = noise(g * 5.5 + noise(y * 0.7, 3) * 1.6, y * 0.32 + 9), fine = noise(g * 17, y * 0.9); w = mixc(w, WOOD, bole0 * 0.5); w = mixc(w, WOODD, bole0 * clamp(smooth(0.5, 0.3, v) * 0.85 + smooth(0.45, 0.2, fine) * 0.4, 0, 0.9)); w = mixc(w, PALE, bole0 * smooth(0.6, 0.8, v) * 0.35); }

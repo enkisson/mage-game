@@ -172,3 +172,9 @@ Round 8, in order (check every pose from the game camera, not only in clay):
 5. Mouth never see-through. 6. Leg hair falls with gravity. 7. Shoulder smear. 8. Heart an ember at rest, seedling dark in the flare. 9. Antler edges.
 
 Round 8 done so far: seat and kneel re-posed so that no elbow folds flat (it was 11 degrees, now over 40), thigh and rump spread under weight, knees and hocks grown into the bone with roots down the trunk shin, straight grain on the shoulder, leg hair that lies down, body steps like columns with shoulder blades that rise under load, the broken leg gives at once, kneel pitched with the croup high, toes above the soil, a solid mouth, heart an ember at rest with the seedling dark against the blaze when exposed, dark rim on the bone palm. New test: no leg folds flat and no skin tears, whichever leg breaks. `tools/pose.ts` prints joint heights, angles and stretch.
+
+## Round 8 scores (look / style / uniqueness / coolness / polish)
+art director 8.4/8.6/8.4/8.7/7.6 - creature artist 8.5/8.7/8.6/8.8/7.9 - hunt designer 8.6/8.7/8.7/8.9/7.8 - animator 8.4/8.6/8.6/8.6/7.7 - QA 8.0/8.3/8.4/8.5/7.2
+**Average 8.4/8.6/8.5/8.7/7.6** (round 7: 8.2/8.5/8.5/8.6/7.3)
+
+Round 9, in order: 1. sit, back half: thigh with a crease and a stifle point beside the belly, shank joined, hock above the soil, hooves flat. 2. Broken knee: closed splintered bowl, shards on the rim, one shaded run of sap; knee on the ground. 3. Root foot: stiff shin, one hinge, toes one after another, soil falling. 4. Walk: even four beats (lateness must speed the clock, not start legs early); shoulder drop; crown late. 5. Rise on the sound leg. 6. Head arrives last in the fall. 7. Ribbons and lanterns hang; nothing through the palm. 8. Bark side in 2-3 big roots. 9. Fur-to-bark border; heart with depth. 10. Lighter shadow mesh.

@@ -28,7 +28,7 @@ export class BeastBody {
   private fur!: THREE.SkinnedMesh;
   private rigid: { bone: number; g: THREE.Object3D }[] = [];
   private uni: Uni = { uTime: { value: 0 }, uHeat: { value: 0.25 }, uPulse: { value: 0 }, uCall: { value: 0 }, uLag: { value: V() }, uMane: { value: V() }, uOpen: { value: 0 } };
-  private knots: { halo: THREE.Sprite; broke: THREE.IUniform; m: THREE.Mesh; teeth: THREE.Mesh; out: THREE.Vector3; d: THREE.Vector3; size: THREE.Vector3 }[] = [];
+  private knots: { halo: THREE.Sprite; broke: THREE.IUniform; m: THREE.Mesh; teeth: THREE.Group; drip: THREE.Mesh; out: THREE.Vector3; d: THREE.Vector3; size: THREE.Vector3 }[] = [];
   private heart!: THREE.Mesh;
   private heartHalo!: THREE.Sprite;
   private stumpHalo!: THREE.Sprite;
@@ -36,6 +36,8 @@ export class BeastBody {
   private hurt = 0;
   private lids: { m: THREE.Mesh; open: number; shut: number }[] = [];
   private strands: Strand[] = [];
+  private get horn() { return (this.palm ??= this.beast.solids.filter((s) => s.kind === 'antler' && s.tree === -90)); }
+  private palm?: Beast['solids'];
   private leafTips: THREE.Vector3[] = [];
   private fall!: THREE.InstancedMesh;
   private tick = 0;
@@ -68,6 +70,7 @@ export class BeastBody {
     this.garden();
     this.relics();
     this.air();
+    this.shadow();
     this.scene.add(this.light);
     this.update(0.016);
   }
@@ -78,6 +81,22 @@ export class BeastBody {
     m.frustumCulled = false; m.castShadow = m.receiveShadow = true;
     this.scene.add(m);
     return m;
+  }
+
+  /** Its shadow needs no wrinkles: a second list of triangles, a sixth as long, over the same points. */
+  private shadow() {
+    const g = this.mesh.geometry, P = g.attributes.position, SI = g.attributes.skinIndex, I = g.index!, full = I.count, cell = 0.17, first = new Map<number, number>(), stand = new Uint32Array(P.count), out: number[] = [], seen = new Set<number>();
+    for (let i = 0; i < P.count; i++) {
+      const key = ((Math.round(P.getX(i) / cell) + 128) * 256 * 256 + (Math.round(P.getY(i) / cell) + 16) * 256 + Math.round(P.getZ(i) / cell) + 128) * 64 + SI.getX(i);
+      if (!first.has(key)) first.set(key, i); stand[i] = first.get(key)!;
+    }
+    for (let t = 0; t < full; t += 3) {
+      const a = stand[I.getX(t)], b = stand[I.getX(t + 1)], c = stand[I.getX(t + 2)]; if (a === b || b === c || a === c) continue;
+      const m = Math.min(a, b, c), M2 = Math.max(a, b, c), key = (m * P.count + (a + b + c - m - M2)) * 2 + (((a < b ? 1 : 0) + (b < c ? 1 : 0) + (c < a ? 1 : 0)) & 1); if (seen.has(key)) continue; seen.add(key); out.push(a, b, c);
+    }
+    const all = new Uint32Array(full + out.length); for (let i = 0; i < full; i++) all[i] = I.getX(i); all.set(out, full);
+    g.setIndex(new THREE.BufferAttribute(all, 1)); g.setDrawRange(0, full);
+    this.mesh.onBeforeShadow = () => g.setDrawRange(full, out.length); this.mesh.onAfterShadow = () => g.setDrawRange(0, full);
   }
 
   /** Fur, grown blade by blade out of the skin and combed along it: short on the flanks, loose on the mane. */
@@ -121,9 +140,12 @@ export class BeastBody {
     }
     const o = new THREE.BufferGeometry(), at = (name: string, a: number[], s: number) => o.setAttribute(name, new THREE.Float32BufferAttribute(a, s));
     at('position', pos, 3); at('normal', nor, 3); at('color', col, 3); at('ext', ext, 4); at('flow', flow, 4); at('ao', ao, 1); at('tip', tip, 1); at('skinWeight', sw, 4);
+    // the blades lie in the buffer in no order, so that far away any first part of them is an even, thinner coat
+    for (let i = idx.length / 9 - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); for (let k = 0; k < 9; k++) { const h = idx[i * 9 + k]; idx[i * 9 + k] = idx[j * 9 + k]; idx[j * 9 + k] = h; } }
     o.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); o.setIndex(idx);
     this.fur = this.skeleton(new THREE.SkinnedMesh(o, hide(this.uni, true)));
     this.fur.castShadow = false; // blades shading each other only makes ladders
+    const blades = idx.length / 9; this.fur.onBeforeRender = (_r, _s, cam) => { o.setDrawRange(0, 9 * Math.floor(blades * lerp(1, 0.4, smooth(26, 80, a3.setFromMatrixPosition(cam.matrixWorld).distanceTo(this.beast.pos) - 6)))); };
   }
 
   private pin(bone: BoneName) {
@@ -258,12 +280,40 @@ export class BeastBody {
       const m = new THREE.Mesh(this.drop(9, 2 + i * 1.3, 0.14), amber(this.uni, broke, 2.0)), at = V(K.at.x * l.side, K.at.y, K.at.z);
       m.position.copy(at).addScaledVector(d, -K.r * 0.3); m.quaternion.setFromUnitVectors(V(0, 0, 1), d); m.scale.set(K.r * 0.98, K.r * 1.12, K.r * 0.74);
       const halo = this.glow(1.9, 0.5); halo.position.copy(at).addScaledVector(d, K.r * 0.55);
-      const teeth = new THREE.Mesh(this.teeth(i), new THREE.MeshLambertMaterial({ color: '#e6cf9c', emissive: '#5a2206', side: THREE.DoubleSide })); teeth.position.copy(at).addScaledVector(d, -K.r * 0.25); teeth.quaternion.copy(m.quaternion); teeth.scale.setScalar(K.r); teeth.visible = false;
-      g.add(m, halo, teeth); this.knots.push({ halo, broke, m, teeth, out: m.position.clone(), d: d.multiplyScalar(-K.r * 0.62), size: m.scale.clone() });
+      const { teeth, drip } = this.wound(i); teeth.position.copy(at).addScaledVector(d, -K.r * 0.25); teeth.quaternion.copy(m.quaternion); teeth.scale.setScalar(K.r); teeth.visible = false;
+      g.add(m, halo, teeth); this.knots.push({ halo, broke, m, teeth, drip, out: m.position.clone(), d: d.multiplyScalar(-K.r * 0.62), size: m.scale.clone() });
     });
   }
 
-  /** What is left in the socket when the amber has burst: a ragged ring of splinters. */
+  /** What the blow leaves: a bowl of torn wood, white splinters driven outward, shards of amber still in the rim, and one long run of sap. */
+  private wound(seed: number) {
+    const r = rng(300 + seed), teeth = new THREE.Group(), dark = C('#2a130a'), mid = C('#8a5a32'), pale = C('#e9d2a0'), hot = C('#ff8a1e');
+    const bowl = new THREE.SphereGeometry(1.06, 28, 9, 0, 6.2832, 0, Math.PI * 0.56).rotateX(-Math.PI / 2), P = bowl.attributes.position, col: number[] = [];
+    for (let i = 0; i < P.count; i++) {
+      const x = P.getX(i), y = P.getY(i), z = P.getZ(i), a = Math.atan2(y, x), R = Math.hypot(x, y), grain = Math.abs(Math.sin(a * 11 + Math.sin(a * 5 + seed) * 1.5)), k = 1 + (grain - 0.5) * 0.12;
+      P.setXYZ(i, x * k, y * k * 1.1, z * 0.62 + (grain - 0.5) * 0.14);
+      const c = dark.clone().lerp(mid, smooth(0.25, 0.95, R) * (0.35 + grain * 0.5)).lerp(pale, smooth(0.8, 1.08, R) * grain * 0.6).lerp(hot, (1 - grain) * smooth(0.5, 0.0, R) * 0.45); col.push(c.r, c.g, c.b);
+    }
+    bowl.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); bowl.computeVertexNormals();
+    teeth.add(new THREE.Mesh(bowl, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: '#1c0a03' })));
+    // the wood burst outward: long white splinters lie back over the bark, most of them on one side
+    const out: THREE.BufferGeometry[] = [], glass: THREE.BufferGeometry[] = [];
+    for (let i = 0; i < 17; i++) {
+      const a = 0.7 + seed + (i / 17) * 6.283 + (r() - 0.5) * 0.3, big = 0.5 + 0.5 * Math.cos(a - 0.7 - seed), L = 0.45 + r() * 0.45 + big * 0.85, lift = 0.25 + r() * 0.75;
+      out.push(new THREE.ConeGeometry(0.1 + r() * 0.07, L, 4).translate(0, L * 0.4, 0).applyMatrix4(M.compose(V(Math.cos(a) * 0.98, Math.sin(a) * 1.08, 0.1), Q.setFromUnitVectors(YUP, V(Math.cos(a) * 0.9, Math.sin(a) * 0.9, lift).normalize()), V(1, 1, 0.45))));
+    }
+    for (let i = 0; i < 8; i++) {
+      const a = seed * 2 + (i / 8) * 6.283 + (r() - 0.5) * 0.5, L = 0.3 + r() * 0.5;
+      glass.push(new THREE.ConeGeometry(0.12 + r() * 0.12, L, 4).translate(0, L * 0.35, 0).applyMatrix4(M.compose(V(Math.cos(a) * 0.8, Math.sin(a) * 0.88, -0.02), Q.setFromUnitVectors(YUP, V(-Math.cos(a) * 0.6, -Math.sin(a) * 0.6, 0.6 + r() * 0.5).normalize()), V(1, 1, 0.6))));
+    }
+    const sap = () => new THREE.MeshPhongMaterial({ color: '#ff9a2a', emissive: '#b0420a', specular: '#ffe0a0', shininess: 60 });
+    teeth.add(new THREE.Mesh(mergeGeometries([...out, this.teeth(seed)]), new THREE.MeshLambertMaterial({ color: '#e6cf9c', emissive: '#3a1c08', side: THREE.DoubleSide, flatShading: true })), new THREE.Mesh(mergeGeometries(glass), Object.assign(sap(), { flatShading: true })));
+    const run = [[0.0, 0.1], [0.26, 0.06], [0.24, -0.04], [0.15, -0.14], [0.095, -0.32], [0.07, -0.55], [0.075, -0.75], [0.12, -0.88], [0.1, -0.96], [0, -1]].map(([x, y]) => new THREE.Vector2(x, y)).reverse();
+    const drip = new THREE.Mesh(new THREE.LatheGeometry(run, 9), sap()); drip.position.set(0, -0.86, 0.3); teeth.add(drip);
+    return { teeth, drip };
+  }
+
+  /** A ragged ring of splinters. */
   private teeth(seed: number) {
     const r = rng(60 + seed), all: THREE.BufferGeometry[] = [];
     for (let i = 0; i < 13; i++) {
@@ -464,7 +514,7 @@ export class BeastBody {
       return { im, next: 0, list: Array.from({ length: n }, () => ({ p: V(), v: V(), axis: V(0, 1, 0), turn: 0, spin: 0, age: 9, life: 1, s: 1, sap: false, down: false })) };
     };
     const chip = new THREE.IcosahedronGeometry(1, 0), cp = chip.attributes.position; for (let i = 0; i < cp.count; i++) cp.setXYZ(i, cp.getX(i) * 0.55, cp.getY(i) * 1.25, cp.getZ(i) * 0.38 + (cp.getY(i) > 0 ? 0.12 : 0)); chip.computeVertexNormals();
-    this.chips = bits(chip, new THREE.MeshBasicMaterial({ toneMapped: false }), 150);
+    this.chips = bits(chip, new THREE.MeshPhongMaterial({ emissive: '#7a2c06', specular: '#ffe0a0', shininess: 50, flatShading: true }), 150);
     this.clods = bits(new THREE.DodecahedronGeometry(1, 0).scale(1, 0.6, 0.85), new THREE.MeshLambertMaterial(), 90);
     this.flash = this.glow(1, 0); this.scene.add(this.flash);
   }
@@ -546,14 +596,14 @@ export class BeastBody {
 
   /** Something heavy meets the forest floor. */
   private strike(o: Blow) {
-    const r = this.r, big = o.kind === 'crash', tread = big ? 0 : o.kind === 'root' ? 1 : 0.62, n = big ? Math.round(26 + 58 * o.force) : Math.round(22 * tread), earth = C('#a98850'), pale = C('#d8bf84'), k = new THREE.Color();
+    const r = this.r, big = o.kind === 'crash', tread = big ? 0 : o.kind === 'root' ? 1 : 0.62, n = big ? Math.round(26 + 58 * o.force) : Math.round(30 * tread), earth = C('#a98850'), pale = C('#d8bf84'), k = new THREE.Color();
     for (let i = 0; i < n; i++) {
       const a = (i / n) * 6.283 + r() * 0.5, d = big ? 0.8 + r() * 1.4 : 0.3 + r() * 0.4, v = big ? 7 + r() * 9 * o.force : (1.8 + r() * 2.8) * (0.6 + tread * 0.6);
       a3.set(o.at.x + Math.cos(a) * d, 0, o.at.z + Math.sin(a) * d); a3.y = height(a3.x, a3.z) + (big ? 0.5 : 0.25);
-      this.spawn(this.dust, a3, b3.set(Math.cos(a) * v, big ? 0.6 + r() * 2.4 : 0.3 + r() * 0.5, Math.sin(a) * v), big ? 0.9 + r() * 1.2 : 1.0 + r() * 1.0, big ? 0.4 + 0.15 * o.force : 0.24 + 0.2 * tread, big ? 1.4 : 0.55, big ? 3 + (1.2 + r() * 2.4) * o.force : 1.6 + tread * 1.2, k.copy(earth).lerp(pale, r()));
+      this.spawn(this.dust, a3, b3.set(Math.cos(a) * v, big ? 0.6 + r() * 2.4 : 0.3 + r() * 0.5, Math.sin(a) * v), big ? 0.9 + r() * 1.2 : 1.0 + r() * 1.0, big ? 0.4 + 0.15 * o.force : 0.24 + 0.2 * tread, big ? 1.4 : 0.55, big ? 3 + (1.2 + r() * 2.4) * o.force : 1.8 + tread * 1.9, k.copy(earth).lerp(pale, r()));
     }
     const soil = ['#5b4128', '#6d5030', '#4a5a24', '#7a8a35'].map(C);
-    for (let i = big ? Math.round(46 * o.force) : o.kind === 'root' ? 11 : 4; i > 0; i--) { const a = r() * 6.283, v = big ? 3 + r() * 7 : 1 + r() * 2; a3.copy(o.at); a3.y += 0.2; this.toss(this.clods, a3.add(b3.set(Math.cos(a), 0, Math.sin(a)).multiplyScalar(big ? 1.2 : 0.4)), b3.set(Math.cos(a) * v, (big ? 4 : 1.6) + r() * (big ? 6 : 2), Math.sin(a) * v), (big ? 0.09 : 0.05) + r() * r() * (big ? 0.26 : 0.08), 5 + r() * 5, soil[Math.floor(r() * 4)]); }
+    for (let i = big ? Math.round(46 * o.force) : o.kind === 'root' ? 18 : 6; i > 0; i--) { const a = r() * 6.283, v = big ? 3 + r() * 7 : 1 + r() * 2; a3.copy(o.at); a3.y += 0.2; this.toss(this.clods, a3.add(b3.set(Math.cos(a), 0, Math.sin(a)).multiplyScalar(big ? 1.2 : 0.4)), b3.set(Math.cos(a) * v, (big ? 4 : 1.6) + r() * (big ? 6 : 2), Math.sin(a) * v), (big ? 0.09 : 0.05) + r() * r() * (big ? 0.26 : 0.08), 5 + r() * 5, soil[Math.floor(r() * 4)]); }
     if (big) { this.ring = 0; this.ringTo = 26; this.ringK = 1.5; gust.value.set(o.at.x, o.at.z, 0, 0); this.shed(26, 3); }
   }
 
@@ -587,7 +637,14 @@ export class BeastBody {
     b.legs.forEach((l, i) => {
       const k = this.knots[i], p = 0.85 + 0.15 * Math.sin(b.time * 2.4 + i * 1.7);
       k.broke.value = l.down > 0 ? 1 : l.hits ? 0.42 : Math.max(0, k.broke.value - dt * 0.4);
-      const hole = l.down > 0 ? 1 : smooth(0, 0.6, k.broke.value); k.teeth.visible = l.down > 0 || (hole > 0.01 && !l.hits); k.m.position.copy(k.out).addScaledVector(k.d, l.hits ? 0 : hole); k.m.scale.copy(k.size).multiplyScalar(1 - 0.12 * (l.hits ? 0 : hole));
+      const hole = l.down > 0 ? 1 : smooth(0, 0.6, k.broke.value); k.teeth.visible = l.down > 0 || (hole > 0.01 && !l.hits); k.m.position.copy(k.out).addScaledVector(k.d, l.hits ? 0 : hole); k.m.scale.copy(k.size).multiplyScalar(1 - 0.12 * (l.hits ? 0 : hole)); k.m.visible = !k.teeth.visible || hole < 0.35;
+      if (k.teeth.visible) {
+        // the sap hangs straight down, whichever way the knee lies, from the lowest lip of the wound; it grows, and thins as it heals
+        const since = l.down > 0 ? 11 - l.down : 9, q0 = k.teeth.getWorldQuaternion(Q), down = a3.set(0, -1, 0).applyQuaternion(q0.invert()), side = b3.copy(down).setZ(0); if (side.lengthSq() < 0.01) side.set(0, -1, 0); side.normalize();
+        const high = Math.max(0.1, l.knot.y - height(l.knot.x, l.knot.z)) / Math.max(0.1, k.teeth.scale.x);
+        k.drip.position.set(side.x * 0.88, side.y * 0.96, 0.22); k.drip.quaternion.setFromUnitVectors(c3.set(0, -1, 0), down);
+        const L = Math.min(high, 0.4 + 2.4 * smooth(0.1, 3.2, since)) * smooth(0, 0.3, l.down > 0 ? 1 : k.broke.value); k.drip.scale.set(1, Math.max(0.01, L), 1);
+      }
       (k.halo.material as THREE.SpriteMaterial).opacity = l.down > 0 ? 0.05 : l.hits ? 0.8 : 0.36 * p;
       k.halo.scale.setScalar(l.hits ? 2.3 : 1.8);
     });
@@ -638,14 +695,16 @@ export class BeastBody {
       s.p[0].copy(root);
       for (let i = 1; i < s.p.length; i++) {
         const p = s.p[i], q = s.q[i]; b3.copy(p);
-        p.addScaledVector(c3.subVectors(p, q), 0.965);
-        p.y -= 9 * h * h * s.heavy; p.x += Math.sin(t * 1.3 + root.x * 0.4 + i * 0.5) * 1.3 * h * h; p.z += Math.cos(t * 1.1 + root.z * 0.4 + i * 0.4) * 1.0 * h * h;
+        p.addScaledVector(c3.subVectors(p, q).clampLength(0, 0.16), 0.94);
+        p.y -= 21 * h * h * s.heavy; p.x += Math.sin(t * 1.3 + root.x * 0.4 + i * 0.5) * 2.6 * h * h; p.z += Math.cos(t * 1.1 + root.z * 0.4 + i * 0.4) * 2.0 * h * h;
         q.copy(b3);
       }
       for (let it = 0; it < 4; it++) for (let i = 1; i < s.p.length; i++) {
         c3.subVectors(s.p[i], s.p[i - 1]); const l = c3.length() || 1, f = (l - s.step) / l;
         if (i === 1) s.p[i].addScaledVector(c3, -f); else { s.p[i - 1].addScaledVector(c3, f * 0.5); s.p[i].addScaledVector(c3, -f * 0.5); }
       }
+      // nothing hangs through the horn
+      if (s.bends) for (let i = 2; i < s.p.length; i++) if ((i + this.tick) % 2 === 0) for (const o of this.horn) { o.closest(s.p[i], this.hit); const near = 0.12 + (s.end && i === s.p.length - 1 ? 0.25 : 0); if (this.hit.dist < near) s.p[i].addScaledVector(this.hit.n, Math.min(0.12, near - this.hit.dist)); }
       const pos = s.mesh.geometry.attributes.position as THREE.BufferAttribute, n = s.p.length - 1, turn = s.at.x * 3 + s.at.z + t * 0.25;
       s.p.forEach((p, i) => {
         const a = turn + i * 0.22, wx = Math.cos(a), wz = Math.sin(a), w = s.width * (s.width > 0.09 ? smooth(-0.6, 0.9, i) : lerp(1, 0.15, i / n));
