@@ -113,12 +113,14 @@ export class World {
   private plantTrees(r: () => number) {
     for (let i = 0; i < 6000 && this.trees.length < 105; i++) {
       const a = r() * Math.PI * 2, d = Math.sqrt(r()) * 116;
-      const x = Math.cos(a) * d, z = Math.sin(a) * d;
+      let x = Math.cos(a) * d, z = Math.sin(a) * d;
       const rad = lerp(1.15, 2.15, r() ** 1.6);
       if (trailDist(x, z) < 9.5 + rad || streamDist(x, z) < 5) continue;
       if (Math.hypot(x - START.x, z - START.z) < 8) continue;
       if (Math.hypot(x - HIGH_ROCK.x, z - HIGH_ROCK.z) < HIGH_ROCK.r + 5.5) continue;
       if (this.trees.some((t) => Math.hypot(t.x - x, t.z - z) < 11.5 + rad * 1.5)) continue;
+      // the giant carries a whole tree on its back: whatever stands close to its trail stands a step further off
+      { const room = 11.2 + rad - trailDist(x, z); if (room > 0) { const gx = trailDist(x + 0.5, z) - trailDist(x - 0.5, z), gz = trailDist(x, z + 0.5) - trailDist(x, z - 0.5), m = Math.hypot(gx, gz) || 1; x += (gx / m) * room; z += (gz / m) * room; } }
       const y = height(x, z), h = lerp(34, 52, r());
       const trunk = new Solid('trunk', new Vector3(x, y - 1.5, z), new Vector3(x + (r() - 0.5) * 3, y + h, z + (r() - 0.5) * 3), rad, rad * 0.42);
       trunk.tree = this.trees.length;
@@ -136,7 +138,7 @@ export class World {
     for (let s = 0.2; s <= 1; s += 0.2) {
       const x = lerp(a.x, b.x, s), z = lerp(a.z, b.z, s), yy = lerp(a.y, b.y, s);
       if (yy < height(x, z) + 2.5) return false;
-      if (trailDist(x, z) < 7.2) return false;
+      if (trailDist(x, z) < (yy > height(x, z) + 14.2 ? 10.6 : 7.2)) return false;
       if (this.trees.some((o, j) => j !== i && Math.hypot(o.x - x, o.z - z) < o.r + 0.8)) return false;
     }
     for (const o of this.branches[i]) {
@@ -175,7 +177,7 @@ export class World {
           const d = Math.hypot(p.x - T[i].x, p.z - T[i].z);
           if (d < bd) { bd = d; best = Math.atan2(p.z - T[i].z, p.x - T[i].x); }
         }
-        this.branch(i, best, T[i].y + 14.5, Math.max(3, bd - 7.4 - T[i].r), 0.4, 0.55);
+        this.branch(i, best, T[i].y + 12.9, Math.max(3, bd - 7.4 - T[i].r), 0.4, 0.55);
       }
       for (let k = 0; k < 5; k++) this.branch(i, r() * 6.28, T[i].y + (k < 2 ? lerp(4.5, 7.5, r()) : lerp(10, 30, r())), lerp(4, 7.5, r()), r() * 1.6, lerp(0.36, 0.5, r()));
     }

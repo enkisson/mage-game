@@ -4,13 +4,13 @@ import { clamp, fbm, lerp, noise, rng, smooth } from './math';
 import { EDGE, HIGH_ROCK, START, WATER, World, height, normalAt, trailDist } from './world';
 import { barkTexture, clumpGeometry, floorTexture, leafTexture, limb, sway, tint, tuftGeometry, windTime } from './leaves';
 
-export const SUN = new THREE.Vector3(-0.52, 0.5, 0.42).normalize();
-const FOG = new THREE.Color('#bcc598');
+export const SUN = new THREE.Vector3(-0.66, 0.36, 0.5).normalize();
+const FOG = new THREE.Color('#8f86a8');
 const C = (s: string) => new THREE.Color(s);
 
 export class Scenery {
   readonly scene = new THREE.Scene();
-  readonly sun = new THREE.DirectionalLight('#ffe2a6', 3.4);
+  readonly sun = new THREE.DirectionalLight('#ffb066', 5.2);
   readonly lanternGlow: THREE.Mesh[] = [];
   readonly leaf = leafTexture();
   readonly bark = barkTexture();
@@ -20,9 +20,9 @@ export class Scenery {
 
   constructor(readonly world: World) {
     const s = this.scene;
-    s.fog = new THREE.FogExp2(FOG, 0.0105);
+    s.fog = new THREE.FogExp2(FOG, 0.0135);
     s.background = FOG;
-    s.add(new THREE.HemisphereLight('#dcebd0', '#6a6038', 1.9));
+    s.add(new THREE.HemisphereLight('#8f9be0', '#6b4c50', 2.1));
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
     const c = this.sun.shadow.camera;
@@ -38,9 +38,9 @@ export class Scenery {
       vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
       fragmentShader: `varying vec3 d; uniform vec3 sun;
         void main(){ vec3 n = normalize(d); float h = clamp(n.y, 0., 1.);
-          vec3 c = mix(vec3(.50,.57,.27), vec3(.30,.55,.62), smoothstep(.05,.75,h));
+          vec3 c = mix(mix(vec3(.42,.30,.42), vec3(.36,.30,.52), smoothstep(.02,.25,h)), vec3(.10,.12,.34), smoothstep(.2,.8,h));
           float s = max(dot(n, sun), 0.);
-          c += vec3(1.,.72,.32) * (pow(s, 6.) * .45 + pow(s, 60.) * .8 + pow(s, 900.) * 6.);
+          c += vec3(1.,.52,.2) * (pow(s, 5.) * .8 + pow(s, 60.) * .8 + pow(s, 900.) * 6.);
           gl_FragColor = vec4(c, 1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -137,7 +137,7 @@ export class Scenery {
 
   private foliage() {
     const r = rng(77);
-    const mat = sway(new THREE.MeshLambertMaterial({ map: this.leaf, alphaTest: 0.5, side: THREE.DoubleSide, emissive: '#3c4a10', emissiveIntensity: 0.55 }), 0.035, false, [5.5, 10]);
+    const mat = sway(new THREE.MeshLambertMaterial({ map: this.leaf, alphaTest: 0.5, side: THREE.DoubleSide, emissive: '#232a24', emissiveIntensity: 0.5 }), 0.035, false, [5.5, 10]);
     const big = clumpGeometry(26, 4), small = clumpGeometry(11, 9);
     const at: { g: 0 | 1; m: THREE.Matrix4; c: THREE.Color }[] = [];
     const greens = ['#7f9b2f', '#96ab37', '#6d8f34', '#b4b03e', '#c9ac3d'].map(C);
@@ -258,7 +258,7 @@ export class Scenery {
     const m = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
       vertexShader: 'varying vec2 u; varying float z; void main(){ u = uv; vec4 p = modelViewMatrix * instanceMatrix * vec4(position,1.); z = -p.z; gl_Position = projectionMatrix * p; }',
-      fragmentShader: 'varying vec2 u; varying float z; void main(){ float e = sin(u.x*3.1416); float a = e*e * smoothstep(0.,.35,u.y) * smoothstep(1.,.6,u.y) * smoothstep(4.,16.,z) * smoothstep(95.,45.,z); gl_FragColor = vec4(vec3(1.,.83,.45) * a * .13, 1.); }',
+      fragmentShader: 'varying vec2 u; varying float z; void main(){ float e = sin(u.x*3.1416); float a = e*e * smoothstep(0.,.35,u.y) * smoothstep(1.,.6,u.y) * smoothstep(4.,16.,z) * smoothstep(95.,45.,z); gl_FragColor = vec4(vec3(1.,.6,.3) * a * .1, 1.); }',
     });
     const g = new THREE.PlaneGeometry(1, 1), N = 90, im = new THREE.InstancedMesh(g, m, N * 2);
     const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), SUN), M = new THREE.Matrix4();

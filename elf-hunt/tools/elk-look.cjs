@@ -28,8 +28,8 @@ const PRE = `const g = window.game, B = g.beast, real = g.renderer.render.bind(g
   const see = (c) => { const V = g.camera.position.constructor, Y = B.yaw, w = (p) => new V(B.pos.x + p[0]*Math.cos(Y) + p[2]*Math.sin(Y), B.pos.y + p[1], B.pos.z - p[0]*Math.sin(Y) + p[2]*Math.cos(Y));
     const e = w(c.eye); e.y = Math.max(e.y, window.__h(e.x, e.z) + .7); g.camera.position.copy(e); g.camera.fov = c.fov; g.camera.near = c.clear ? c.clear : .08; g.camera.updateProjectionMatrix(); g.camera.lookAt(w(c.at)); g.elf.root.visible = !!c.elf; g.elf.world.visible = !!c.elf; g.marker.visible = false;
     if (c.elf) { const m = g.mover, q = c.elf === 'back' ? B.spine.perch(.62, new V()) : w(c.elf); if (c.elf !== 'back') q.y = window.__h(q.x, q.z); m.pos.copy(q); m.vel.set(0,0,0); m.mode = 'ground'; m.on = c.elf === 'back' ? B.spine : null; m.facing = c.elf === 'back' ? Y : Y + Math.PI; for (let k = 0; k < 30; k++) g.elf.update(1/60, m, 0, false, 0, k / 60); } };
-  const show = () => real(g.scenery.scene, g.camera);
-  const bare = () => { const keep = new Set([g.body.mesh, g.body.fur, g.body.light, ...g.body.rigid.map((r) => r.g), ...g.body.strands.map((s) => s.mesh), g.scenery.sun, g.scenery.sun.target]); g.scenery.scene.children.forEach((c) => { if (!keep.has(c) && !c.isLight) c.visible = false; }); g.scenery.scene.fog = null; };
+  const show = () => { const off = g.renderer.render; g.renderer.render = real; g.picture(); g.renderer.render = off; };
+  const bare = () => { const keep = new Set([g.body.tree.group, g.body.mesh, g.body.fur, g.body.light, ...g.body.rigid.map((r) => r.g), ...g.body.strands.map((s) => s.mesh), g.scenery.sun, g.scenery.sun.target]); g.scenery.scene.children.forEach((c) => { if (!keep.has(c) && !c.isLight) c.visible = false; }); g.scenery.scene.fog = null; };
   const call = () => { B.alarm = 0; B.bugle(); for (let k = 0; k < 40 && B.mood !== 'bugle'; k++) run(.1); };
   window.K = { g, B, run, call, see, show, bare };`;
 async function open(b, w = 1280, h = 720) {

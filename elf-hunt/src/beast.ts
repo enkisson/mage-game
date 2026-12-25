@@ -1,3 +1,4 @@
+import { BOUGHS, GATE, boughAt, gateAt } from './elk-tree';
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import { UP, clamp, ease, lerp, noise, smooth, toward } from './math';
 import { BONES, BONE_INDEX, BoneName, CROWN, J, JAW_REST, POLL, LOG, RIBS, STUMP, TOES, about, flex, girth, knotOf, low, mirror, onHead, palmAt, segment, spread } from './elk-rig';
@@ -200,6 +201,9 @@ export class Beast {
     const palmRest = (a: number, b: number) => { const p = palmAt(a, b); return V(p.x, p.y, p.z); };
     for (const [a0, b0, a1, b1] of [[0.05, 0.1, 0.05, 3.2], [0.35, 0.5, 1.25, 1.0], [0.4, 0.9, 1.2, 2.3], [0.4, 1.4, 0.85, 3.0], [-0.1, 0.9, -0.85, 1.5], [-0.1, 1.5, -0.65, 2.7]]) part('antler', 'head', palmRest(a0, b0), 0.36, palmRest(a1, b1), 0.3).tree = -90;
     for (const o of this.parts) o.bends = o.s.kind === 'antler';
+    // the tree on its back and the stone ring it grew through, all of it to be climbed
+    BOUGHS.forEach((b, i) => { const m = b.pts.length - 1; for (let k = 0; k < m; k += 3) part(i ? 'antler' : 'beast', 'stump', b.pts[k], boughAt(b, k / m), b.pts[k + 3], boughAt(b, (k + 3) / m)).tree = -200 - i; });
+    for (let k = 0; k < 12; k++) part('beast', 'stump', gateAt(lerp(GATE.from, GATE.to, k / 12)), 0.36, gateAt(lerp(GATE.from, GATE.to, (k + 1) / 12)), 0.36);
     this.bodyY = this.legs.reduce((a, l) => a + l.foot.y, 0) / 4;
     this.pose(0);
     this.place();

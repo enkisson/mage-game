@@ -1,3 +1,4 @@
+import { Post } from './post';
 import * as THREE from 'three';
 import { Beast } from './beast';
 import { BeastBody } from './beast-body';
@@ -53,6 +54,7 @@ export class Game {
   private puffs: { m: THREE.Points; t: number; v: Float32Array }[] = [];
   private ratio = Math.min(devicePixelRatio, 1.75);
   private slowFrames = 0;
+  private post: Post;
   private said = new Set<string>();
 
   constructor(readonly canvas: HTMLCanvasElement, readonly input: Input, readonly hud: Hud) {
@@ -73,13 +75,16 @@ export class Game {
       m.visible = false; m.frustumCulled = false; this.scenery.scene.add(m);
       this.puffs.push({ m, t: 9, v: new Float32Array(26 * 3) });
     }
+    this.post = new Post(this.renderer, this.scenery.scene, this.camera);
     input.yaw = this.mover.facing = Math.PI * 0.94;
     this.resize();
   }
 
+  picture() { this.post.draw(); }
+
   resize() {
     const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight;
-    this.renderer.setSize(w, h, false);
+    this.renderer.setSize(w, h, false); this.post.size(w, h, this.ratio);
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
   }
 
@@ -130,9 +135,10 @@ export class Game {
       g.needsUpdate = true; (p.m.material as THREE.PointsMaterial).opacity = 1 - p.t / 0.9;
       if (p.t > 0.9) p.m.visible = false;
     }
-    this.renderer.render(this.scenery.scene, this.camera);
+    this.picture();
     // trade sharpness for smoothness on slower machines
     this.slowFrames = real > 0.024 ? this.slowFrames + 1 : Math.max(0, this.slowFrames - 0.5);
+    if (this.slowFrames > 50 && this.post.soft && this.ratio < 1.2) { this.post.plain(); this.slowFrames = 0; }
     if (this.slowFrames > 50 && this.ratio > 0.7) { this.ratio *= 0.82; this.renderer.setPixelRatio(this.ratio); this.resize(); this.slowFrames = 0; }
   }
 

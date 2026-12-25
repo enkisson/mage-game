@@ -6,6 +6,7 @@ import { elkGeometry } from './elk-skin';
 import { clamp, ease, lerp, noise, rng, smooth } from './math';
 import { clumpGeometry, gust, limb, sway, tint } from './leaves';
 import { height } from './world';
+import { ElkTree } from './elk-tree';
 import type { Beast, Blow, Leg } from './beast';
 import type { Hit } from './solids';
 
@@ -26,6 +27,7 @@ const c2 = new THREE.Color(), EMBER = C('#ff9a3c'), FIRE = C('#ffae5c'), MIST = 
 export class BeastBody {
   private mesh: THREE.SkinnedMesh;
   private fur!: THREE.SkinnedMesh;
+  private tree!: ElkTree;
   private rigid: { bone: number; g: THREE.Object3D }[] = [];
   private uni: Uni = { uTime: { value: 0 }, uHeat: { value: 0.25 }, uPulse: { value: 0 }, uCall: { value: 0 }, uLag: { value: V() }, uMane: { value: V() }, uOpen: { value: 0 } };
   private knots: { halo: THREE.Sprite; broke: THREE.IUniform; m: THREE.Mesh; teeth: THREE.Group; drip: THREE.Mesh; out: THREE.Vector3; d: THREE.Vector3; size: THREE.Vector3 }[] = [];
@@ -69,6 +71,7 @@ export class BeastBody {
     this.amber();
     this.garden();
     this.relics();
+    this.tree = new ElkTree(); this.scene.add(this.tree.group);
     this.air();
     this.shadow();
     this.scene.add(this.light);
@@ -489,7 +492,8 @@ export class BeastBody {
     this.fall = new THREE.InstancedMesh(lg, new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, emissive: '#7a2c08', emissiveIntensity: 0.6 }), 170);
     this.fall.frustumCulled = false; this.scene.add(this.fall);
     const tones = ['#d6431c', '#ee7a20', '#f5b33a'].map(C);
-    for (let i = 0; i < 170; i++) { this.leaves.push({ p: V(0, -99, 0), v: V(), spin: this.r() * 9, age: 0, life: this.r() * 9, rest: false, s: 0 }); this.fall.setColorAt(i, tones[i % 3]); }
+    const petals = ['#f6cdd2', '#ffe9dc', '#d99ab4'].map(C);
+    for (let i = 0; i < 170; i++) { this.leaves.push({ p: V(0, -99, 0), v: V(), spin: this.r() * 9, age: 0, life: this.r() * 9, rest: false, s: 0 }); this.fall.setColorAt(i, i % 2 ? petals[i % 3] : tones[i % 3]); }
     const cloud = (n: number, map: THREE.Texture, lit: boolean, drawn = false) => {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3).fill(-999), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 4), 4)); g.setAttribute('wide', new THREE.BufferAttribute(new Float32Array(n).fill(1), 1)); if (drawn) g.setAttribute('fly', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
       const m = new THREE.PointsMaterial({ map, size: 1, transparent: true, depthWrite: false, blending: lit ? THREE.AdditiveBlending : THREE.NormalBlending, vertexColors: true, fog: !lit });
@@ -596,7 +600,7 @@ export class BeastBody {
 
   /** Something heavy meets the forest floor. */
   private strike(o: Blow) {
-    const r = this.r, big = o.kind === 'crash', tread = big ? 0 : o.kind === 'root' ? 1 : 0.62, n = big ? Math.round(26 + 58 * o.force) : Math.round(30 * tread), earth = C('#a98850'), pale = C('#d8bf84'), k = new THREE.Color();
+    const r = this.r, big = o.kind === 'crash', tread = big ? 0 : o.kind === 'root' ? 1 : 0.62, n = big ? Math.round(26 + 58 * o.force) : Math.round(30 * tread), earth = C('#7d6257'), pale = C('#c9a68c'), k = new THREE.Color();
     for (let i = 0; i < n; i++) {
       const a = (i / n) * 6.283 + r() * 0.5, d = big ? 0.8 + r() * 1.4 : 0.3 + r() * 0.4, v = big ? 7 + r() * 9 * o.force : (1.8 + r() * 2.8) * (0.6 + tread * 0.6);
       a3.set(o.at.x + Math.cos(a) * d, 0, o.at.z + Math.sin(a) * d); a3.y = height(a3.x, a3.z) + (big ? 0.5 : 0.25);
@@ -613,7 +617,9 @@ export class BeastBody {
     for (const l of this.leaves) {
       if (n <= 0) return;
       if (l.s > 0 && !(l.rest && l.age > 3)) continue;
-      flex(this.leafTips[Math.floor(this.r() * this.leafTips.length)], this.beast.lag3, l.p).applyMatrix4(head);
+      // every other one is a petal from the tree on its back
+      if (this.leaves.indexOf(l) % 2) l.p.copy(this.tree.tips[Math.floor(this.r() * this.tree.tips.length)]).applyMatrix4(this.beast.bones[BONE_INDEX.stump]);
+      else flex(this.leafTips[Math.floor(this.r() * this.leafTips.length)], this.beast.lag3, l.p).applyMatrix4(head);
       l.v.set((this.r() - 0.5) * 1.4, -0.4, (this.r() - 0.5) * 1.4);
       if (blast) l.v.addScaledVector(a3.subVectors(l.p, mid).normalize(), blast * (0.5 + this.r())).add(a3.set(0, blast * 0.4, 0));
       l.age = 0; l.life = 13 + this.r() * 6; l.rest = false; l.s = 0.8 + this.r() * 0.8; n--;
@@ -650,6 +656,7 @@ export class BeastBody {
     });
     { const k = Math.max(b.call, b.inhale * 0.5, this.hurt * 0.7) - (b.buckled ? 0.32 + 0.16 * Math.sin(this.time * 3.1) : 0); this.coal.eye.color.setScalar(1 + k * 1.3); this.coal.halo.scale.setScalar(0.95 + k * 1.5); this.coal.halo.material.opacity = 0.45 + k * 0.5; }
     for (const l of this.lids) l.m.rotation.x = lerp(l.open, l.shut, b.blink);
+    this.tree.update(b.bones[BONE_INDEX.stump], b.time, dt, b.call + b.inhale * 0.3 + this.hurt * 0.5, b.pulse);
     this.shout(dt); this.hang(dt); this.drift(dt);
   }
 

@@ -131,6 +131,8 @@ export function hide(uni: Uni, fur: boolean) {
         vec3 toH = ${v3(HEART)} - vRest; float hd = length(toH), beat = .8 + .2 * sin(uPulse) + uHeat * .7;
         float lit = pow(max(dot(normalize(vRestN), toH / hd) * .7 + .3, 0.), 1.5) * smoothstep(.12, .75, vExt.y) / (1. + hd * hd * .62);
         outgoingLight += vec3(1., .36, .06) * (paint * 1.6 + .035) * lit * beat * (1.05 + uOpen * 1.6 + uCall * 5.) * mix(1., .34, smoothstep(.55, .9, vExt.y));
+        // the low sun finds its edges: a warm line down whichever side is turned toward it
+        outgoingLight += (paint * 1.1 + .05) * vec3(1., .56, .24) * pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 2.4) * smoothstep(-.1, .8, dot(wn, normalize(vec3(-.66, .36, .5)))) * 1.5;
         // the open sky draws a cool edge along its back, neck and brow, so it stands clear of the trees
         outgoingLight += (paint * .8 + .1) * vec3(.55, .72, .85) * pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.) * smoothstep(-.1, .65, wn.y) * .75;
         outgoingLight = mix(outgoingLight, mix(vec3(1.05, .19, .012), vec3(3.4, 2.3, 1.05), clamp(white * .95, 0., 1.)), clamp(seam * 1.3, 0., 1.));
