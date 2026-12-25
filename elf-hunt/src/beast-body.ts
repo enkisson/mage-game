@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BONE_INDEX, BoneName, CROWN, HEART, STUMP, flex, girth, knotOf, low, onHead, unlift } from './elk-rig';
-import { Uni, amber, bends, hide, rides, shade } from './elk-paint';
+import { Uni, amber, bends, hide, rides, shade, unlamped } from './elk-paint';
 import { elkGeometry } from './elk-skin';
 import { clamp, ease, lerp, noise, rng, smooth } from './math';
 import { clumpGeometry, gust, limb, sway, tint } from './leaves';
@@ -155,24 +155,28 @@ export class BeastBody {
   private face() {
     const paint = (draw: (c: CanvasRenderingContext2D) => void) => { const cv = document.createElement('canvas'); cv.width = cv.height = 256; draw(cv.getContext('2d')!); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
     // the pupil sits at the middle of the front half of the ball
-    const iris = (rim: string, stops: [number, string][], rays: string) => paint((c) => {
+    const iris = (rim: string, stops: [number, string][], rays: string, slit: number) => paint((c) => {
       c.fillStyle = rim; c.fillRect(0, 0, 256, 256);
-      const g = c.createRadialGradient(64, 128, 6, 64, 128, 46); for (const [k, s] of stops) g.addColorStop(k, s);
-      c.fillStyle = g; c.beginPath(); c.ellipse(64, 128, 38, 60, 0, 0, 7); c.fill();
-      c.strokeStyle = rays; c.lineWidth = 1.5; for (let i = 0; i < 46; i++) { const a = i * 0.1366; c.beginPath(); c.moveTo(64 + Math.cos(a) * 12, 128 + Math.sin(a) * 16); c.lineTo(64 + Math.cos(a) * 34, 128 + Math.sin(a) * 54); c.stroke(); }
-      c.fillStyle = '#080302'; c.beginPath(); c.ellipse(64, 128, 23, 13, 0, 0, 7); c.fill();
+      c.save(); c.translate(64, 128); c.scale(1, 1.5);
+      const g = c.createRadialGradient(0, 0, 6, 0, 0, 52); for (const [k, s] of stops) g.addColorStop(k, s); g.addColorStop(1, rim);
+      c.fillStyle = g; c.beginPath(); c.arc(0, 0, 52, 0, 7); c.fill();
+      c.strokeStyle = rays; c.lineWidth = 1.3; for (let i = 0; i < 60; i++) { const a = i * 0.1047; c.beginPath(); c.moveTo(Math.cos(a) * 15, Math.sin(a) * 13); c.lineTo(Math.cos(a) * 40, Math.sin(a) * 38); c.stroke(); }
+      // light gathers low in the iris, as it does in a wet eye
+      const l = c.createRadialGradient(0, 26, 2, 0, 20, 34); l.addColorStop(0, 'rgba(255,214,140,.42)'); l.addColorStop(1, 'rgba(255,190,110,0)'); c.fillStyle = l; c.beginPath(); c.arc(0, 0, 44, 0, 7); c.fill();
+      c.restore();
+      c.fillStyle = '#080302'; c.beginPath(); c.ellipse(64, 128, 26, slit, 0, 0, 7); c.fill();
     });
     const head = this.pin('head'), ball = new THREE.SphereGeometry(0.245, 28, 18);
     for (const s of [1, -1]) {
-      const wild = s > 0, at = onHead(1.03, 0.11, s * 0.415);
-      const map = wild ? iris('#1a0d06', [[0, '#fff3b4'], [0.45, '#ffb93a'], [0.85, '#e06408'], [1, '#4a1804']], 'rgba(130,48,0,.5)') : iris('#0c0605', [[0, '#c98a42'], [0.5, '#8a4e1c'], [0.9, '#3a1c0a'], [1, '#170a04']], 'rgba(30,12,4,.55)');
+      const wild = s > 0, at = onHead(1.03, 0.11, wild ? 0.43 : -0.385);
+      const map = wild ? iris('#1a0d06', [[0, '#fff0a8'], [0.4, '#ffb52e'], [0.78, '#d85a06'], [0.94, '#4a1804']], 'rgba(130,48,0,.45)', 13) : iris('#0c0605', [[0, '#7a4a20'], [0.5, '#5a3012'], [0.85, '#2a1308']], 'rgba(24,9,3,.5)', 22);
       const e = new THREE.Mesh(ball, wild ? new THREE.MeshBasicMaterial({ map, toneMapped: false }) : new THREE.MeshLambertMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.55 }));
       // sphere uv x = .25 looks along +z; turn that to the side and a little ahead
-      e.position.copy(at); e.rotation.set(0.12, s * 1.02, 0, 'YXZ'); head.add(e);
-      const lidMat = new THREE.MeshLambertMaterial({ color: wild ? '#4a3927' : '#3a1c10', side: THREE.DoubleSide });
+      e.position.copy(at); e.rotation.set(0.1, s * 0.92, 0, 'YXZ'); head.add(e);
+      const lidMat = new THREE.MeshLambertMaterial({ color: wild ? '#6b553c' : '#85502f', side: THREE.DoubleSide });
       const half = new THREE.SphereGeometry(0.274, 22, 10, 0, Math.PI * 2, 0, Math.PI * 0.5);
       const upper = new THREE.Mesh(half, lidMat), lower = new THREE.Mesh(half, lidMat);
-      for (const [m, open, shut] of [[upper, -0.62, 0.36], [lower, Math.PI + 0.62, Math.PI + 0.22]] as [THREE.Mesh, number, number][]) { m.position.copy(at); m.rotation.order = 'YXZ'; m.rotation.y = s * 1.2; head.add(m); this.lids.push({ m, open, shut }); }
+      for (const [m, open, shut] of [[upper, -0.4, 0.36], [lower, Math.PI + 0.46, Math.PI + 0.2]] as [THREE.Mesh, number, number][]) { m.position.copy(at); m.rotation.order = 'YXZ'; m.rotation.y = s * 1.2; head.add(m); this.lids.push({ m, open, shut }); }
       const glint = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshBasicMaterial({ color: '#fff8e4', toneMapped: false }));
       for (const [y, z, k] of [[0.07, 0.1, 0.024], [-0.06, 0.03, 0.01]]) { const o = glint.clone(); o.position.copy(at).add(a3.set(s * 0.2, y, z).setLength(0.246)); o.scale.setScalar(k); head.add(o); }
       if (wild) { const h = this.glow(1.0, 0.4); h.position.copy(at).add(V(0.3, 0.02, 0.12)); head.add(h); }
@@ -265,6 +269,7 @@ export class BeastBody {
       { geo: shelf, mat: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), n: 8, size: [0.7, 1.25], tones: ['#e4d2bb', '#cbb096'], sink: 0.15, up: -9 },
     ];
     const taken: THREE.Vector3[] = [];
+    for (const k of kinds) unlamped(k.mat);
     kinds.forEach((k, kind) => {
       const per = new Map<number, { m: THREE.Matrix4; c: THREE.Color }[]>();
       for (let i = 0, tries = 0; i < k.n && tries < 90000; tries++) {

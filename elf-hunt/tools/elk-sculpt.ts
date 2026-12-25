@@ -165,7 +165,7 @@ for (const s of [1, -1]) {
   hell('head', 2.76, 0.13, s * 0.23, 0.12, 0.14, 0.17, 0.08);
   hell('head', 2.86, 0.12, s * 0.29, 0.07, 0.085, 0.11, 0.03, 'nose', carve);
   hell('head', 1.03, 0.1, s * 0.6, 0.2, 0.17, 0.25, 0.06, 'skin', carve);
-  cone('head', h(0.18, 0.4, s * 0.28), h(-0.1, 0.72, s * 0.37), 0.3, 0.34, 0.2, s > 0 ? 'root' : 'hide');
+  cone('head', h(0.18, 0.4, s * 0.28), h(-0.1, 0.72, s * 0.37), 0.3, 0.34, 0.2, s > 0 ? 'root' : 'bone');
   const ear = (s > 0 ? 'earL' : 'earR') as BoneName, eq = new Quaternion().setFromRotationMatrix(earBasis(s)), mat: Mat = s > 0 ? 'root' : 'hide';
   ears.push(() => { cone(ear, h(0.05, 0.1, s * 0.46), h(-0.1, 0.2, s * 0.8), 0.17, 0.2, 0.12, mat); ell(ear, h(-0.28, 0.32, s * 1.26), 0.76, 0.31, 0.13, 0.1, mat, eq); });
   ell(ear, h(-0.28, 0.32, s * 1.3).addScaledVector(V(0, 0.25, 0.97), 0.14), 0.62, 0.2, 0.12, 0.04, 'skin', eq, carve);

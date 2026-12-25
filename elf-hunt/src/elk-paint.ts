@@ -122,6 +122,14 @@ export function shade(uni: Uni, instanced = false) {
 }
 const BENT = `vec4 mvPosition = instanceMatrix * vec4(transformed, 1.); mvPosition.xyz += flexed(instanceMatrix[3].xyz, uLag) - instanceMatrix[3].xyz;
   mvPosition = modelViewMatrix * mvPosition; gl_Position = projectionMatrix * mvPosition;`;
+/** Keeps the heart's lamp off things that sit right beside it, where it would burn them out. */
+export function unlamped<T extends THREE.Material>(m: T) {
+  const was = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey.bind(m);
+  const name = 'elk-unlamped ' + key();
+  m.customProgramCacheKey = () => name;
+  m.onBeforeCompile = (s, r) => { was(s, r); s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )', '#if 0')); };
+  return m;
+}
 /** One solid piece fixed to the head that bends with the crown. */
 export function bends<T extends THREE.Material>(m: T, uni: Uni) {
   m.customProgramCacheKey = () => 'elk-bends' + m.type;
