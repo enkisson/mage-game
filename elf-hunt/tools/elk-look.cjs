@@ -13,8 +13,8 @@ const S = {
   heart: { t: 6, eye: [7.4, 9.2, 2.4], at: [0.4, 8.5, 0.3], fov: 48 },
   legs: { t: 3.4, eye: [10, 2.4, 8], at: [0.5, 3.4, 0.4], fov: 50 },
   below: { t: 4.4, eye: [4.5, 0.9, 10], at: [0, 9, 2], fov: 68 },
-  bugle: { t: 5.5, bugle: 2.6, eye: [14, 4, 17], at: [0, 11, 2], fov: 62 },
-  kneel: { t: 3, strike: 0, after: 3, eye: [14, 3.4, 18], at: [0, 7.6, 2], fov: 54 },
+  bugle: { t: 5.5, bugle: 3.4, eye: [14, 4, 17], at: [0, 11, 2], fov: 62 },
+  kneel: { t: 3, strike: 0, after: 2.2, eye: [14, 3.4, 18], at: [0, 7.6, 2], fov: 54 },
   sit: { t: 11, strike: 2, after: 3, eye: [21, 4, 5], at: [0, 8.4, 0.5], fov: 56 },
   far: { t: 5, eye: [-9, 4, 40], at: [0, 9.5, 0], fov: 40 },
   ride: { t: 5, eye: [-5.5, 15, -10], at: [0, 11.6, 5], fov: 62, elf: 'back' },
@@ -30,7 +30,8 @@ const PRE = `const g = window.game, B = g.beast, real = g.renderer.render.bind(g
     if (c.elf) { const m = g.mover, q = c.elf === 'back' ? B.spine.perch(.62, new V()) : w(c.elf); if (c.elf !== 'back') q.y = window.__h(q.x, q.z); m.pos.copy(q); m.vel.set(0,0,0); m.mode = 'ground'; m.on = c.elf === 'back' ? B.spine : null; m.facing = c.elf === 'back' ? Y : Y + Math.PI; for (let k = 0; k < 30; k++) g.elf.update(1/60, m, 0, false, 0, k / 60); } };
   const show = () => real(g.scenery.scene, g.camera);
   const bare = () => { const keep = new Set([g.body.mesh, g.body.fur, g.body.light, ...g.body.rigid.map((r) => r.g), ...g.body.strands.map((s) => s.mesh), g.scenery.sun, g.scenery.sun.target]); g.scenery.scene.children.forEach((c) => { if (!keep.has(c) && !c.isLight) c.visible = false; }); g.scenery.scene.fog = null; };
-  window.K = { g, B, run, see, show, bare };`;
+  const call = () => { B.alarm = 0; B.bugle(); for (let k = 0; k < 40 && B.mood !== 'bugle'; k++) run(.1); };
+  window.K = { g, B, run, call, see, show, bare };`;
 async function open(b, w = 1280, h = 720) {
   const p = await b.newPage({ viewport: { width: w, height: h } });
   p.on('pageerror', (e) => console.log('ERROR', e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/ERR_|Failed to load/.test(m.text())) console.log(m.text().slice(0, 900)); });
@@ -47,12 +48,12 @@ const STRIPS = {
   fall: { from: 6, step: 0.15, n: 12, strike: 0, eye: [15.5, 4, 20], at: [0, 10.2, 2], fov: 62 },
   rise: { from: 6, skip: 7.9, step: 0.32, n: 12, strike: 0, eye: [15.5, 4, 20], at: [0, 10.2, 2], fov: 62 },
   sitting: { from: 20, step: 0.16, n: 12, strike: 2, eye: [23, 4, 3], at: [0, 9.8, 0.5], fov: 58 },
-  call: { from: 6, step: 0.5, n: 12, bugle: 1, eye: [15.5, 4, 19], at: [0, 11.4, 2], fov: 62 },
+  call: { from: 6, step: 0.58, n: 12, bugle: 1, eye: [15.5, 4, 19], at: [0, 11.4, 2], fov: 62 },
   walkfront: { from: 3, step: 0.21, n: 12, eye: [4, 5, 26], at: [0, 10.8, 2], fov: 56 },
 };
 async function strip(b, name, out) {
   const c = STRIPS[name], p = await open(b, 640, 360);
-  await p.evaluate((c) => { const K = window.K; K.run(c.from); if (c.strike !== undefined) { const l = K.B.legs[c.strike]; K.B.strike(l); K.B.strike(l); K.g.body.shed(60); } if (c.bugle) { K.B.alarm = 0; K.B.bugle(); } if (c.skip) K.run(c.skip);
+  await p.evaluate((c) => { const K = window.K; K.run(c.from); if (c.strike !== undefined) { const l = K.B.legs[c.strike]; K.B.strike(l); K.B.strike(l); K.g.body.shed(60); } if (c.bugle) K.call(); if (c.skip) K.run(c.skip);
     window.cv = document.createElement('canvas'); cv.width = 640 * 4; cv.height = 360 * 3; }, c);
   for (let i = 0; i < c.n; i++) await p.evaluate(([c, i]) => { const K = window.K; if (i) K.run(c.step); K.see(c); K.show(); const x = cv.getContext('2d'); x.drawImage(K.g.renderer.domElement, (i % 4) * 640, Math.floor(i / 4) * 360, 640, 360); x.fillStyle = '#fff'; x.font = '20px sans-serif'; x.fillText((i * c.step).toFixed(2) + ' s', (i % 4) * 640 + 10, Math.floor(i / 4) * 360 + 26); }, [c, i]);
   fs.writeFileSync(path.join(out, 'strip-' + name + '.jpg'), Buffer.from((await p.evaluate(() => cv.toDataURL('image/jpeg', 0.88))).split(',')[1], 'base64'));
@@ -68,7 +69,7 @@ if (require.main === module) (async () => {
       if (STRIPS[n]) { await strip(b, n, out); continue; }
       const p = await open(b);
       await p.evaluate((c) => { const K = window.K; K.run(c.t || 0.5);
-        if (c.bugle) { K.B.alarm = 0; K.B.bugle(); K.run(c.bugle); }
+        if (c.bugle) { K.call(); K.run(c.bugle); }
         if (c.strike !== undefined) { const l = K.B.legs[c.strike]; K.B.strike(l); K.B.strike(l); g = K.g; g.body.shed(60); K.run(c.after); }
         if (c.bare) K.bare(); K.see(c); K.show(); }, S[n]);
       fs.writeFileSync(path.join(out, n + '.jpg'), await p.screenshot({ type: 'jpeg', quality: 90 }));

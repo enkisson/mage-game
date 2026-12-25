@@ -36,3 +36,29 @@ one living bough; the right horn is still bone, broad and palmed. One painted br
 Also in round 2: every fall, rise, sit and call re-timed with weight; blows felt in the ground; faded elven paint on the hide side;
 broader stance and a lower head; real lids and a natural eye on the living side; moss no longer borrows the canopy's dithering.
 Checks before judging: 18 of 18 tests, the playtest, 0.5 ms a frame for the elk, 1.21 M triangles in view.
+
+### Round 2
+| critic | look | style | uniqueness | coolness | polish |
+|---|---|---|---|---|---|
+| art director | 7.4 | 7.9 | 7.8 | 8.0 | 6.3 |
+| creature artist | 7.6 | 8.0 | 7.7 | 8.0 | 6.7 |
+| hunt designer | 7.3 | 7.9 | 7.9 | 7.6 | 6.3 |
+| animator | 7.7 | 8.2 | 8.2 | 8.1 | 6.6 |
+| technical QA | 7.5 | 7.7 | 8.0 | 7.9 | 6.3 |
+| **average** | **7.5** | **7.9** | **7.9** | **7.9** | **6.4** |
+
+What they agreed on, most costly first:
+1. Sitting on a broken hock: thigh and shank melt into a wedge, hock and rump hang in the air (all five).
+2. The head: jaw a toothless peg with pink slits when shut, eyes stuck on with plastic lids, no brow or socket (all five).
+3. The walk is carried by the legs alone; back, neck and crown stay level (all five).
+4. Ember seams break into pixel glitter; heart like glazed clay; throat glow has a hard edge (four).
+5. Kneeling: the root foot is dragged under the knee, the wooden leg bends like rubber, the toes clench under load (three).
+6. No payoff: no shards, sap or dust when the amber breaks and the knee lands; it steps during its call (three).
+7. Ornaments flatter than the body, ferns too big, all alike and over the weak points; mane and hoof hair start at hard edges (three).
+8. The rider sinks into the bark of the back; the palmed horn has no solid (QA).
+Keep: the split design, root foot and trunk shoulder, crown against lantern-hung horn, the call, the caught fall, brushwork.
+
+Round 3 progress: movement done (true sit, kneel over the planted hoof, weight on each step, feet planted for the call, tests for all
+of these) and the payoff for a broken knee (splinters, flash, sap, dust ring, turf, wind through the grass).
+Next: head (jaw, lips, eyes in sockets, nostrils), surfaces (heart, ember seams, throat glow, coat edges, ribbons, ferns), back solids
+under the rider, then a fresh set of pictures and five new critics.

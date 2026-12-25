@@ -6,7 +6,7 @@ import { elkGeometry } from './elk-skin';
 import { clamp, ease, lerp, noise, rng, smooth } from './math';
 import { clumpGeometry, gust, limb, sway, tint } from './leaves';
 import { height } from './world';
-import type { Beast } from './beast';
+import type { Beast, Blow, Leg } from './beast';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const C = (s: string) => new THREE.Color(s);
@@ -15,7 +15,12 @@ const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), a3 = V(), b3 = V(), c
 /** One hanging thing: a ribbon, a beard of moss, a cord with a lantern on it. */
 interface Strand { bone: number; bends: boolean; at: THREE.Vector3; p: THREE.Vector3[]; q: THREE.Vector3[]; step: number; width: number; mesh: THREE.Mesh; end: THREE.Object3D | null; heavy: number }
 /** Soft light in the air: an ember from the stump, a breath from the mouth. */
-interface Mote { p: THREE.Vector3; v: THREE.Vector3; age: number; life: number; k: number }
+interface Mote { p: THREE.Vector3; v: THREE.Vector3; age: number; life: number; k: number; s0: number; s1: number; tone: THREE.Color }
+interface Cloud { points: THREE.Points; list: Mote[]; next: number }
+/** Solid scraps that fly, bounce and lie: splinters and drops of amber, clods of earth. */
+interface Bit { p: THREE.Vector3; v: THREE.Vector3; axis: THREE.Vector3; turn: number; spin: number; age: number; life: number; s: number; sap: boolean; down: boolean }
+interface Bits { im: THREE.InstancedMesh; list: Bit[]; next: number }
+const FIRE = C('#ffae5c'), MIST = C('#d9d4c0'), GOLD = C('#ffcf7a');
 
 export class BeastBody {
   private mesh: THREE.SkinnedMesh;
@@ -32,8 +37,16 @@ export class BeastBody {
   private leafTips: THREE.Vector3[] = [];
   private fall!: THREE.InstancedMesh;
   private leaves: { p: THREE.Vector3; v: THREE.Vector3; spin: number; age: number; life: number; rest: boolean; s: number }[] = [];
-  private embers!: { points: THREE.Points; list: Mote[]; next: number };
-  private breath!: { points: THREE.Points; list: Mote[]; next: number };
+  private embers!: Cloud;
+  private breath!: Cloud;
+  private dust!: Cloud;
+  private chips!: Bits;
+  private clods!: Bits;
+  private flash!: THREE.Sprite;
+  private flashed = 0;
+  private wounds = [0, 0, 0, 0];
+  private ringTo = 60;
+  private ringK = 1.1;
   private light = new THREE.PointLight('#ff9a3a', 40, 17, 1.7);
   private glowTex: THREE.Texture;
   private ring = 99;
@@ -346,37 +359,113 @@ export class BeastBody {
   }
 
   private air() {
-    const lg = new THREE.BufferGeometry(), lp: number[] = [], li: number[] = [];
-    [[-0.14, 0], [-0.05, 0.075], [0.06, 0.06], [0.16, 0], [0.06, -0.06], [-0.05, -0.075], [0, 0]].forEach(([x, y], i) => lp.push(x, y, i === 6 || i === 0 || i === 3 ? 0 : 0.035));
-    for (let i = 0; i < 6; i++) li.push(6, (i + 1) % 6, i);
+    // a maple leaf, cupped along its ribs
+    const lg = new THREE.BufferGeometry(), lp: number[] = [0, 0, 0], li: number[] = [], half: number[][] = [[-0.19, 0.012], [-0.1, 0.02], [-0.13, 0.085], [-0.06, 0.08], [-0.03, 0.17], [0.03, 0.09], [0.08, 0.12], [0.09, 0.045], [0.19, 0]], rim = [...half, ...half.slice(0, -1).reverse().map(([x, y]) => [x, -y])];
+    for (const [x, y] of rim) lp.push(x, y, Math.abs(y) * 0.45 - x * x * 0.8);
+    rim.forEach((_, i) => li.push(0, i + 1, ((i + 1) % rim.length) + 1));
     lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)); lg.setIndex(li); lg.computeVertexNormals();
     this.fall = new THREE.InstancedMesh(lg, new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, emissive: '#7a2c08', emissiveIntensity: 0.6 }), 170);
     this.fall.frustumCulled = false; this.scene.add(this.fall);
     const tones = ['#d6431c', '#ee7a20', '#f5b33a'].map(C);
     for (let i = 0; i < 170; i++) { this.leaves.push({ p: V(0, -99, 0), v: V(), spin: this.r() * 9, age: 0, life: this.r() * 9, rest: false, s: 0 }); this.fall.setColorAt(i, tones[i % 3]); }
-    const cloud = (n: number, size: number, map = this.glowTex) => {
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3).fill(-999), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
-      const points = new THREE.Points(g, new THREE.PointsMaterial({ map, size, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true, fog: false }));
-      points.frustumCulled = false; this.scene.add(points);
-      return { points, next: 0, list: Array.from({ length: n }, () => ({ p: V(0, -999, 0), v: V(), age: 9, life: 1, k: 1 })) };
+    const cloud = (n: number, map: THREE.Texture, lit: boolean) => {
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3).fill(-999), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 4), 4)); g.setAttribute('wide', new THREE.BufferAttribute(new Float32Array(n).fill(1), 1));
+      const m = new THREE.PointsMaterial({ map, size: 1, transparent: true, depthWrite: false, blending: lit ? THREE.AdditiveBlending : THREE.NormalBlending, vertexColors: true, fog: !lit });
+      m.customProgramCacheKey = () => 'elk-cloud' + lit;
+      m.onBeforeCompile = (q) => { q.vertexShader = 'attribute float wide;\n' + q.vertexShader.replace('gl_PointSize = size;', 'gl_PointSize = size * wide;'); };
+      const points = new THREE.Points(g, m); points.frustumCulled = false; points.renderOrder = lit ? 3 : 2; this.scene.add(points);
+      return { points, next: 0, list: Array.from({ length: n }, () => ({ p: V(0, -999, 0), v: V(), age: 9, life: 1, k: 1, s0: 1, s1: 1, tone: new THREE.Color() })) };
     };
-    this.embers = cloud(110, 0.34); this.breath = cloud(48, 1.9, this.halo(['rgba(255,255,255,.55)', 'rgba(255,255,255,.38)', 'rgba(255,255,255,.12)', 'rgba(255,255,255,0)']));
+    const smoke = this.puffy();
+    this.embers = cloud(140, this.glowTex, true); this.breath = cloud(150, smoke, false); this.dust = cloud(170, smoke, false);
+    // splinters of amber and drops of sap, and the earth a falling giant throws up
+    const bits = (geo: THREE.BufferGeometry, mat: THREE.Material, n: number) => {
+      const im = new THREE.InstancedMesh(geo, mat, n); im.frustumCulled = false; im.castShadow = !(mat instanceof THREE.MeshBasicMaterial); this.scene.add(im);
+      for (let i = 0; i < n; i++) { im.setMatrixAt(i, M.makeScale(0, 0, 0)); im.setColorAt(i, C('#ffffff')); }
+      return { im, next: 0, list: Array.from({ length: n }, () => ({ p: V(), v: V(), axis: V(0, 1, 0), turn: 0, spin: 0, age: 9, life: 1, s: 1, sap: false, down: false })) };
+    };
+    const chip = new THREE.IcosahedronGeometry(1, 0), cp = chip.attributes.position; for (let i = 0; i < cp.count; i++) cp.setXYZ(i, cp.getX(i) * 0.55, cp.getY(i) * 1.25, cp.getZ(i) * 0.38 + (cp.getY(i) > 0 ? 0.12 : 0)); chip.computeVertexNormals();
+    this.chips = bits(chip, new THREE.MeshBasicMaterial({ toneMapped: false }), 150);
+    this.clods = bits(new THREE.DodecahedronGeometry(1, 0).scale(1, 0.6, 0.85), new THREE.MeshLambertMaterial(), 90);
+    this.flash = this.glow(1, 0); this.scene.add(this.flash);
   }
-  private spawn(c: { list: Mote[]; next: number }, at: THREE.Vector3, v: THREE.Vector3, life: number, k: number) {
+  /** A soft painted puff: a few round dabs, thick in the middle and torn at the rim. */
+  private puffy() {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c = cv.getContext('2d')!, r = rng(7);
+    for (let i = 0; i < 26; i++) {
+      const a = r() * 6.283, d = Math.sqrt(r()) * 34, R = lerp(26, 12, d / 34) + r() * 8, x = 64 + Math.cos(a) * d, y = 64 + Math.sin(a) * d, g = c.createRadialGradient(x, y, 0, x, y, R), v = 225 + Math.floor(r() * 30);
+      g.addColorStop(0, `rgba(${v},${v},${v},.34)`); g.addColorStop(0.55, `rgba(${v},${v},${v},.2)`); g.addColorStop(1, `rgba(${v},${v},${v},0)`); c.fillStyle = g; c.fillRect(0, 0, 128, 128);
+    }
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+  }
+  private spawn(c: Cloud, at: THREE.Vector3, v: THREE.Vector3, life: number, k: number, s0: number, s1: number, tone: THREE.Color) {
     const m = c.list[c.next]; c.next = (c.next + 1) % c.list.length;
-    m.p.copy(at); m.v.copy(v); m.age = 0; m.life = life; m.k = k;
+    m.p.copy(at); m.v.copy(v); m.age = 0; m.life = life; m.k = k; m.s0 = s0; m.s1 = s1; m.tone.copy(tone);
   }
-  private waft(c: { points: THREE.Points; list: Mote[] }, dt: number, tone: THREE.Color, rise: number, slow: number) {
-    const pos = c.points.geometry.attributes.position as THREE.BufferAttribute, col = c.points.geometry.attributes.color as THREE.BufferAttribute;
+  private waft(c: Cloud, dt: number, rise: number, slow: number) {
+    const g = c.points.geometry, pos = g.attributes.position as THREE.BufferAttribute, col = g.attributes.color as THREE.BufferAttribute, wide = g.attributes.wide as THREE.BufferAttribute;
+    let any = false;
     c.list.forEach((m, i) => {
       m.age += dt; const t = m.age / m.life;
       if (t >= 1) { pos.setXYZ(i, 0, -999, 0); return; }
+      any = true;
       m.v.multiplyScalar(Math.exp(-slow * dt)); m.v.y += rise * dt;
       m.v.x += Math.sin(this.time * 1.7 + i * 2.1) * 0.7 * dt; m.v.z += Math.cos(this.time * 1.4 + i * 1.3) * 0.7 * dt;
       m.p.addScaledVector(m.v, dt); pos.setXYZ(i, m.p.x, m.p.y, m.p.z);
-      const f = smooth(0, 0.12, t) * smooth(1, 0.45, t) * m.k; col.setXYZ(i, tone.r * f, tone.g * f, tone.b * f);
+      const f = smooth(0, 0.1, t) * smooth(1, 0.35, t) * m.k; col.setXYZW(i, m.tone.r, m.tone.g, m.tone.b, f);
+      wide.setX(i, lerp(m.s0, m.s1, 1 - (1 - t) * (1 - t)));
     });
-    pos.needsUpdate = col.needsUpdate = true;
+    c.points.visible = any; pos.needsUpdate = col.needsUpdate = wide.needsUpdate = true;
+  }
+  private toss(o: Bits, at: THREE.Vector3, v: THREE.Vector3, s: number, life: number, tone: THREE.Color, sap = false) {
+    const i = o.next, m = o.list[i]; o.next = (i + 1) % o.list.length;
+    m.p.copy(at); m.v.copy(v); m.axis.set(this.r() - 0.5, this.r() - 0.5, this.r() - 0.5).normalize(); m.turn = this.r() * 6; m.spin = (this.r() - 0.5) * 22; m.age = 0; m.life = life; m.s = s; m.sap = sap; m.down = false;
+    o.im.setColorAt(i, tone); o.im.instanceColor!.needsUpdate = true;
+  }
+  private tumble(o: Bits, dt: number) {
+    let any = false;
+    o.list.forEach((m, i) => {
+      if (m.age > m.life + 1) return;
+      m.age += dt; any = true;
+      const end = m.age >= m.life ? 0 : smooth(m.life, m.life - 0.8, m.age);
+      if (!m.down) {
+        m.v.y -= 15 * dt; m.p.addScaledVector(m.v, dt); m.turn += m.spin * dt;
+        const g = height(m.p.x, m.p.z);
+        if (m.p.y < g + m.s * 0.3) { m.p.y = g + m.s * 0.3; if (m.sap || m.v.length() < 2.2) { m.down = true; if (m.sap) m.p.y = g + 0.02; } else { m.v.y = Math.abs(m.v.y) * 0.32; m.v.x *= 0.55; m.v.z *= 0.55; m.spin *= 0.5; } }
+      }
+      // a drop is drawn out as it falls and spreads where it lands
+      if (m.sap) { const k = m.down ? smooth(0, 0.5, m.age - 0.6) : 0; Q.identity(); M.compose(m.p, Q, V(m.s * lerp(0.9, 3.2, k), m.down ? 0.05 : m.s * (0.8 + Math.abs(m.v.y) * 0.16), m.s * lerp(1.3, 4.4, k)).multiplyScalar(end || 0.0001)); }
+      else M.compose(m.p, Q.setFromAxisAngle(m.axis, m.turn), V(m.s, m.s, m.s).multiplyScalar(end || 0.0001));
+      o.im.setMatrixAt(i, M);
+    });
+    o.im.visible = any; if (any) o.im.instanceMatrix.needsUpdate = true;
+  }
+
+  /** The amber in a knee gives way: a flash, splinters everywhere, then sap that will not stop. */
+  private shatter(l: Leg, whole: boolean) {
+    const at = l.knot, out = a3.subVectors(at, this.beast.pos).setY(0).normalize().clone(), r = this.r, hot = ['#ffe9a8', '#ffc24a', '#ff9420', '#e8630c'].map(C);
+    for (let i = whole ? 64 : 16; i > 0; i--) {
+      b3.set(r() - 0.5, r() * 0.9 - 0.15, r() - 0.5).normalize().multiplyScalar(whole ? 3 + r() * 9 : 2 + r() * 5).addScaledVector(out, whole ? 5 : 3); b3.y += 2;
+      this.toss(this.chips, at, b3, (whole ? 0.09 : 0.06) + r() * r() * (whole ? 0.24 : 0.08), 3.5 + r() * 4, hot[Math.floor(r() * 4)]);
+      this.spawn(this.embers, at, b3.multiplyScalar(0.7), 0.7 + r() * 1.1, 1, 0.5, 0.1, hot[1]);
+    }
+    this.flash.position.copy(at).addScaledVector(out, 0.5); this.flashed = whole ? 1 : 0.5;
+    // everything hanging on it jumps
+    for (const s of this.strands) s.q.forEach((q, i) => { if (i) q.add(c3.set(r() - 0.5, -r() * 0.6, r() - 0.5).multiplyScalar(whole ? 0.34 : 0.12)); });
+    this.shed(whole ? 60 : 16, whole ? 5 : 2);
+  }
+
+  /** Something heavy meets the forest floor. */
+  private strike(o: Blow) {
+    const r = this.r, big = o.kind === 'crash', n = big ? 74 : o.kind === 'root' ? 9 : 5, earth = C('#a98850'), pale = C('#d8bf84'), k = new THREE.Color();
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * 6.283 + r() * 0.5, d = big ? 0.8 + r() * 1.4 : 0.3 + r() * 0.4, v = big ? 6 + r() * 7 : 1.2 + r() * 1.8;
+      a3.set(o.at.x + Math.cos(a) * d, 0, o.at.z + Math.sin(a) * d); a3.y = height(a3.x, a3.z) + (big ? 0.5 : 0.25);
+      this.spawn(this.dust, a3, b3.set(Math.cos(a) * v, big ? 0.6 + r() * 2.4 : 0.3 + r() * 0.5, Math.sin(a) * v), big ? 1.5 + r() * 1.9 : 0.8 + r() * 0.7, big ? 0.75 : 0.4 * o.force + 0.1, big ? 1.4 : 0.5, big ? 4.2 + r() * 2.4 : 1.5, k.copy(earth).lerp(pale, r()));
+    }
+    const soil = ['#5b4128', '#6d5030', '#4a5a24', '#7a8a35'].map(C);
+    for (let i = big ? 46 : o.kind === 'root' ? 6 : 2; i > 0; i--) { const a = r() * 6.283, v = big ? 3 + r() * 7 : 1 + r() * 2; a3.copy(o.at); a3.y += 0.2; this.toss(this.clods, a3.add(b3.set(Math.cos(a), 0, Math.sin(a)).multiplyScalar(big ? 1.2 : 0.4)), b3.set(Math.cos(a) * v, (big ? 4 : 1.6) + r() * (big ? 6 : 2), Math.sin(a) * v), (big ? 0.09 : 0.05) + r() * r() * (big ? 0.26 : 0.08), 5 + r() * 5, soil[Math.floor(r() * 4)]); }
+    if (big) { this.ring = 0; this.ringTo = 26; this.ringK = 1.5; gust.value.set(o.at.x, o.at.z, 0, 0); this.shed(26, 3); }
   }
 
   /** Shake leaves out of the crown: a few when it walks, a burst when it is hurt. `blast` throws them outward. */
@@ -419,24 +508,33 @@ export class BeastBody {
   /** The call seen: breath from the mouth, light and leaves out of the broken trunk, a ring of wind through the grass. */
   private shout(dt: number) {
     const b = this.beast, r = this.r, chest = b.bones[BONE_INDEX.chest], head = b.bones[BONE_INDEX.head];
-    if (b.voices.includes('bugle')) { this.shed(80, 6); this.ring = 0; gust.value.set(b.pos.x, b.pos.z, 0, 0); }
-    if (this.ring < 60) { this.ring += dt * 24; gust.value.z = this.ring; gust.value.w = 1.1 * smooth(60, 12, this.ring) * smooth(0, 4, this.ring); } else gust.value.w = 0;
+    if (b.voices.includes('bugle')) { this.shed(80, 6); this.ring = 0; this.ringTo = 60; this.ringK = 1.1; gust.value.set(b.pos.x, b.pos.z, 0, 0); }
+    if (this.ring < this.ringTo) { this.ring += dt * 24; gust.value.z = this.ring; gust.value.w = this.ringK * smooth(this.ringTo, this.ringTo * 0.2, this.ring) * smooth(0, 3, this.ring); } else gust.value.w = 0;
     if (b.call > 0.1 && r() < dt * 14) this.shed(1, 4);
     // embers climb the hollow trunk and out of its broken top
     const rate = 4 + b.heat * 5 + b.call * 95 + this.hurt * 30;
     for (let n = rate * dt; n > 0; n--) if (n > 1 || r() < n) {
       const a = r() * 6.283, d = Math.sqrt(r()) * STUMP.r * 0.5;
       a3.copy(STUMP.rim).add(b3.set(Math.cos(a) * d, -0.7, Math.sin(a) * d)).applyMatrix4(chest); b3.set((r() - 0.5) * (0.5 + b.call * 3), 0.7 + r() * 0.8 + b.call * (3 + r() * 5), (r() - 0.5) * (0.5 + b.call * 3));
-      this.spawn(this.embers, a3, b3, 2 + r() * 2.6, 0.6 + r() * 0.6);
+      this.spawn(this.embers, a3, b3, 2 + r() * 2.6, 0.6 + r() * 0.4, 0.42, 0.16, FIRE);
     }
-    this.waft(this.embers, dt, C('#ffae5c'), 0.35, 0.7);
-    // breath smokes in the cold air under the trees
-    const out = b.call * 26 + (b.buckled && Math.cos(b.lungs) < -0.2 ? 9 : 0);
+    this.waft(this.embers, dt, 0.35, 0.7);
+    // breath smokes in the cold air under the trees; the call pours out of it in one long golden plume
+    const out = b.call * 62 + (b.buckled && Math.cos(b.lungs) < -0.2 ? 20 : 0), lips = c3.copy(onHead(2.45, -0.5, 0)).applyMatrix4(head).clone(), way = V(0, -0.36, 0.93).transformDirection(head);
     for (let n = out * dt; n > 0; n--) if (n > 1 || r() < n) {
-      a3.copy(onHead(2.7, -0.45, (r() - 0.5) * 0.3)).applyMatrix4(head); b3.set(0, -0.32, 0.95).transformDirection(head).multiplyScalar(2.2 + b.call * 6 + r() * 2).add(c3.set(r() - 0.5, r() - 0.5, r() - 0.5));
-      this.spawn(this.breath, a3, b3, 1.3 + r() * 1.1, 0.2 + b.call * 0.12);
+      a3.copy(lips).add(c3.set(r() - 0.5, r() - 0.5, r() - 0.5).multiplyScalar(0.3)); b3.copy(way).multiplyScalar(2.4 + b.call * 7 + r() * 2).add(c3.set(r() - 0.5, r() - 0.5, r() - 0.5).multiplyScalar(0.9));
+      this.spawn(this.breath, a3, b3, 1.2 + r() * 1.3, 0.2 + b.call * 0.16, 0.35, 1.7 + b.call * 1.6, MIST.clone().lerp(GOLD, b.call * (0.35 + r() * 0.5)));
     }
-    this.waft(this.breath, dt, C('#b8ae98'), 0.5, 1.7);
+    this.waft(this.breath, dt, 0.5, 1.7);
+    // the earth it shakes loose, and the amber it loses
+    for (const o of b.blows) this.strike(o);
+    b.legs.forEach((l, i) => {
+      const was = this.wounds[i], now = l.down > 0 ? 2 : l.hits; this.wounds[i] = now;
+      if (now > was) this.shatter(l, now === 2);
+      if (l.down > 0 && r() < dt * 7) this.toss(this.chips, a3.copy(l.knot).add(b3.set(r() - 0.5, -0.5, r() - 0.5).multiplyScalar(0.4)), b3.set((r() - 0.5) * 0.5, -0.2, (r() - 0.5) * 0.5), 0.07 + r() * 0.07, 5 + r() * 3, C(r() < 0.5 ? '#ffb02e' : '#f08a18'), true);
+    });
+    this.waft(this.dust, dt, 0.12, 2.1); this.tumble(this.chips, dt); this.tumble(this.clods, dt);
+    this.flashed = Math.max(0, this.flashed - dt * 3.2); this.flash.visible = this.flashed > 0; this.flash.scale.setScalar(3 + (1 - this.flashed) * 9); (this.flash.material as THREE.SpriteMaterial).opacity = this.flashed * this.flashed;
   }
 
   private hang(dt: number) {

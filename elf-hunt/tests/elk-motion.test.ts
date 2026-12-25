@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Vector3 } from 'three';
 import { World, height } from '../src/world';
 import { Beast } from '../src/beast';
+import { BONE_INDEX, BoneName, J, mirror } from '../src/elk-rig';
 
 const DT = 1 / 60;
 
@@ -55,11 +56,45 @@ describe('the Elderhorn moves without glitches', () => {
   });
   for (const leg of [0, 1, 2, 3]) it(`falls, rises and calls without a glitch, leg ${leg}`, () => {
     const b = new Beast(new World(), 0.2 + leg * 0.13);
-    const o = watch(b, 34, (k) => { if (k === 400) { b.strike(b.legs[leg]); b.strike(b.legs[leg]); } if (k === 1680) { b.alarm = 0; b.bugle(); } return false; });
+    const o = watch(b, 38, (k) => { if (k === 400) { b.strike(b.legs[leg]); b.strike(b.legs[leg]); } if (k === 1680) { b.alarm = 0; b.bugle(); } return false; });
     console.log('leg', leg, JSON.stringify(o));
     expect(o.jerk, `sudden change of speed, ${o.jerkAt}`).toBeLessThan(0.13);
     expect(o.fall, `in the fall, ${o.fallAt}`).toBeLessThan(0.4);
     expect(o.step, o.at).toBeLessThan(0.55);
+  });
+
+  it('goes right down on its haunches when a hock breaks, and gets up from there', () => {
+    for (const leg of [2, 3]) {
+      const b = new Beast(new World(), 0.3 + leg * 0.1), at = (n: BoneName, v: Vector3) => v.clone().applyMatrix4(b.bones[BONE_INDEX[n]]), over = (v: Vector3) => v.y - height(v.x, v.z);
+      for (let k = 0; k < 400; k++) b.update(DT, false);
+      b.strike(b.legs[leg]); b.strike(b.legs[leg]);
+      for (let k = 0; k < 60 * 6; k++) {
+        b.update(DT, false);
+        if (k < 150) continue;
+        for (const s of ['L', 'R']) expect(over(at(('met' + s) as BoneName, mirror(J.hock, s === 'L' ? 1 : -1))), 'hock on the ground').toBeLessThan(0.75);
+        expect(over(at('pelvis', J.hip)), 'haunches on the ground').toBeLessThan(2.6);
+        for (const l of b.legs) expect(at(((l.front ? 'hoofF' : 'hoofH') + (l.side > 0 ? 'L' : 'R')) as BoneName, mirror(l.front ? J.hoofF : J.hoofH, l.side)).distanceTo(l.foot)).toBeLessThan(0.05);
+      }
+    }
+  });
+
+  it('kneels over a hoof that stays where it stood', () => {
+    for (const leg of [0, 1]) {
+      const b = new Beast(new World(), 0.3 + leg * 0.1), l = b.legs[leg], hoof = (l.side > 0 ? 'hoofFL' : 'hoofFR') as BoneName, p = new Vector3();
+      for (let k = 0; k < 400 || l.swing >= 0; k++) b.update(DT, false);
+      b.strike(l); b.strike(l);
+      const from = l.foot.clone(); let drag = 0;
+      for (let k = 0; k < 60 * 10.5; k++) { b.update(DT, false); p.copy(mirror(J.hoofF, l.side)).applyMatrix4(b.bones[BONE_INDEX[hoof]]); drag = Math.max(drag, p.distanceTo(from)); }
+      expect(drag).toBeLessThan(1.1);
+    }
+  });
+
+  it('plants its feet before it calls and keeps them there', () => {
+    const b = new Beast(new World(), 0.3); let steps = 0, called = false;
+    for (let k = 0; k < 300; k++) b.update(DT, false);
+    b.bugle();
+    for (let k = 0; k < 60 * 12; k++) { b.update(DT, false); if (b.mood === 'bugle') { called = true; if (b.legs.some((l) => l.swing >= 0)) steps++; } else if (called) break; }
+    expect(called).toBe(true); expect(steps).toBe(0);
   });
 
   it('carries its crown clear of every trunk and bough', () => {
