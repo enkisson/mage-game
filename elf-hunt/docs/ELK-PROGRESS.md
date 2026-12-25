@@ -115,3 +115,23 @@ its own; the call stamps the root foot, leans back and drives forward, with crac
 charred lips, light in the mouth) and breath laid down in long strokes; heart dim and caged until a joint breaks, with a bowed seedling
 asleep in it; broken knots are dark hollow sockets; sun-silvered bark; the bone horn is one palm with every point growing out of its rim;
 the stump is torn into shards; fungi gone. New test: nothing in the sculpture floats.
+
+Round 5 of the board (five new critics, same brief):
+
+| critic | look | style | uniqueness | coolness | polish |
+|---|---|---|---|---|---|
+| art director | 8.3 | 8.5 | 8.4 | 8.7 | 7.5 |
+| creature artist | 8.3 | 8.7 | 8.6 | 8.8 | 7.7 |
+| hunt designer | 8.2 | 8.5 | 8.4 | 8.5 | 7.5 |
+| animator | 8.4 | 8.7 | 8.5 | 8.7 | 7.7 |
+| technical QA | 8.2 | 8.5 | 8.4 | 8.5 | 7.4 |
+| **average** | **8.3** | **8.6** | **8.5** | **8.6** | **7.6** |
+
+What they agreed on, and the work list for round 6:
+1. Hindquarters (all five): balloon rump, ball of a thigh when kneeling, one smooth wedge when sitting; no hip point, stifle, tendon or heel.
+2. Sitting: the front leg lies almost flat instead of propping the chest; the haunches drop in a quarter of a second.
+3. The trunk leg comes away from the bole when it kneels; the folded ear looks like a pine cone.
+4. Holds are too still after a fall and in the call; chest hardly shifts over the feet in the walk; hind leg snaps from straight to square.
+5. Stuck-on fur: tail, lone chest tuft, fetlock collars. Bone antler lost behind the crown; crown too evenly noisy.
+6. Cracks of light even in width, with stray hairlines; sap falls as sticks; leaves swarm over the haunch and heart.
+Keep: split design, root foot, seedling heart and its flare, staging of the fall and the rise.

@@ -103,10 +103,10 @@ ell('chest', V(-0.05, 8.75, 1.95), 0.85, 1.35, 2.0, 0.8);
 ell('chest', V(0, 5.8, 3.95), 1.06, 1.25, 1.2, 0.6);
 ell('loin', V(0, 7.25, 0.1), 1.58, 1.74, 2.5, 0.6);
 ell('loin', V(0, 7.5, -1.95), 1.34, 1.32, 1.9, 0.6);
-ell('pelvis', V(0, 7.75, -3.5), 1.28, 1.28, 1.6, 0.6);
+ell('pelvis', V(0, 7.6, -3.5), 1.14, 1.2, 1.56, 0.5);
 cone('loin', V(0, 8.75, 0.6), V(0, 8.42, -2.4), 0.45, 0.38, 0.6);
-cone('pelvis', V(0, 8.42, -2.4), V(0, 8.2, -4.5), 0.4, 0.34, 0.6);
-cone('tail', V(0, 8.2, -4.8), V(0, 7.45, -5.4), 0.34, 0.18, 0.3);
+cone('pelvis', V(0, 8.44, -2.4), V(0, 8.22, -4.6), 0.34, 0.28, 0.45);
+cone('tail', V(0, 8.2, -4.75), V(0, 8.08, -5.35), 0.27, 0.2, 0.22); cone('tail', V(0, 8.08, -5.35), V(0, 7.35, -5.62), 0.2, 0.09, 0.1); // the dock
 for (const s of [1, -1]) {
   const L = s > 0 ? 'L' : 'R', B = (n: string) => (n + L) as BoneName, at = (x: number, y: number, z: number) => V(x * s, y, z);
   // shoulder and foreleg
@@ -123,21 +123,29 @@ for (const s of [1, -1]) {
   cone(B('can'), at(1.38, 2.9, 2.97), at(1.36, 1.05, 2.87), 0.26, 0.225, 0.16);
   cone(B('can'), at(1.38, 2.8, 2.64), at(1.36, 1.1, 2.55), 0.125, 0.155, 0.05);
   }
-  // haunch and hind leg
-  ell(B('fem'), at(1.02, 6.85, -3.2), 0.8, 1.62, 1.3, 0.42, 'hide', spin(0.25));
-  ell(B('fem'), at(1.3, 5.85, -2.62), 0.56, 0.9, 0.74, 0.34);
-  ell(B('tib'), at(1.44, 5.58, -2.2), 0.3, 0.36, 0.3, 0.2); // the kneecap
-  cone(B('fem'), at(0.94, 7.55, -4.35), at(1.02, 6.4, -4.4), 0.58, 0.55, 0.34); cone(B('fem'), at(1.02, 6.4, -4.4), at(1.1, 5.75, -4.1), 0.55, 0.42, 0.34); cone(B('tib'), at(1.12, 5.9, -3.95), at(1.22, 4.7, -4.25), 0.4, 0.16, 0.34); // the hamstrings, drawn out into the shank
-  cone(B('fem'), at(1.72, 7.5, -4.0), at(1.72, 5.5, -3.66), 0.09, 0.13, 0.3, 'hide', carve); // the groove down the back of the thigh
-  ell('pelvis', at(0.92, 8.58, -2.6), 0.36, 0.3, 0.46, 0.26);
-  cone(B('tib'), at(1.36, 5.45, -2.8), at(1.22, 3.6, -4.4), 0.62, 0.27, 0.22);
-  ell(B('tib'), at(1.36, 4.98, -3.5), 0.47, 1.0, 0.58, 0.26, 'hide', spin(0.75));
-  ell(B('met'), at(1.23, 3.44, -4.45), 0.33, 0.48, 0.4, 0.18);
-  cone(B('met'), at(1.23, 3.5, -4.55), at(1.22, 4.0, -4.88), 0.24, 0.16, 0.22);
-  cone(B('tib'), at(1.22, 4.0, -4.86), at(1.26, 5.4, -4.0), 0.11, 0.24, 0.16);
-  cone(B('tib'), at(1.24, 4.95, -4.0), at(1.225, 3.85, -4.62), 0.2, 0.17, 0.12); // the skin between shank and tendon
-  cone(B('met'), at(1.24, 3.3, -4.45), at(1.24, 1.1, -4.23), 0.27, 0.23, 0.16);
-  cone(B('met'), at(1.24, 3.2, -4.8), at(1.24, 1.15, -4.52), 0.135, 0.165, 0.05);
+  // the point of the hip stands out under the hide, the flank falls hollow before it, and the pin bone ends the croup
+  ell('pelvis', at(0.98, 8.52, -2.5), 0.34, 0.3, 0.5, 0.2); cone('pelvis', at(0.98, 8.5, -2.6), at(0.25, 8.72, -3.3), 0.24, 0.2, 0.3);
+  ell('pelvis', at(0.52, 7.95, -4.95), 0.3, 0.3, 0.34, 0.24);
+  ell('loin', at(1.62, 7.55, -1.75), 0.42, 0.72, 0.5, 0.4, 'hide', null, carve);
+  // the thigh: a broad fan of muscle in front that narrows to the kneecap, and a long strap behind it, with a furrow between
+  ell(B('fem'), at(0.98, 6.95, -3.1), 0.74, 1.42, 1.12, 0.36, 'hide', spin(0.3));
+  ell(B('fem'), at(1.24, 6.2, -2.72), 0.5, 0.9, 0.62, 0.3, 'hide', spin(-0.32));
+  ell(B('fem'), at(1.38, 7.2, -3.3), 0.3, 0.42, 0.36, 0.26); // the head of the thigh bone
+  ell(B('tib'), at(1.43, 5.62, -2.2), 0.27, 0.36, 0.27, 0.14); cone(B('tib'), at(1.43, 5.5, -2.2), at(1.4, 5.05, -2.65), 0.17, 0.12, 0.14); // the kneecap and the cord below it
+  cone(B('fem'), at(0.72, 7.95, -4.6), at(0.96, 6.75, -4.38), 0.42, 0.5, 0.42); cone(B('fem'), at(0.96, 6.75, -4.38), at(1.12, 5.7, -3.95), 0.5, 0.33, 0.34); cone(B('tib'), at(1.14, 5.95, -4.05), at(1.24, 4.95, -4.3), 0.31, 0.13, 0.24);
+  cone(B('fem'), at(1.66, 7.35, -4.05), at(1.62, 5.75, -3.45), 0.1, 0.14, 0.24, 'hide', carve);
+  cone(B('fem'), at(1.72, 6.9, -2.75), at(1.7, 5.95, -2.6), 0.07, 0.1, 0.24, 'hide', carve);
+  // the shank: full below the knee, drawn in to bone and cord above the heel
+  cone(B('tib'), at(1.36, 5.45, -2.8), at(1.23, 4.05, -4.35), 0.52, 0.2, 0.18);
+  ell(B('tib'), at(1.4, 5.12, -3.2), 0.4, 0.82, 0.46, 0.2, 'hide', spin(0.82)); ell(B('tib'), at(1.18, 5.05, -3.55), 0.3, 0.8, 0.36, 0.18, 'hide', spin(0.75));
+  cone(B('tib'), at(1.24, 5.15, -4.2), at(1.23, 4.42, -4.98), 0.125, 0.12, 0.1); // the great tendon, standing clear of the bone
+  cone(B('tib'), at(1.55, 5.0, -3.98), at(1.55, 4.3, -4.52), 0.09, 0.08, 0.12, 'hide', carve); cone(B('tib'), at(0.93, 5.0, -3.98), at(0.93, 4.3, -4.52), 0.08, 0.07, 0.12, 'hide', carve);
+  cone(B('tib'), at(1.235, 5.2, -3.85), at(1.23, 4.3, -4.7), 0.15, 0.13, 0.1); // the skin stretched between them
+  // the hock and the point of the heel, then a long clean cannon with its cords behind
+  ell(B('met'), at(1.23, 3.84, -4.53), 0.29, 0.44, 0.35, 0.14);
+  cone(B('met'), at(1.23, 3.8, -4.68), at(1.23, 4.42, -5.02), 0.23, 0.17, 0.14); ell(B('met'), at(1.23, 4.46, -5.03), 0.17, 0.17, 0.17, 0.08);
+  cone(B('met'), at(1.24, 3.6, -4.5), at(1.24, 1.1, -4.23), 0.25, 0.21, 0.14);
+  cone(B('met'), at(1.24, 3.75, -4.9), at(1.24, 1.15, -4.53), 0.12, 0.15, 0.04);
   for (const [bone, f, can, x] of [[B('hoofF'), 2.85, B('can'), 1.36], [B('hoofH'), -4.25, B('met'), 1.24]] as [BoneName, number, BoneName, number][]) {
     if (s > 0 && f > 0) continue; // that leg stands on roots
     ell(can, at(x, 1.02, f - 0.04), 0.31, 0.31, 0.37, 0.12);
@@ -501,7 +509,7 @@ function lock(p0: Vector3, dir: Vector3, len: number, fat: number, o: { bone?: B
   // cape over the right shoulder
   for (let i = 0; i < 7; i++) lock(onSkin(V(-1.2 - i * 0.03, 9.1 - i * 0.12, 3.4 - i * 0.42)), V(-0.35, -1, -0.12 - i * 0.03), lerp(1.8, 1.3, i / 6), 0.36, { out: 0.2, tone: 0.5 + r() * 0.5 });
   // a short plume of a tail
-  for (let i = 0; i < 5; i++) lock(onSkin(V((i % 3 - 1) * 0.2, 8.35 - Math.floor(i / 3) * 0.2, -5.3)), V((i % 3 - 1) * 0.12, -0.8, -0.5), 1.1, 0.24, { bone: 'tail', out: 0.1, tone: 0.9 });
+  for (let i = 0; i < 15; i++) { const u = Math.floor(i / 3) / 4, q = (i % 3) - 1; lock(onSkin(V(q * 0.2, lerp(7.4, 8.3, u), lerp(-5.8, -5.5, u))), V(q * 0.22, -0.86, -0.46), lerp(0.85, 1.3, r()), lerp(0.2, 0.13, u), { bone: 'tail', out: 0.16, tone: 0.55 + r() * 0.4, sag: 0.12, thin: true }); }
   for (let i = 0; i < 9; i++) lock(onSkin(V(-1.4 + (r() - 0.5) * 0.4, lerp(5.9, 4.5, i / 8), 2.05 + (i / 8) * 0.25)), V((r() - 0.5) * 0.2, -1, -0.25), lerp(0.95, 0.6, i / 8) * lerp(0.8, 1.2, r()), 0.2, { bone: 'radR', out: 0.18, tone: 0.35 + r() * 0.4, thin: true });
   // feathering over the hooves: it starts high and thin down the back of the leg, and spills over the hoof
   for (const [x, z, bone, thick] of [[-1.36, 2.85, 'canR', 0.8], [1.24, -4.25, 'metL', 1.1], [-1.24, -4.25, 'metR', 0.95]] as [number, number, BoneName, number][]) for (const [y, n, len] of [[2.7, 4, 0.7], [2.25, 6, 0.8], [1.8, 9, 0.85], [1.4, 10, 0.9]]) for (let i = 0; i < n; i++) {

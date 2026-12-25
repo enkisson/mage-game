@@ -36,7 +36,7 @@ export const J = {
   loin: V(0, 8.0, -0.8), chest: V(0, 8.0, 0.6), pelvis: V(0, 8.0, -2.0), tail: V(0, 8.3, -4.9),
   neck0: V(0, 7.4, 2.75), neck1: V(0, 8.2, 3.9), neck2: V(0, 9.7, 5.0), neck3: V(0, 11.0, 6.0), head: V(0, 11.9, 6.8), jaw: V(0, 11.42, 7.05), ear: V(0.55, 12.1, 6.9),
   scap: V(1.05, 8.9, 2.7), shoulder: V(1.45, 6.45, 3.9), elbow: V(1.42, 5.35, 2.65), carpus: V(1.38, 3.05, 2.95), fetF: V(1.36, 0.98, 2.85), hoofF: V(1.36, 0, 3.15),
-  hip: V(0.98, 7.6, -3.4), stifle: V(1.4, 5.6, -2.45), hock: V(1.24, 3.45, -4.5), fetH: V(1.24, 1.0, -4.25), hoofH: V(1.24, 0, -3.95),
+  hip: V(0.98, 7.6, -3.4), stifle: V(1.4, 5.6, -2.45), hock: V(1.24, 3.85, -4.58), fetH: V(1.24, 1.0, -4.25), hoofH: V(1.24, 0, -3.95),
 };
 /** How the neck shares out its bending along its length: how far along it a point (in low coordinates) lies, and how much of it follows each bone. */
 const SPINE = [[7.5, 2.6], [8.3, 4.0], [9.45, 5.0], [10.85, 6.0], [11.75, 6.75]], BENDS = [0.15, 1.6, 3.25, 4.95];
@@ -78,7 +78,7 @@ export const TOES: { a: Vector3; b: Vector3 }[] = [
 /** The amber in each knee, for the left side: where its face is and which way it looks. */
 export const KNOTS = {
   front: { at: V(1.7, 3.08, 3.34), dir: D(0.64, 0.05, 0.77).normalize(), r: 0.36 },
-  hind: { at: V(1.58, 3.52, -4.42), dir: D(0.97, 0.05, 0.24).normalize(), r: 0.34 },
+  hind: { at: V(1.56, 3.9, -4.46), dir: D(0.97, 0.05, 0.24).normalize(), r: 0.34 },
   trunk: { at: V(1.9, 3.12, 3.51), dir: D(0.66, 0.04, 0.75).normalize(), r: 0.44 },
 };
 export const knotOf = (front: boolean, side: number) => (front ? (side > 0 ? KNOTS.trunk : KNOTS.front) : KNOTS.hind);

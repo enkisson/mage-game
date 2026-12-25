@@ -114,7 +114,7 @@ describe('the Elderhorn moves without glitches', () => {
       }
     }
     console.log('worst change of speed when a leg breaks', worst.toFixed(3), where);
-    expect(worst, where).toBeLessThan(0.3);
+    expect(worst, where).toBeLessThan(0.2);
   });
 
   it('has no torn or stray piece of skin, and carries the elf on top of its back, not inside it', () => {
