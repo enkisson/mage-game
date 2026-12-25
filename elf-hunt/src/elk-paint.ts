@@ -9,6 +9,20 @@ const NOISE = `
     return mix(mix(mix(h31(i), h31(i+vec3(1,0,0)), f.x), mix(h31(i+vec3(0,1,0)), h31(i+vec3(1,1,0)), f.x), f.y),
                mix(mix(h31(i+vec3(0,0,1)), h31(i+vec3(1,0,1)), f.x), mix(h31(i+vec3(0,1,1)), h31(i+vec3(1,1,1)), f.x), f.y), f.z); }
   float ridge(vec3 p){ return 1. - abs(n31(p) * 2. - 1.); }`;
+/** Signs the elves have painted on its bare right side, worn thin by years of rain. */
+const SIGNS = `
+  float band(float d, float w){ return smoothstep(w, w * .55, abs(d)); }
+  float signs(vec3 p, float x){
+    if (p.x > -.35) return 0.;
+    vec2 q = p.zy - vec2(-3.25, 8.75); float r = length(q), a = atan(q.y, q.x) / 6.28318, s = 0.;
+    float turn = r / .3 - a; s = band(fract(turn) - .5, .2) * smoothstep(1.08, 1.0, r) * smoothstep(.1, .16, r);
+    // rays about it, and a line of moons running forward along the ribs
+    s = max(s, band(fract(a * 14. + .5) - .5, .13) * smoothstep(1.2, 1.24, r) * smoothstep(1.5, 1.46, r));
+    for (int i = 0; i < 6; i++) { float k = float(i); vec2 c = p.zy - vec2(-1.55 + k * .52, 8.7 - k * .09 + .1 * sin(k * 2.)); float R = .17 - k * .012, m = smoothstep(R, R - .035, length(c)); if (i > 1) m *= smoothstep(R * .72, R * .86, length(c + vec2(-.05 - .012 * k, .02))); s = max(s, m); }
+    // rings round the foreleg
+    s = max(s, (band(p.y - 5.75, .07) + band(p.y - 5.45, .05) + band(p.y - 5.2, .035)) * step(1.8, p.z) * step(p.z, 4.4));
+    return clamp(s, 0., 1.) * smoothstep(.2, .62, n31(p * 5.) * .55 + x * .55) * .8;
+  }`;
 /**
  * One coat of brush strokes, each laid along the grain of the surface. Every stroke has its own
  * tone, a crisp edge and a slightly raised spine, so fur, bark and horn are all painted by one hand.
@@ -39,7 +53,7 @@ export function hide(uni: Uni, fur: boolean) {
         vRest = position; vRestN = normal; vExt = ext; vFlow = flow; vAo = ao;
         transformed = flexed(transformed, uLag);
         ${fur ? 'float w = sin(uTime * 1.7 + position.z * .9 + position.y * .6) + .5 * sin(uTime * 3.9 + position.x * 2.3 + position.y); transformed += vec3(.06, 0., .05) * w * tip;' : ''}`);
-    s.fragmentShader = `uniform float uTime, uHeat, uPulse, uCall; varying vec3 vRest, vRestN; varying vec4 vExt, vFlow; varying float vAo; varying vec3 vBx, vBy, vBz;\n${NOISE}\n${fur ? '' : STROKES}\n` + s.fragmentShader
+    s.fragmentShader = `uniform float uTime, uHeat, uPulse, uCall; varying vec3 vRest, vRestN; varying vec4 vExt, vFlow; varying float vAo; varying vec3 vBx, vBy, vBz;\n${NOISE}\n${SIGNS}\n${fur ? '' : STROKES}\n` + s.fragmentShader
       .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )', '#if 0'))
       .replace('#include <normal_fragment_begin>', fur ? 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;' : `#include <normal_fragment_begin>
         {
@@ -65,17 +79,17 @@ export function hide(uni: Uni, fur: boolean) {
           diffuseColor.rgb *= mix(vec3(1.), mix(vec3(1.07, 1., .9), vec3(.94, 1., 1.06), fract(stroke.x * 7.3)), near * .8);
           // lichen in slow rings on the oldest wood
           float li = n31(vRest * 1.9 + 9.) + (fine.x - .5) * .16 * detail;
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.44, .47, .3) * (.7 + tone * .6), vExt.x * smoothstep(.62, .7, li) * .6);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.36, .37, .22) * (.7 + tone * .6), vExt.x * smoothstep(.66, .74, li) * .42);
           // moss: soft dabs that thin out toward the edge
           float ms = smoothstep(.34, .52, vExt.w + (stroke.x - .5) * .34 + (n31(vRest * 3.1) - .5) * .3);
           diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.13, .19, .035), vec3(.36, .4, .08), tone) * (.75 + .5 * fine.x * detail + .2), ms * .94);
-          // sap runs glowing in the cracks round the heart, and out along the trunk with every beat
-          float cr = ridge((vRest + (n31(vRest * 2.1) - .5) * .7) * vec3(1.3, .9, 1.3)), dh = distance(vRest, vec3(${HEART.toArray().map((v) => v.toFixed(3)).join(',')}));
-          float reach = max(smoothstep(.25, .8, vExt.y), vExt.x * smoothstep(9., 2., dh) * (.35 + .65 * uCall));
-          seam = smoothstep(.962, .992, cr) * reach * (1. - ms) * vExt.x;
-          seam *= .25 + .75 * pow(.5 + .5 * sin(uPulse - dh * 1.1), 3.) + uCall;
-          diffuseColor.rgb *= 1. - smoothstep(.9, .965, cr) * reach * vExt.x * .55;
+          // sap glows deep in the creases between the strokes of bark, brightest by the heart, and pulses outward with each beat
+          float dh = distance(vRest, vec3(${HEART.toArray().map((v) => v.toFixed(3)).join(',')})), reach = smoothstep(mix(3., 10., uCall), 1.3, dh) * vExt.x * (1. - ms);
+          float gap = smoothstep(.2, .0, stroke.y) * smoothstep(.42, .62, n31(vRest * 2.3 + 3.)) * near;
+          seam = gap * reach * (.3 + .7 * pow(.5 + .5 * sin(uPulse - dh * 1.1), 3.) + uCall);
+          diffuseColor.rgb *= 1. - gap * reach * .5;
         }`}
+        if (vRest.x < -.35) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .74, .55), signs(vRest, ${fur ? '.6' : 'stroke.x'}) * (1. - vExt.x) * smoothstep(.2, .5, vAo) * (1. - max(vFlow.w, 0.)));
         vec3 paint = diffuseColor.rgb;`)
       .replace('#include <opaque_fragment>', `
         vec3 wn = (vec4(normal, 0.) * viewMatrix).xyz;
@@ -84,8 +98,8 @@ export function hide(uni: Uni, fur: boolean) {
         outgoingLight += paint * mix(vec3(.17, .1, .085), vec3(.4, .42, .16), smoothstep(.25, -.85, wn.y)) * (.45 + .55 * vAo);
         vec3 toH = vec3(${HEART.toArray().map((v) => v.toFixed(3)).join(',')}) - vRest; float hd = length(toH), beat = .8 + .2 * sin(uPulse) + uHeat * .7;
         float lit = pow(max(dot(normalize(vRestN), toH / hd) * .7 + .3, 0.), 1.5) * smoothstep(.12, .75, vExt.y) / (1. + hd * hd * .34);
-        outgoingLight += vec3(1., .36, .06) * (paint * 1.6 + .035) * lit * beat * (3.4 + uCall * 5.);
-        outgoingLight += vec3(1., .42, .06) * seam * beat * 1.5;
+        outgoingLight += vec3(1., .36, .06) * (paint * 1.6 + .035) * lit * beat * (2.1 + uCall * 4.);
+        outgoingLight = mix(outgoingLight, mix(vec3(.7, .1, .008), vec3(1.4, .42, .04), clamp(seam * beat, 0., 1.)), clamp(seam * 1.2, 0., .9));
         // when it calls, the light comes up its throat
         float th = distance(vRest, vec3(${onHead(0.9, -0.5, 0).toArray().map((v) => v.toFixed(3)).join(',')}));
         outgoingLight += vec3(1., .4, .08) * (paint + .04) * uCall * 5. * smoothstep(1.9, .2, th) * smoothstep(.75, .3, vAo);
@@ -138,11 +152,11 @@ export function amber(uni: Uni, broke: THREE.IUniform, veins: number) {
       vec3 q = vP * ${veins.toFixed(1)};
       float swirl = n31(q * .9 + n31(q * 1.7) * 1.6 + uTime * .05), vein = smoothstep(.8, .97, ridge(q * .8 + swirl));
       float beat = .5 + .5 * sin(uPulse), heat = clamp(pow(face, 1.5) * .95 + swirl * .4 - .22 + beat * .14 + uHeat * .16 + uCall * .3, 0., 1.35);
-      vec3 c = mix(vec3(.26, .03, .005), vec3(.95, .24, .015), smoothstep(.02, .42, heat));
-      c = mix(c, vec3(1.35, .68, .12), smoothstep(.4, .8, heat)); c = mix(c, vec3(1.7, 1.3, .6), smoothstep(.82, 1.2, heat));
-      c *= 1. - vein * .62 * (1. - uCall * .5);
+      vec3 c = mix(vec3(.17, .018, .003), vec3(.72, .13, .006), smoothstep(.02, .45, heat));
+      c = mix(c, vec3(1., .36, .025), smoothstep(.45, .88, heat)); c = mix(c, vec3(1.2, .78, .24), smoothstep(.92, 1.3, heat));
+      c *= 1. - vein * .7 * (1. - uCall * .5);
       // a glint of sky on the polished skin
-      vec3 hv = normalize(vd + normalize((viewMatrix * vec4(-.52, .62, .42, 0.)).xyz)); c += vec3(1., .92, .75) * pow(max(dot(normalize(vN), hv), 0.), 60.) * .9;
+      vec3 hv = normalize(vd + normalize((viewMatrix * vec4(-.52, .62, .42, 0.)).xyz)); c += vec3(1., .92, .75) * pow(max(dot(normalize(vN), hv), 0.), 70.) * .7;
       float crack = smoothstep(.9, .97, ridge(vP * ${(veins * 1.6).toFixed(1)} + 4.));
       c = mix(c, mix(vec3(.05, .022, .012) * (.5 + face), vec3(1., .3, .03) * (.4 + .6 * beat), crack), uBreak);
       diffuseColor.rgb = c;`);

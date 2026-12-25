@@ -1,5 +1,5 @@
 import { CatmullRomCurve3, Matrix4, Quaternion, Vector3 } from 'three';
-import { clamp } from './math';
+import { clamp, smooth } from './math';
 
 /**
  * The Elderhorn's skeleton at rest, standing square with its hooves on y = 0.
@@ -23,7 +23,9 @@ export const BONE_INDEX = Object.fromEntries(BONES.map((b, i) => [b, i])) as Rec
 /** The sculpture is modelled low; these stand it up on long legs (and bring a height back down). */
 export const lift = (y: number) => (y < 5.3 ? y * 1.25 : y + 1.325);
 export const unlift = (y: number) => (y < 6.625 ? y / 1.25 : y - 1.325);
-const V = (x: number, y: number, z: number) => new Vector3(x, lift(y), z);
+/** Its body and stance are broader than they were modelled; the head is not. Takes a low height. */
+export const wide = (y: number) => 1 + 0.18 * smooth(10, 8.4, y);
+const V = (x: number, y: number, z: number) => new Vector3(x * wide(y), lift(y), z);
 const D = (x: number, y: number, z: number) => new Vector3(x, y, z);
 /** Any resting point given in the sculpture's own low coordinates. */
 export const low = V;
@@ -38,7 +40,7 @@ export const J = {
 export const mirror = (v: Vector3, side: number) => new Vector3(v.x * side, v.y, v.z);
 
 /** Head space: a = along the face from the poll toward the nose, u = up off the face, s = to the left. */
-export const HEAD_DIR = D(0, -0.5, 0.866), HEAD_UP = D(0, 0.866, 0.5), POLL = V(0, 12.0, 6.9), HEAD_SIZE = 1.15;
+export const HEAD_DIR = D(0, -0.5, 0.866), HEAD_UP = D(0, 0.866, 0.5), POLL = V(0, 12.0, 6.9), HEAD_SIZE = 1.26;
 export const onHead = (a: number, u: number, s: number) => POLL.clone().addScaledVector(HEAD_DIR, a * HEAD_SIZE).addScaledVector(HEAD_UP, u * HEAD_SIZE).add(D(s * HEAD_SIZE, 0, 0));
 /** The mouth is sculpted open this far, in radians, so that it has an inside; at rest it is held shut. */
 export const JAW_REST = 0.36;

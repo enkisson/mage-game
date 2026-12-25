@@ -1,22 +1,22 @@
 // Pictures of the Elderhorn in the built game. Usage: npm run build && node tools/elk-look.cjs <outDir> [shot ...]
 const path = require('path'), fs = require('fs');
 const { chromium } = require('playwright');
-// eye and look-at are in the animal's own frame: [left, up, ahead]
+// eye and look-at are in the animal's own frame: [left, up, ahead]; tools/elk-spots.ts finds times when no tree is in the way
 const S = {
-  hero: { t: 3, eye: [13, 2.4, 22], at: [0, 10.4, 1.5], fov: 56, elf: [4.5, 0, 9] },
-  side: { t: 4, eye: [21, 8, 17], at: [0, 10.4, 1.2], fov: 52, elf: 'back' },
-  other: { t: 4, eye: [-20, 6, 16], at: [0, 10.4, 1.6], fov: 52 },
-  front: { t: 5, eye: [1.5, 3, 27], at: [0, 11.0, 3], fov: 50 },
+  hero: { t: 3, eye: [11.5, 2.2, 19], at: [0, 11.2, 1.5], fov: 62, elf: [4.5, 0, 9] },
+  side: { t: 8.5, eye: [21, 8, 17], at: [0, 11.2, 1.2], fov: 58, elf: 'back' },
+  other: { t: 3, eye: [-20, 6, 16], at: [0, 11.2, 1.6], fov: 58 },
+  front: { t: 5, eye: [1.5, 3, 27], at: [0, 11.6, 3], fov: 54 },
   back: { t: 5, eye: [-11, 8, -20], at: [0, 10.6, 0], fov: 50 },
   face: { t: 6, eye: [4.4, 12.2, 14.2], at: [0, 12.4, 8], fov: 42 },
   profile: { t: 6, eye: [-7.5, 12.2, 11], at: [0, 12.4, 7.6], fov: 42 },
   heart: { t: 6, eye: [7.4, 9.2, 2.4], at: [0.4, 8.5, 0.3], fov: 48 },
   legs: { t: 3.4, eye: [10, 2.4, 8], at: [0.5, 3.4, 0.4], fov: 50 },
   below: { t: 4.4, eye: [4.5, 0.9, 10], at: [0, 9, 2], fov: 68 },
-  bugle: { bugle: 2.6, eye: [15, 4, 17], at: [0, 11, 2], fov: 60 },
-  kneel: { strike: 0, after: 3, eye: [14, 3.4, 18], at: [0, 7.6, 2], fov: 54 },
-  sit: { strike: 2, after: 3, eye: [21, 4, 5], at: [0, 8.4, 0.5], fov: 56 },
-  far: { t: 2, eye: [-9, 4, 40], at: [0, 9.5, 0], fov: 40 },
+  bugle: { t: 5.5, bugle: 2.6, eye: [14, 4, 17], at: [0, 11, 2], fov: 62 },
+  kneel: { t: 3, strike: 0, after: 3, eye: [14, 3.4, 18], at: [0, 7.6, 2], fov: 54 },
+  sit: { t: 11, strike: 2, after: 3, eye: [21, 4, 5], at: [0, 8.4, 0.5], fov: 56 },
+  far: { t: 5, eye: [-9, 4, 40], at: [0, 9.5, 0], fov: 40 },
   ride: { t: 5, eye: [-5.5, 15, -10], at: [0, 11.6, 5], fov: 62, elf: 'back' },
   foot: { t: 9, eye: [7, 2.2, 17], at: [0, 8.6, 3], fov: 72, elf: [2.6, 0, 6.5] },
   clay: { t: 0, bare: 1, eye: [19, 7, 9], at: [0, 9.5, 1], fov: 52 },
@@ -43,12 +43,12 @@ async function open(b, w = 1280, h = 720) {
 }
 // frames of a movement laid side by side: [seconds before, seconds between, frames, camera, action]
 const STRIPS = {
-  walk: { from: 7, step: 0.21, n: 12, eye: [-24, 6, 2], at: [0, 9.6, 1], fov: 52, clear: 13 },
-  fall: { from: 3, step: 0.15, n: 12, strike: 0, eye: [17, 4, 17], at: [0, 8.8, 1.5], fov: 56 },
-  rise: { from: 3, skip: 7.9, step: 0.32, n: 12, strike: 0, eye: [17, 4, 17], at: [0, 8.8, 1.5], fov: 56 },
-  sitting: { from: 3, step: 0.16, n: 12, strike: 2, eye: [23, 4, 1], at: [0, 9, 0], fov: 54, clear: 12 },
-  call: { from: 3, step: 0.5, n: 12, bugle: 1, eye: [15, 4, 17], at: [0, 10.4, 2], fov: 58, clear: 9 },
-  walkfront: { from: 9, step: 0.21, n: 12, eye: [4, 5, 26], at: [0, 10.4, 2], fov: 54, clear: 12 },
+  walk: { from: 40.5, step: 0.21, n: 12, eye: [-24, 6, 2], at: [0, 10.2, 1], fov: 56 },
+  fall: { from: 6, step: 0.15, n: 12, strike: 0, eye: [15.5, 4, 20], at: [0, 10.2, 2], fov: 62 },
+  rise: { from: 6, skip: 7.9, step: 0.32, n: 12, strike: 0, eye: [15.5, 4, 20], at: [0, 10.2, 2], fov: 62 },
+  sitting: { from: 20, step: 0.16, n: 12, strike: 2, eye: [23, 4, 3], at: [0, 9.8, 0.5], fov: 58 },
+  call: { from: 6, step: 0.5, n: 12, bugle: 1, eye: [15.5, 4, 19], at: [0, 11.4, 2], fov: 62 },
+  walkfront: { from: 3, step: 0.21, n: 12, eye: [4, 5, 26], at: [0, 10.8, 2], fov: 56 },
 };
 async function strip(b, name, out) {
   const c = STRIPS[name], p = await open(b, 640, 360);
@@ -58,7 +58,7 @@ async function strip(b, name, out) {
   fs.writeFileSync(path.join(out, 'strip-' + name + '.jpg'), Buffer.from((await p.evaluate(() => cv.toDataURL('image/jpeg', 0.88))).split(',')[1], 'base64'));
   await p.close();
 }
-module.exports = { open, S };
+module.exports = { open, S, STRIPS };
 if (require.main === module) (async () => {
   const out = process.argv[2] || 'shots'; fs.mkdirSync(out, { recursive: true });
   const want = process.argv.slice(3).length ? process.argv.slice(3) : [...Object.keys(S), ...Object.keys(STRIPS)];

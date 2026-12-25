@@ -135,8 +135,6 @@ export class BeastBody {
       }
       tips.push({ p: b.pts[b.pts.length - 1].clone(), s: 0.75 });
     });
-    // a few brave leaves low on the neck bough, so the tree reads as one tree
-    for (const [x, y, z, s] of [[1.75, 9.3, 3.7, 0.42], [1.6, 10.3, 4.7, 0.36], [1.75, 8.5, 2.1, 0.4]]) tips.push({ p: low(x, y, z), s });
     const wood = new THREE.Mesh(mergeGeometries(parts), bends(new THREE.MeshLambertMaterial({ vertexColors: true }), this.uni));
     wood.castShadow = wood.receiveShadow = true; wood.customDepthMaterial = shade(this.uni); wood.frustumCulled = false;
     head.add(wood);
@@ -164,27 +162,27 @@ export class BeastBody {
       c.strokeStyle = rays; c.lineWidth = 1.5; for (let i = 0; i < 46; i++) { const a = i * 0.1366; c.beginPath(); c.moveTo(64 + Math.cos(a) * 12, 128 + Math.sin(a) * 16); c.lineTo(64 + Math.cos(a) * 34, 128 + Math.sin(a) * 54); c.stroke(); }
       c.fillStyle = '#080302'; c.beginPath(); c.ellipse(64, 128, 23, 13, 0, 0, 7); c.fill();
     });
-    const head = this.pin('head'), ball = new THREE.SphereGeometry(0.225, 28, 18);
+    const head = this.pin('head'), ball = new THREE.SphereGeometry(0.245, 28, 18);
     for (const s of [1, -1]) {
       const wild = s > 0, at = onHead(1.03, 0.11, s * 0.415);
-      const map = wild ? iris('#1a0d06', [[0, '#fff3b4'], [0.45, '#ffb93a'], [0.85, '#e06408'], [1, '#4a1804']], 'rgba(130,48,0,.5)') : iris('#0c0605', [[0, '#8a5424'], [0.5, '#5c3212'], [1, '#170a04']], 'rgba(30,12,4,.55)');
-      const e = new THREE.Mesh(ball, wild ? new THREE.MeshBasicMaterial({ map, toneMapped: false }) : new THREE.MeshLambertMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.35 }));
+      const map = wild ? iris('#1a0d06', [[0, '#fff3b4'], [0.45, '#ffb93a'], [0.85, '#e06408'], [1, '#4a1804']], 'rgba(130,48,0,.5)') : iris('#0c0605', [[0, '#c98a42'], [0.5, '#8a4e1c'], [0.9, '#3a1c0a'], [1, '#170a04']], 'rgba(30,12,4,.55)');
+      const e = new THREE.Mesh(ball, wild ? new THREE.MeshBasicMaterial({ map, toneMapped: false }) : new THREE.MeshLambertMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.55 }));
       // sphere uv x = .25 looks along +z; turn that to the side and a little ahead
       e.position.copy(at); e.rotation.set(0.12, s * 1.02, 0, 'YXZ'); head.add(e);
       const lidMat = new THREE.MeshLambertMaterial({ color: wild ? '#4a3927' : '#3a1c10', side: THREE.DoubleSide });
-      const half = new THREE.SphereGeometry(0.25, 22, 10, 0, Math.PI * 2, 0, Math.PI * 0.5);
+      const half = new THREE.SphereGeometry(0.274, 22, 10, 0, Math.PI * 2, 0, Math.PI * 0.5);
       const upper = new THREE.Mesh(half, lidMat), lower = new THREE.Mesh(half, lidMat);
       for (const [m, open, shut] of [[upper, -0.62, 0.36], [lower, Math.PI + 0.62, Math.PI + 0.22]] as [THREE.Mesh, number, number][]) { m.position.copy(at); m.rotation.order = 'YXZ'; m.rotation.y = s * 1.2; head.add(m); this.lids.push({ m, open, shut }); }
       const glint = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshBasicMaterial({ color: '#fff8e4', toneMapped: false }));
-      for (const [y, z, k] of [[0.105, 0.055, 0.026], [-0.05, 0.12, 0.012]]) { const o = glint.clone(); o.position.copy(at).add(a3.set(s * 0.19, y, z).setLength(0.226)); o.scale.setScalar(k); head.add(o); }
+      for (const [y, z, k] of [[0.07, 0.1, 0.024], [-0.06, 0.03, 0.01]]) { const o = glint.clone(); o.position.copy(at).add(a3.set(s * 0.2, y, z).setLength(0.246)); o.scale.setScalar(k); head.add(o); }
       if (wild) { const h = this.glow(1.0, 0.4); h.position.copy(at).add(V(0.3, 0.02, 0.12)); head.add(h); }
     }
   }
 
-  private halo() {
+  private halo(stops = ['rgba(255,190,90,1)', 'rgba(255,130,30,.45)', 'rgba(255,90,10,.1)', 'rgba(255,80,0,0)']) {
     const cv = document.createElement('canvas'); cv.width = cv.height = 128;
     const c = cv.getContext('2d')!, g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
-    g.addColorStop(0, 'rgba(255,190,90,1)'); g.addColorStop(0.25, 'rgba(255,130,30,.45)'); g.addColorStop(0.6, 'rgba(255,90,10,.1)'); g.addColorStop(1, 'rgba(255,80,0,0)');
+    stops.forEach((s, i) => g.addColorStop([0, 0.25, 0.6, 1][i], s));
     c.fillStyle = g; c.fillRect(0, 0, 128, 128);
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
     return t;
@@ -262,9 +260,9 @@ export class BeastBody {
     const petals = mergeGeometries([0, 1, 2, 3, 4].map((k) => new THREE.CircleGeometry(0.034, 7).scale(1.25, 0.8, 1).translate(0.046, 0, 0).rotateY(0.35).rotateZ(k * 1.257).rotateX(-1.45).translate(0, 0.1, 0)));
     const kinds = [
       { geo: clumpGeometry(8, 3), mat: sway(new THREE.MeshLambertMaterial({ map: this.leaf, alphaTest: 0.5, side: THREE.DoubleSide, emissive: '#252d08', emissiveIntensity: 0.6 }), 0.02, false), n: 90, size: [0.13, 0.26], tones: ['#76853a', '#8d8a3c', '#5f7034'], sink: 0.03, up: 0.6 },
-      { geo: frond(), mat: sway(new THREE.MeshLambertMaterial({ map: fern, alphaTest: 0.45, side: THREE.DoubleSide, emissive: '#1c2a08' }), 0.05, true), n: 30, size: [0.7, 1.3], tones: ['#7ea348', '#9ab552', '#b0a94a'], sink: 0.06, up: 0.68 },
+      { geo: frond(), mat: sway(new THREE.MeshLambertMaterial({ map: fern, alphaTest: 0.45, side: THREE.DoubleSide, emissive: '#1c2a08' }), 0.05, true), n: 30, size: [0.7, 1.3], tones: ['#7ea348', '#9ab552', '#6d9148'], sink: 0.06, up: 0.68 },
       { geo: petals, mat: new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, emissive: '#6a624c' }), n: 60, size: [0.8, 1.5], tones: ['#f4efdc', '#f6d98a'], sink: 0, up: 0.6 },
-      { geo: shelf, mat: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), n: 13, size: [0.9, 1.7], tones: ['#ffffff', '#ead9c4'], sink: 0.09, up: -9 },
+      { geo: shelf, mat: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), n: 8, size: [0.7, 1.25], tones: ['#e4d2bb', '#cbb096'], sink: 0.15, up: -9 },
     ];
     const taken: THREE.Vector3[] = [];
     kinds.forEach((k, kind) => {
@@ -272,7 +270,7 @@ export class BeastBody {
       for (let i = 0, tries = 0; i < k.n && tries < 90000; tries++) {
         const v = Math.floor(r() * P.count);
         a3.fromBufferAttribute(P, v); b3.fromBufferAttribute(N, v); const ly = unlift(a3.y);
-        if (A.getX(v) < 0.45) continue;
+        if (A.getX(v) < 0.45 || a3.distanceTo(HEART) < 1.9) continue;
         if (kind === 3 ? E.getX(v) < 0.8 || Math.abs(b3.y) > 0.5 || ly < 5.2 || ly > 10.4 || (a3.x > 0 && Math.abs(ly - 7.05) < 1.9 && Math.abs(a3.z) < 1.5) : E.getW(v) < 0.45 || b3.y < k.up) continue;
         // keep a clear path along the top for the rider, and nothing growing over the heart
         if (kind === 1 && Math.abs(a3.x) < 0.45) continue;
@@ -318,11 +316,11 @@ export class BeastBody {
       const knot = new THREE.Mesh(new THREE.IcosahedronGeometry(0.085, 1).applyMatrix4(M.makeTranslation(p.x, p.y, p.z)), band.material); head.add(knot);
       for (const s of [-0.05, 0.06]) this.strand('head', p.clone().add(V(s, 0, s)), n - (s > 0 ? 1 : 0), 0.22 + r() * 0.06, w, colour, 'cloth');
     };
-    cloth(10, 0.6, '#d8cba8', 7, 0.12); cloth(12, 0.55, '#3f7f86', 8, 0.13); cloth(16, 0.62, '#b4502e', 8, 0.13); cloth(15, 0.5, '#d8cba8', 6, 0.1); cloth(9, 0.55, '#caa04a', 9, 0.15); cloth(17, 0.75, '#3f7f86', 7, 0.12);
+    cloth(13, 0.55, '#d8cba8', 7, 0.12); cloth(12, 0.55, '#3f7f86', 8, 0.13); cloth(16, 0.62, '#b4502e', 8, 0.13); cloth(15, 0.5, '#d8cba8', 6, 0.1); cloth(9, 0.55, '#caa04a', 9, 0.15); cloth(17, 0.75, '#3f7f86', 7, 0.12);
     for (const [b, t] of [[0, 0.35], [0, 0.6], [2, 0.4], [3, 0.5], [4, 0.6], [7, 0.6], [2, 0.75]]) for (let j = 0; j < 3; j++) this.strand('head', on(b, clamp(t + (r() - 0.5) * 0.12, 0, 1)), 5, 0.13 + r() * 0.13, 0.05, '#8c9558', 'moss');
     // glass lanterns hung on the horn of bone by the elves
     const iron = new THREE.MeshLambertMaterial({ color: '#6b5532' });
-    for (const [b, t, n] of [[17, 0.96, 4], [16, 0.35, 5], [11, 0.55, 4], [8, 0.62, 5], [12, 0.8, 3]]) {
+    for (const [b, t, n] of [[17, 0.96, 4], [16, 0.35, 5], [15, 0.62, 4], [9, 0.5, 4], [12, 0.8, 3]]) {
       const st = this.strand('head', on(b, t), n, 0.22, 0.02, '#4a3d28', 'cord', 3), g = new THREE.Group();
       g.add(new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.16, 6).translate(0, 0.27, 0), iron), new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.15, 0.1, 6).translate(0, -0.23, 0), iron),
         new THREE.Mesh(new THREE.OctahedronGeometry(0.2, 1), new THREE.MeshBasicMaterial({ color: '#ffcf6a', toneMapped: false })), this.glow(1.25, 0.5));
@@ -351,13 +349,13 @@ export class BeastBody {
     this.fall.frustumCulled = false; this.scene.add(this.fall);
     const tones = ['#d6431c', '#ee7a20', '#f5b33a'].map(C);
     for (let i = 0; i < 170; i++) { this.leaves.push({ p: V(0, -99, 0), v: V(), spin: this.r() * 9, age: 0, life: this.r() * 9, rest: false, s: 0 }); this.fall.setColorAt(i, tones[i % 3]); }
-    const cloud = (n: number, size: number) => {
+    const cloud = (n: number, size: number, map = this.glowTex) => {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3).fill(-999), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
-      const points = new THREE.Points(g, new THREE.PointsMaterial({ map: this.glowTex, size, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true, fog: false }));
+      const points = new THREE.Points(g, new THREE.PointsMaterial({ map, size, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true, fog: false }));
       points.frustumCulled = false; this.scene.add(points);
       return { points, next: 0, list: Array.from({ length: n }, () => ({ p: V(0, -999, 0), v: V(), age: 9, life: 1, k: 1 })) };
     };
-    this.embers = cloud(110, 0.34); this.breath = cloud(48, 1.7);
+    this.embers = cloud(110, 0.34); this.breath = cloud(48, 1.9, this.halo(['rgba(255,255,255,.55)', 'rgba(255,255,255,.38)', 'rgba(255,255,255,.12)', 'rgba(255,255,255,0)']));
   }
   private spawn(c: { list: Mote[]; next: number }, at: THREE.Vector3, v: THREE.Vector3, life: number, k: number) {
     const m = c.list[c.next]; c.next = (c.next + 1) % c.list.length;

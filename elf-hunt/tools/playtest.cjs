@@ -28,6 +28,9 @@ const check = (n, ok, d = '') => { console.log(ok ? 'ok  ' : 'FAIL', n, d); if (
   for (let k = 0; k < 16 && await f.evaluate(() => window.game.mover.on?.kind) !== 'branch'; k++) await run(0.25);
   await p.keyboard.up('w'); await p.keyboard.up('Shift');
   check('holding W and Shift climbs onto a bough', await f.evaluate(() => window.game.mover.on?.kind) === 'branch');
+  // walk out along the bough: right by the trunk, the lowest ones have nothing in reach
+  await f.evaluate(() => { const g = window.game, o = g.mover.on; g.input.yaw = Math.atan2(o.b.x - o.a.x, o.b.z - o.a.z); });
+  await p.keyboard.down('w'); await run(0.7); await p.keyboard.up('w'); await run(0.3);
   await f.evaluate(() => { const g = window.game; for (let a = 0; a < 6.3; a += 0.25) { g.input.yaw = a; window.run(0.02); if (g.mover.target) break; } });
   await p.keyboard.press('Space'); await run(0.1);
   check('Space leaps to the ring', await f.evaluate(() => !!window.game.mover.guided)); await run(1.7);

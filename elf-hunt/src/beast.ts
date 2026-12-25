@@ -314,8 +314,8 @@ export class Beast {
   /** Where it looks, how it holds its head, and the small restless movements. */
   private mind(dt: number, gaze: Vector3 | null, ridden: boolean) {
     const n = this.neck, t = this.time;
-    let yaw = (noise(t * 0.16, 1) - 0.5) * 0.7, pitch = 0.05, lift = 0, nose = 0, tilt = (noise(t * 0.2, 9) - 0.5) * 0.14, jaw = 0, rate = 1.7;
-    if (this.mood === 'stand') { yaw = Math.sin(t * 0.4) * 0.8; lift = -0.12; rate = 1.7; }
+    let yaw = (noise(t * 0.16, 1) - 0.5) * 0.7, pitch = 0.05, lift = this.alarm > 0 ? 0 : 0.17, nose = 0, tilt = (noise(t * 0.2, 9) - 0.5) * 0.14, jaw = 0, rate = 1.7;
+    if (this.mood === 'stand') { yaw = Math.sin(t * 0.4) * 0.8; lift = -0.05; rate = 1.7; }
     if (gaze && !ridden && this.mood !== 'bugle') {
       const dx = gaze.x - this.pos.x, dz = gaze.z - this.pos.z, d = Math.hypot(dx, dz);
       const a = Math.atan2(dx, dz) - this.yaw, rel = Math.atan2(Math.sin(a), Math.cos(a));
@@ -424,7 +424,7 @@ export class Beast {
     this.turn('neck2', 'neck1', J.neck2, n.pitch * 0.3 + n.lift * 0.55 + nod * 0.6 + level * 0.3, n.yaw * 0.28 + fl.x * 0.1, n.tilt * 0.3);
     this.turn('neck3', 'neck2', J.neck3, n.pitch * 0.2 + n.lift * 0.3 - nod + level * 0.2, n.yaw * 0.22, n.tilt * 0.3);
     this.turn('head', 'neck3', J.head, n.pitch * 0.35 + n.nose - n.lift * 0.9 - nod * 0.9 + level * 0.1 + fl.y * 0.1, n.yaw * 0.2, n.tilt * 0.5);
-    this.turn('jaw', 'head', J.jaw, Math.max(0, n.jaw) - JAW_REST, 0, 0);
+    this.turn('jaw', 'head', J.jaw, Math.max(0, n.jaw) - JAW_REST - 0.035, 0, 0);
     for (const k of [0, 1]) { const s = k ? -1 : 1; this.turn(k ? 'earR' : 'earL', 'head', mirror(J.ear, s), this.ear[k] * 0.4, this.ear[k] * s, this.ear[k] * 0.5 * s); }
     for (const l of L) if (l.front) this.foreleg(l, K); else this.hindleg(l, S);
     this.toes(dt);
