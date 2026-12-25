@@ -159,3 +159,14 @@ leg farther out, head sinks to the grass and heaves; hauls itself up over the so
 hips move through the call and light runs as one web; bark in two values with a silver top plane and a cool sky rim; burrs at the horns, root brow
 over the ember eye, hair up the throat; paint only on outward hide; lanterns hang along their cords; leaves slide off the body; pale splinters in
 a burst knot. Worst jump when a leg breaks 0.188 (limit 0.2). Not done: lighter model far away, crown shear in the fall.
+
+## Round 7 scores (look / style / uniqueness / coolness / polish)
+art director 8.5/8.6/8.5/8.8/7.6 - creature artist 8.2/8.4/8.3/8.5/7.4 - hunt designer 8.2/8.5/8.6/8.7/7.4 - animator 8.1/8.4/8.7/8.5/7.0 - QA 8.0/8.4/8.4/8.5/6.9
+**Average 8.2/8.5/8.5/8.6/7.3**: polish fell from 7.7, mostly the seated pose (all five).
+
+Round 8, in order (check every pose from the game camera, not only in clay):
+1. Sit: trunk leg nearly straight and planted ahead, no torn sleeve, thigh and rump with volume; a test that measures skin stretch.
+2. Knees and hocks grown, not assembled: strands from knot into shin, twisted shaft, heel point and tendon, no red knob.
+3. Walk: straight column at midstance, shoulder drop, twice the pelvis drop, neck and crown late.
+4. Fall buckles at once; kneel pitches (croup high); toes above the soil; brace leg straight.
+5. Mouth never see-through. 6. Leg hair falls with gravity. 7. Shoulder smear. 8. Heart an ember at rest, seedling dark in the flare. 9. Antler edges.

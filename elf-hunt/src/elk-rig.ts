@@ -141,6 +141,11 @@ const tmp = new Vector3();
 const d0 = new Vector3(), s0 = new Vector3(), n0 = new Vector3(), d1 = new Vector3(), s1 = new Vector3(), n1 = new Vector3();
 const M0 = new Matrix4(), M1 = new Matrix4();
 /** Matrix that lays the resting segment a-b along A-B, keeping its outer side toward `side`. */
+/** Thicken everything round the line from a to b, and leave its length alone. */
+export function spread(a: Vector3, b: Vector3, by: number, out: Matrix4) {
+  const d = d0.subVectors(b, a).normalize(), k = 1 - by, e = [d.x, d.y, d.z], c = [a.x, a.y, a.z], m = [0, 1, 2].map((i) => [0, 1, 2].map((j) => (i === j ? by : 0) + k * e[i] * e[j])), t = m.map((q, i) => c[i] - q[0] * c[0] - q[1] * c[1] - q[2] * c[2]);
+  return out.set(m[0][0], m[0][1], m[0][2], t[0], m[1][0], m[1][1], m[1][2], t[1], m[2][0], m[2][1], m[2][2], t[2], 0, 0, 0, 1);
+}
 export function segment(a: Vector3, b: Vector3, A: Vector3, Bw: Vector3, side: Vector3, out: Matrix4) {
   d0.subVectors(b, a).normalize(); s0.set(1, 0, 0).addScaledVector(d0, -d0.x).normalize(); n0.crossVectors(d0, s0);
   d1.subVectors(Bw, A).normalize(); s1.copy(side).addScaledVector(d1, -side.dot(d1)).normalize(); n1.crossVectors(d1, s1);

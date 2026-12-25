@@ -53,6 +53,13 @@ export function hide(uni: Uni, fur: boolean) {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uni);
     s.vertexShader = `attribute vec4 ext; attribute vec4 flow; attribute float ao; ${fur ? 'attribute float tip;' : ''} uniform float uTime; uniform vec3 uLag, uMane; varying vec3 vRest, vRestN; varying vec4 vExt, vFlow; varying float vAo; varying vec3 vBx, vBy, vBz;\n${FLEX_GLSL}\n` + s.vertexShader
+      .replace('#include <skinning_vertex>', `#include <skinning_vertex>
+        // when a leg lies along the ground, the feathering on it no longer stands off it but falls down its sides
+        if (flow.w < 0. && position.y < 5.) {
+          vec3 up = normalize((skinMatrix * vec4(0., 1., 0., 0.)).xyz), rr = vec3(position.x - sign(position.x) * 1.22, 0., position.z - (position.z > 0. ? 2.85 : -4.35)); float R = length(rr.xz), flat_ = smoothstep(.8, .3, up.y);
+          vec3 rw = (skinMatrix * vec4(rr / max(R, .01), 0.)).xyz; float over = smoothstep(-.35, .35, rw.y);
+          transformed += (-rw * max(R - .3, 0.) * .8 * over + vec3(0., .45 * flow.w, 0.) * (1. - over)) * flat_;
+        }`)
       .replace('#include <skinnormal_vertex>', `#include <skinnormal_vertex>
         { mat3 sm = normalMatrix * mat3(skinMatrix); vBx = sm[0]; vBy = sm[1]; vBz = sm[2]; }`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>

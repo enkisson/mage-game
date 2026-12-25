@@ -140,12 +140,12 @@ for (const s of [1, -1]) {
   // the shank: full below the knee, drawn in to bone and cord above the heel
   cone(B('tib'), at(1.36, 5.45, -2.8), at(1.23, 4.05, -4.35), 0.54, 0.155, 0.18);
   ell(B('tib'), at(1.4, 5.12, -3.2), 0.42, 0.7, 0.48, 0.2, 'hide', spin(0.82)); ell(B('tib'), at(1.18, 5.05, -3.55), 0.3, 0.8, 0.36, 0.18, 'hide', spin(0.75));
-  cone(B('tib'), at(1.24, 5.25, -4.25), at(1.23, 4.46, -5.06), 0.12, 0.1, 0.08); // the great tendon, standing clear of the bone
+  cone(B('tib'), at(1.24, 5.45, -4.1), at(1.23, 4.5, -5.04), 0.17, 0.115, 0.14); // the great tendon, standing clear of the bone
   cone(B('tib'), at(1.5, 5.15, -4.0), at(1.46, 4.35, -4.66), 0.14, 0.14, 0.1, 'hide', carve); cone(B('tib'), at(0.97, 5.15, -4.0), at(1.0, 4.35, -4.66), 0.13, 0.13, 0.1, 'hide', carve);
   cone(B('tib'), at(1.235, 5.2, -3.85), at(1.23, 4.3, -4.7), 0.15, 0.13, 0.1); // the skin stretched between them
   // the hock and the point of the heel, then a long clean cannon with its cords behind
   ell(B('met'), at(1.23, 3.84, -4.53), 0.29, 0.44, 0.35, 0.14);
-  cone(B('met'), at(1.23, 3.75, -4.7), at(1.23, 4.46, -5.1), 0.2, 0.15, 0.12); ell(B('met'), at(1.23, 4.52, -5.12), 0.16, 0.18, 0.17, 0.07);
+  cone(B('met'), at(1.23, 3.75, -4.7), at(1.23, 4.5, -5.08), 0.24, 0.13, 0.2);
   cone(B('met'), at(1.24, 3.6, -4.46), at(1.24, 2.2, -4.3), 0.26, 0.19, 0.14); cone(B('met'), at(1.24, 2.2, -4.3), at(1.24, 1.1, -4.2), 0.19, 0.22, 0.14);
   cone(B('met'), at(1.24, 3.9, -4.98), at(1.24, 2.2, -4.66), 0.14, 0.12, 0.05); cone(B('met'), at(1.24, 2.2, -4.66), at(1.24, 1.15, -4.53), 0.12, 0.15, 0.05); cone(B('met'), at(1.24, 3.7, -4.72), at(1.24, 1.3, -4.4), 0.13, 0.12, 0.06);
   for (const g of [0.24, -0.24]) cone(B('met'), at(1.24 + g, 3.4, -4.74), at(1.24 + g, 1.6, -4.5), 0.09, 0.07, 0.1, 'hide', carve);
@@ -382,7 +382,9 @@ bole([[1.41, 5.95, 2.86, 0.86, 'scapL'], [1.4, 6.45, 2.96, 0.95, 'scapL'], [1.12
   { const p = ell('radL', V(1.42, 5.35, 2.65), 0.86, 0.8, 0.88, 0.14, 'root'); p.amp = 0.1; p.w = 0.24; p.seed = 11; frame(p, V(0.2, 0.3, 0.93).normalize(), V(1, 0, 0), 0); }
   plates('radL', V(1.42, 5.1, 2.68), 0.7, 8, 0.45, 1.1, 0.6, 0.24);
   PART = 3;
-  bole([[1.42, 0.5, 2.98, 0.66, 'hoofFL'], [1.42, 1.0, 2.94, 0.52, 'canL'], [1.4, 1.9, 2.9, 0.46, 'canL'], [1.4, 2.6, 2.93, 0.5, 'canL'], [1.39, 3.05, 2.95, 0.46, 'canL']]);
+  // roots wind down the shin, from under the burl into the toes, so that knee, shin and foot are one growth
+  for (const [a, tw, r0] of [[0.75, 1.0, 0.21], [2.0, 0.8, 0.17], [3.1, 1.15, 0.2], [4.3, 0.9, 0.18], [5.5, 1.1, 0.22]]) grow([0, 0.22, 0.45, 0.68, 0.86, 1].map((t) => { const g = a + tw * t, R = 0.47 - 0.13 * Math.sin(Math.min(1, t * 1.35) * Math.PI) + Math.pow(t, 3) * 0.55; return V(1.41 + Math.cos(g) * R, lerp(3.02, 0.42, t), 2.93 + Math.sin(g) * R); }), (t, i) => r0 * smooth(-0.12, 0.2, t) * (1 - 0.3 * Math.sin(t * Math.PI)) * (0.88 + 0.24 * noise(i * 0.8, a * 7)), (p) => (p.y > 0.85 ? 'canL' : 'hoofFL'), { k: 0.07, amp: 0.2, step: 0.2 });
+  bole([[1.42, 0.5, 2.98, 0.64, 'hoofFL'], [1.42, 1.0, 2.94, 0.47, 'canL'], [1.4, 1.9, 2.9, 0.38, 'canL'], [1.4, 2.6, 2.93, 0.45, 'canL'], [1.39, 3.05, 2.95, 0.46, 'canL']]);
   PART = 0;
 }
 // bark spreads from the bole back over the ribs, round the hollow
@@ -433,7 +435,12 @@ for (const [side, front] of [[1, true], [-1, true], [1, false], [-1, false]] as 
   PART = trunk ? 2 : 0;
   const c = low(K.at); c.x *= side; const d = K.dir.clone(); d.x *= side;
   const u = V(0, 1, 0).addScaledVector(d, -d.y).normalize(), w = new Vector3().crossVectors(d, u), back = c.clone().addScaledVector(d, -K.r * 0.9);
-  ell(bone, back, K.r * 1.25, K.r * 1.5, K.r * 1.25, 0.16, 'root');
+  ell(bone, back, K.r * (trunk ? 1.25 : 0.85), K.r * (trunk ? 1.5 : 1.25), K.r * (trunk ? 1.25 : 0.85), 0.2, 'root');
+  // the wood runs out along the bone above and below, narrowing like the scar round a graft
+  if (!trunk) {
+    const x = (q: number) => q * side, down = front ? V(x(1.4), 1.75, 3.02) : V(x(1.27), 2.45, -4.42), upto = front ? V(x(1.46), 4.55, 2.98) : V(x(1.34), 4.95, -3.75);
+    cone(bone, back, down, K.r * 0.82, 0.13, 0.22, 'root').amp = 0.12; cone(up2, back.clone().add(V(0, 0.15, 0)), upto, K.r * 0.74, 0.12, 0.24, 'root').amp = 0.12;
+  }
   const ring = (g: number, R: number, o: number) => c.clone().addScaledVector(d, o).addScaledVector(u, Math.cos(g) * R * 1.12).addScaledVector(w, Math.sin(g) * R);
   for (let i = 0; i < 11; i++) { const a = (i / 11) * 6.283, b = ((i + 1) / 11) * 6.283, f = (q: number) => 1 + 0.16 * Math.sin(q * 3 + side) + 0.08 * Math.sin(q * 7); cone(bone, ring(a, K.r * 1.12 * f(a), -0.06), ring(b, K.r * 1.12 * f(b), -0.06), K.r * (0.34 + 0.09 * Math.sin(i * 1.7)), K.r * (0.34 + 0.09 * Math.sin(i * 1.7 + 1.7)), 0.07, 'root', late); }
   ell(bone, c.clone().addScaledVector(d, K.r * 0.35), K.r * 0.95, K.r * 1.08, K.r * 0.95, 0.05, 'skin', null, carve);
@@ -673,6 +680,7 @@ for (const part of parts) {
     // horn: dark at the top, worn pale at the edge, with a ring for every winter
     c = mixc(c, mixc(mixc(NOSE, HOOF, smooth(0.62, 0.16, y)), PALE, (0.5 + 0.5 * Math.sin((y - z * 0.18) * 62 + drift * 4)) * 0.2 + smooth(0.12, 0.0, y) * 0.5), hoof);
     // wood: pale on the ridges, dark in the creases, silver toward the living bough
+    const bole0 = x > 0.5 ? smooth(5.6, 6.6, y) * smooth(11.4, 10.2, y) * smooth(1.2, 1.8, z) * smooth(4.6, 4.0, z) * smooth(0.5, 1.0, x) : 0;
     const rel = grainOf ? clamp((relief(grainOf, x, y, z) / Math.max(0.01, (grainOf as Prim).amp) + 0.4) / 1.1, 0, 1) : 0.3;
     let w = mixc(mixc(WOOD, PALE, smooth(10.4, 13.4, y) * 0.75 + (drift - 0.4) * 0.4), WOODD, smooth(0.3, 0.8, rel) * 0.42);
     // years of sun have silvered every plane that faces the sky; below, it stays dark and wet
@@ -682,6 +690,8 @@ for (const part of parts) {
       const e = 0.55, gx = field(x + e, y, z, ...q) - field(x - e, y, z, ...q), gy = field(x, y + e, z, ...q) - field(x, y - e, z, ...q), gz = field(x, y, z + e, ...q) - field(x, y, z - e, ...q), up = gy / (Math.hypot(gx, gy, gz) || 1) + gz * 0.1;
       w = mixc(w, WOODD, smooth(0.12, -0.35, up) * 0.62); w = mixc(w, PALE, smooth(0.1, 0.62, up) * (1 - smooth(0.45, 0.95, rel) * 0.7) * smooth(4.5, 7.5, y) * 0.6);
     }
+    // where stump, bole and shoulder run together the trunk keeps one straight grain, with dark furrows in it
+    if (bole0 > 0) { const g = Math.atan2(z - 2.85, x - 0.9), v = noise(g * 5.5 + noise(y * 0.7, 3) * 1.6, y * 0.32 + 9), fine = noise(g * 17, y * 0.9); w = mixc(w, WOOD, bole0 * 0.5); w = mixc(w, WOODD, bole0 * clamp(smooth(0.5, 0.3, v) * 0.85 + smooth(0.45, 0.2, fine) * 0.4, 0, 0.9)); w = mixc(w, PALE, bole0 * smooth(0.6, 0.8, v) * 0.35); }
     w = mixc(w, HEARTWOOD, smooth(12.2, 11.2, y) * smooth(10.9, 11.4, y) * smooth(2.4, 1.2, Math.abs(z - 1.3)) * 0.16);
     cave *= smooth(11.7, 10.9, y);
     c = mixc(c, w, bark);
@@ -695,7 +705,7 @@ for (const part of parts) {
     const glow = clamp(smooth(2.6, 0.3, Math.hypot(x - HEART.x, y - HEART.y, (z - HEART.z) * 0.9)) * (0.3 + cave * 0.7) + cave * smooth(12.6, 8, y), 0, 1);
     // which way hair and grain lie
     const g = grainOf as Prim | null, fl = V(0, 0, 0);
-    if (Math.max(bark, bone) > 0.4 && g) fl.fromArray(g.A);
+    if (Math.max(bark, bone) > 0.4 && g) { fl.fromArray(g.A); if (bole0 > 0) { if (fl.y > 0) fl.negate(); fl.lerp(V(0, -1, 0.06), bole0); } }
     else if (onHeadNow) fl.copy(HEAD_DIR).negate().add(V(Math.sign(x) * 0.25, -0.15, 0));
     else { const nk = smooth(3.0, 4.6, z) * smooth(6.4, 7.2, y); fl.set(0, lerp(-0.42 - legs, -1, nk), lerp(-0.9 + legs * 0.8, -0.28, nk)); }
     fl.addScaledVector(n, -fl.dot(n)).normalize();
