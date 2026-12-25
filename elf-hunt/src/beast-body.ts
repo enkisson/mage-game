@@ -153,13 +153,15 @@ export class BeastBody {
     wood.castShadow = wood.receiveShadow = true; wood.customDepthMaterial = shade(this.uni); wood.frustumCulled = false;
     head.add(wood);
     // leaves: crimson within, gold at the light
-    for (const o of tips.slice()) if (o.p.y > 13.4) for (let i = 0; i < 2; i++) { const a = r() * 6.283; tips.push({ p: o.p.clone().add(V(Math.cos(a) * o.s * 0.8, (r() - 0.6) * o.s * 0.7, Math.sin(a) * o.s * 0.8)), s: o.s * (0.5 + r() * 0.35) }); }
+    for (const o of tips.slice()) if (o.p.y > 13.4) for (let i = 0; i < 2; i++) { const a = r() * 6.283; tips.push({ p: o.p.clone().add(V(Math.cos(a) * o.s * 0.7, (r() - 0.6) * o.s * 0.6, Math.sin(a) * o.s * 0.7)), s: o.s * (0.6 + r() * 0.35) }); }
     const mat = rides(sway(new THREE.MeshLambertMaterial({ map: this.leaf, alphaTest: 0.5, side: THREE.DoubleSide, emissive: '#5a1c05', emissiveIntensity: 0.75 }), 0.05, false, [2.2, 4]), this.uni);
-    const im = new THREE.InstancedMesh(clumpGeometry(9, 12), mat, tips.length), tones = ['#b82a18', '#d8471a', '#ec7a1e', '#f6b02f', '#d9431b'].map(C);
+    const im = new THREE.InstancedMesh(clumpGeometry(9, 12), mat, tips.length), tones = ['#7a1420', '#b3241a', '#de4e1b', '#f28a24', '#ffc04a'].map(C), sun = V(-0.52, 0.62, 0.42).normalize();
+    // painted as a few great masses: gold where the sun strikes the crown, wine-dark beneath and within
+    const mass = tips.map((t) => { let n = 0; const c = V(); for (const o of tips) if (o.p.distanceTo(t.p) < 1.9) { c.add(o.p); n++; } return c.divideScalar(n); }), heart = V(); for (const t of tips) heart.addScaledVector(t.p, 1 / tips.length);
     tips.forEach((t, i) => {
-      const s = t.s * 1.1, high = clamp((t.p.y - 15) / 5.4 + (t.p.x - 1.5) * 0.05 + (r() - 0.5) * 0.6, 0, 0.999);
+      const s = t.s * 1.22, high = clamp(0.46 + a3.subVectors(t.p, heart).dot(sun) * 0.13 + b3.subVectors(t.p, mass[i]).dot(sun) * 0.34 + (r() - 0.5) * 0.12, 0, 0.999), at = high * 4, i0 = Math.floor(at);
       im.setMatrixAt(i, M.compose(t.p, Q.setFromEuler(new THREE.Euler(r() * 0.8, r() * 6.3, r() * 0.8)), V(s, s * 0.8, s)));
-      im.setColorAt(i, tones[Math.floor(high * 4 + r())].clone().multiplyScalar(0.82 + r() * 0.36));
+      im.setColorAt(i, tones[i0].clone().lerp(tones[Math.min(4, i0 + 1)], smooth(0.25, 0.75, at - i0)).multiplyScalar(0.94 + r() * 0.12));
     });
     im.castShadow = true; im.frustumCulled = false; head.add(im);
     this.leafTips = tips.map((t) => t.p);
@@ -403,7 +405,7 @@ export class BeastBody {
     // glass lanterns hung on the horn of bone by the elves
     const iron = new THREE.MeshLambertMaterial({ color: '#6b5532' });
     for (const [b, t, n] of [[17, 0.96, 4], [16, 0.35, 5], [15, 0.62, 4], [9, 0.5, 4], [12, 0.8, 3]]) {
-      const st = this.strand('head', on(b, t), n, 0.22, 0.02, '#4a3d28', 'cord', 3), g = new THREE.Group();
+      const st = this.strand('head', on(b, t), n, 0.22, 0.045, '#3a2d1c', 'cord', 3), g = new THREE.Group();
       g.add(new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.16, 6).translate(0, 0.27, 0), iron), new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.15, 0.1, 6).translate(0, -0.23, 0), iron),
         new THREE.Mesh(new THREE.OctahedronGeometry(0.2, 1), new THREE.MeshBasicMaterial({ color: '#ffcf6a', toneMapped: false })), this.glow(1.25, 0.5));
       this.scene.add(g); st.end = g;
@@ -460,13 +462,13 @@ export class BeastBody {
     this.clods = bits(new THREE.DodecahedronGeometry(1, 0).scale(1, 0.6, 0.85), new THREE.MeshLambertMaterial(), 90);
     this.flash = this.glow(1, 0); this.scene.add(this.flash);
   }
-  /** One long stroke of a dry brush: full where it is set down, streaked and thin where it lifts. */
+  /** One curl of breath as a brush would lay it: a round loaded head, a ragged tail that thins out behind. */
   private dab() {
     const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c = cv.getContext('2d')!, r = rng(19);
-    for (let i = 0; i < 46; i++) {
-      const y = 64 + (r() + r() + r() - 1.5) * 34, off = Math.abs(y - 64) / 34, x0 = 8 + r() * 22 + off * 18, x1 = 122 - r() * 34 - off * 26, w = 3 + r() * 7 * (1 - off * 0.5), v = 222 + Math.floor(r() * 33);
-      const g = c.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, `rgba(${v},${v},${v},0)`); g.addColorStop(0.16, `rgba(${v},${v},${v},.3)`); g.addColorStop(0.62, `rgba(${v},${v},${v},.2)`); g.addColorStop(1, `rgba(${v},${v},${v},0)`);
-      c.strokeStyle = g; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(x0, y); c.quadraticCurveTo((x0 + x1) / 2, y + (r() - 0.5) * 9, x1, y + (r() - 0.5) * 12); c.stroke();
+    for (let i = 0; i < 70; i++) {
+      const u = Math.pow(r(), 0.8), x = lerp(92, 26, u) + (r() - 0.5) * 12, R = lerp(24, 9, u) * (0.7 + r() * 0.5), y = 64 + (r() + r() - 1) * lerp(24, 15, u) + Math.sin(u * 5) * 6, v = 214 + Math.floor(r() * 41), g = c.createRadialGradient(x, y, R * 0.25, x, y, R);
+      g.addColorStop(0, `rgba(${v},${v},${v},.17)`); g.addColorStop(0.75, `rgba(${v},${v},${v},.1)`); g.addColorStop(1, `rgba(${v},${v},${v},0)`);
+      c.fillStyle = g; c.beginPath(); c.ellipse(x, y, R * 1.25, R, (r() - 0.5) * 0.8, 0, 6.283); c.fill();
     }
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
   }
@@ -515,7 +517,7 @@ export class BeastBody {
         if (m.p.y < g + m.s * 0.3) { m.p.y = g + m.s * 0.3; if (m.sap || m.v.length() < 2.2) { m.down = true; if (m.sap) m.p.y = g + 0.02; } else { m.v.y = Math.abs(m.v.y) * 0.32; m.v.x *= 0.55; m.v.z *= 0.55; m.spin *= 0.5; } }
       }
       // a drop is drawn out as it falls and spreads where it lands
-      if (m.sap) { const k = m.down ? smooth(0, 0.5, m.age - 0.6) : 0; Q.identity(); M.compose(m.p, Q, V(m.s * lerp(0.9, 3.2, k), m.down ? 0.05 : m.s * (0.8 + Math.abs(m.v.y) * 0.16), m.s * lerp(1.3, 4.4, k)).multiplyScalar(end || 0.0001)); }
+      if (m.sap) { const k = m.down ? smooth(0, 0.5, m.age - 0.6) : 0; Q.identity(); M.compose(m.p, Q, V(m.s * lerp(0.9, 3.2, k), m.down ? 0.05 : m.s * (0.9 + Math.min(1.1, Math.abs(m.v.y) * 0.1)), m.s * lerp(0.9, 3.4, k)).multiplyScalar(end || 0.0001)); }
       else M.compose(m.p, Q.setFromAxisAngle(m.axis, m.turn), V(m.s, m.s, m.s).multiplyScalar(end || 0.0001));
       o.im.setMatrixAt(i, M);
     });
@@ -652,8 +654,8 @@ export class BeastBody {
 
   private drift(dt: number) {
     const b = this.beast;
-    if (this.r() < dt * (b.speed > 0.5 ? 4 : 1.5)) this.shed(1);
-    for (const o of b.blows) this.shed(o.kind === 'crash' ? 45 : o.kind === 'root' ? 5 : 2, o.kind === 'crash' ? 3 : 0);
+    if (this.r() < dt * (b.speed > 0.5 ? 1.2 : 0.6)) this.shed(1);
+    for (const o of b.blows) this.shed(o.kind === 'crash' ? 30 : o.kind === 'root' ? 5 : 2, o.kind === 'crash' ? 3 : 0);
     const e = new THREE.Euler();
     this.leaves.forEach((l, i) => {
       if (l.s > 0) {

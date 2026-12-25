@@ -485,7 +485,7 @@ function lock(p0: Vector3, dir: Vector3, len: number, fat: number, o: { bone?: B
   const ruff = (t: number, n: number, from: number, to: number, len: number, fat: number) => {
     for (let i = 0; i < n; i++) {
       const g = lerp(from, to, (i + (r() - 0.5) * 0.35) / (n - 1)), c = t < 0 ? NECK[0].clone().add(V(0, t * 1.5, t * 0.5)) : neckAt.getPointAt(clamp(t + (r() - 0.5) * 0.05, 0, 1));
-      const edge = smooth(to - 0.75, to + 0.1, g); if (r() < edge * 0.45) continue;
+      const edge = smooth(to - 0.75, to + 0.1, g); if (t > 0 && r() < edge * 0.45) continue;
       const p = c.clone().addScaledVector(F, Math.cos(g) * lerp(2.2, 0.95, smooth(0.55, 0.85, t))).add(V(Math.sin(g) * 2.2, 0, 0)); if (solid(p.x, p.y, p.z) < 0) continue;
       const nk = neckAt.getTangentAt(clamp(t, 0, 1));
       const keel = t < 0.3 ? lerp(1.32, 0.78, smooth(0.1, 1.7, Math.abs(g + 0.25))) : 1;
@@ -494,7 +494,7 @@ function lock(p0: Vector3, dir: Vector3, len: number, fat: number, o: { bone?: B
   };
   // in tiers, each lying over the one below; laid from the bottom up
   const row = (t: number, n: number, from: number, to: number, len: number, fat: number) => ruff(t, n, from, to, len, fat);
-  row(-0.5, 9, -2.0, 1.45, 1.35, 0.36); row(-0.18, 11, -2.3, 1.4, 1.7, 0.36); row(0.08, 12, -2.6, 1.4, 1.9, 0.36); row(0.24, 12, -2.7, 1.35, 1.8, 0.34);
+  row(-0.5, 9, -2.0, 0.55, 1.35, 0.36); row(-0.18, 11, -2.3, 1.4, 1.7, 0.36); row(0.08, 12, -2.6, 1.4, 1.9, 0.36); row(0.24, 12, -2.7, 1.35, 1.8, 0.34);
   row(0.4, 12, -2.8, 1.35, 1.7, 0.32); row(0.55, 13, -2.9, 1.3, 1.55, 0.29); row(0.7, 12, -2.9, 1.3, 1.35, 0.26); row(0.84, 11, -2.9, 1.25, 1.1, 0.22); row(0.96, 8, -2.4, 1.2, 0.85, 0.18);
   // the crest, swept back over the withers on the side the tree has left bare
   for (let i = 0; i < 9; i++) { const t = i / 8, c = neckAt.getPointAt(1 - t * 0.95); lock(onSkin(c.clone().add(V(-0.32 - t * 0.35, 1.2, -1.2))), V(-0.42, -0.42, -0.8), lerp(0.9, 1.8, t), lerp(0.2, 0.36, t), { out: 0.34, tone: r() }); }
@@ -512,9 +512,9 @@ function lock(p0: Vector3, dir: Vector3, len: number, fat: number, o: { bone?: B
   for (let i = 0; i < 15; i++) { const u = Math.floor(i / 3) / 4, q = (i % 3) - 1; lock(onSkin(V(q * 0.2, lerp(7.4, 8.3, u), lerp(-5.8, -5.5, u))), V(q * 0.22, -0.86, -0.46), lerp(0.85, 1.3, r()), lerp(0.2, 0.13, u), { bone: 'tail', out: 0.16, tone: 0.55 + r() * 0.4, sag: 0.12, thin: true }); }
   for (let i = 0; i < 9; i++) lock(onSkin(V(-1.4 + (r() - 0.5) * 0.4, lerp(5.9, 4.5, i / 8), 2.05 + (i / 8) * 0.25)), V((r() - 0.5) * 0.2, -1, -0.25), lerp(0.95, 0.6, i / 8) * lerp(0.8, 1.2, r()), 0.2, { bone: 'radR', out: 0.18, tone: 0.35 + r() * 0.4, thin: true });
   // feathering over the hooves: it starts high and thin down the back of the leg, and spills over the hoof
-  for (const [x, z, bone, thick] of [[-1.36, 2.85, 'canR', 0.8], [1.24, -4.25, 'metL', 1.1], [-1.24, -4.25, 'metR', 0.95]] as [number, number, BoneName, number][]) for (const [y, n, len] of [[2.7, 4, 0.7], [2.25, 6, 0.8], [1.8, 9, 0.85], [1.4, 10, 0.9]]) for (let i = 0; i < n; i++) {
+  for (const [x, z, bone, thick] of [[-1.36, 2.85, 'canR', 0.8], [1.24, -4.25, 'metL', 1.1], [-1.24, -4.25, 'metR', 0.95]] as [number, number, BoneName, number][]) for (const [y, n, len] of [[3.15, 3, 0.75], [2.7, 5, 0.85], [2.25, 7, 0.85], [1.8, 9, 0.85], [1.4, 10, 0.9]]) for (let i = 0; i < n; i++) {
     const spread = y > 2.5 ? 0.9 : y > 2 ? 1.5 : 3.14, a = -Math.PI / 2 + ((i + 0.5 + (r() - 0.5) * 0.7) / n - 0.5) * 2 * spread, back = 0.5 - 0.5 * Math.sin(a);
-    lock(onSkin(V(x + Math.cos(a) * 0.5, y + (r() - 0.5) * 0.3, z + Math.sin(a) * 0.5)), V(Math.cos(a) * 0.14, -1, Math.sin(a) * 0.14 - 0.08), len * thick * lerp(0.55, 1.2, back) * lerp(0.65, 1.25, r()), lerp(0.1, 0.19, r()), { bone, out: 0.05 + r() * 0.16, tone: 0.55 + r() * 0.45, sag: 0.05 });
+    lock(onSkin(V(x + Math.cos(a) * 0.5, y + (r() - 0.5) * 0.3, z + Math.sin(a) * 0.5)), V(Math.cos(a) * 0.14, -1, Math.sin(a) * 0.14 - 0.08), len * thick * lerp(0.55, 1.2, back) * lerp(0.65, 1.25, r()), lerp(0.1, 0.19, r()) * (y > 2.5 ? 0.6 : 1), { bone, out: (y > 2 ? 0.02 : 0.05) + r() * (y > 2 ? 0.06 : 0.16), tone: 0.55 + r() * 0.45, sag: 0.05 });
   }
 }
 
@@ -600,7 +600,7 @@ const P: number[] = [], N: number[] = [], C: number[] = [], X: number[] = [], F:
 const col = (s: string) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16) / 255);
 const mixc = (a: number[], b: number[], t: number) => { const k = clamp(t, 0, 1); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; };
 const RUST = col('#8f5a38'), UMBER = col('#66432f'), GOLDEN = col('#bd8f58'), SOOT = col('#4f3426'), CREAM = col('#ead9b6'), SILVER = col('#cdbfa2'), SHADE = col('#7d6a55');
-const WOOD = col('#84705a'), WOODD = col('#38281d'), PALE = col('#cfc3a6'), HEARTWOOD = col('#552710'), BONE = col('#e2d3ae'), BONED = col('#8a6c48'), HOOF = col('#4a3a30'), NOSE = col('#4a3832'), PINK = col('#4a221d'), TONGUE = col('#a35a50'), LIP = col('#4a342b'), SOCKET = col('#4b2c1f'), EARIN = col('#7d4f3c'), PIT = col('#1d110e'), HOAR = col('#d9cfbb');
+const WOOD = col('#84705a'), WOODD = col('#38281d'), PALE = col('#cfc3a6'), HEARTWOOD = col('#552710'), BONE = col('#f1ebdb'), BONED = col('#77654f'), HOOF = col('#4a3a30'), NOSE = col('#4a3832'), PINK = col('#4a221d'), TONGUE = col('#a35a50'), LIP = col('#4a342b'), SOCKET = col('#4b2c1f'), EARIN = col('#7d4f3c'), PIT = col('#1d110e'), HOAR = col('#d9cfbb');
 const bark0 = BONE_INDEX.earL, bark1 = BONE_INDEX.earR;
 const poll = h(0, 0, 0);
 for (const part of parts) {
@@ -635,6 +635,12 @@ for (const part of parts) {
     let c = mixc(RUST, UMBER, smooth(7.2, 5.2, y + (drift - 0.5) * 1.6));
     c = mixc(c, GOLDEN, smooth(0.42, 0.72, drift) * 0.75 * smooth(6.2, 8.2, y) + smooth(0.55, 0.75, patch) * 0.25);
     c = mixc(c, SOOT, smooth(5.0, 3.4, y + (drift - 0.5)) * 0.85);
+    // light and shadow painted into the coat: furrows between the muscles are dark and cool, swells and backs of the forms catch the sun
+    if (y < 9.6 && bark < 0.5) {
+      const o = 0.34, deep = clamp((o - field(x + n.x * o, y + n.y * o, z + n.z * o, ...q)) / 0.2, 0, 1), swell = clamp((field(x - n.x * o, y - n.y * o, z - n.z * o, ...q) + o) / 0.16, 0, 1);
+      c = mixc(c, [0.2, 0.115, 0.1], deep * 0.78); c = mixc(c, [0.76, 0.5, 0.3], swell * 0.42 * smooth(-0.35, 0.5, n.y + 0.25)); c = mixc(c, [0.27, 0.15, 0.115], smooth(-0.05, -0.75, n.y) * 0.6);
+      c = mixc(c, [0.78, 0.56, 0.36], smooth(0.45, 0.95, n.y) * smooth(-0.6, -2.2, z) * 0.34);
+    }
     const neck = smooth(3.4, 4.9, z + (y - 8) * 0.2 + (drift - 0.5)) * smooth(5.0, 6.2, y);
     c = mixc(c, SHADE, neck * 0.85);
     c = mixc(c, CREAM, smooth(-4.5, -5.0, z) * smooth(6.4, 7.3, y) * 0.9);
@@ -703,7 +709,7 @@ for (const l of locks) {
     else { let best = 1e9; const near: [Prim, number][] = []; for (const q of prims) if (q.mat !== 'root' && p.x > q.lo[0] - 1.5 && p.x < q.hi[0] + 1.5 && p.y > q.lo[1] - 1.5 && p.y < q.hi[1] + 1.5 && p.z > q.lo[2] - 1.5 && p.z < q.hi[2] + 1.5) { const d = dist(q, p.x, p.y, p.z); best = Math.min(best, d); near.push([q, d]); } pull = new Map(follow(near.map((n) => n[0]), near.map((n) => n[1]), best, 5.5, p.y, p.z).top); }
     const top = [...pull].sort((a, b) => b[1] - a[1]).slice(0, 4), sum = top.reduce((a, b) => a + b[1], 0), si = [0, 0, 0, 0], sw = [0, 0, 0, 0]; let left = 255;
     top.forEach(([b, v], j) => { si[j] = b; sw[j] = Math.round((v / sum) * 255); left -= sw[j]; }); sw[0] += left; w.push(sw);
-    const pale = l.bone === 'tail' || (l.bone ?? '').startsWith('can') || (l.bone ?? '').startsWith('met') ? smooth(0.05, 0.55, u + (l.tone - 0.7) * 0.4) : smooth(1.9, 3.3, p.z + (p.y - 8) * 0.3);
+    const pale = l.bone === 'tail' ? smooth(-0.9, 0.25, u) : (l.bone ?? '').startsWith('can') || (l.bone ?? '').startsWith('met') ? smooth(0.05, 0.55, u + (l.tone - 0.7) * 0.4) : smooth(1.9, 3.3, p.z + (p.y - 8) * 0.3);
     for (let j = 0; j < K; j++) {
       const g = (j / K) * 6.283, cx = Math.cos(g), up = Math.sin(g), top2 = up > 0 ? 0.46 * Math.pow(up, 1.3) : 0.12 * up;
       const q = p.clone().addScaledVector(s, cx * wide).addScaledVector(o, top2 * wide), n = o.clone().multiplyScalar(up > 0 ? 0.55 + up : -1).addScaledVector(s, cx * 0.95).normalize();

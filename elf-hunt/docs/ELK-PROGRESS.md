@@ -135,3 +135,9 @@ What they agreed on, and the work list for round 6:
 5. Stuck-on fur: tail, lone chest tuft, fetlock collars. Bone antler lost behind the crown; crown too evenly noisy.
 6. Cracks of light even in width, with stray hairlines; sap falls as sticks; leaves swarm over the haunch and heart.
 Keep: split design, root foot, seedling heart and its flare, staging of the fall and the rise.
+
+Round 6, done: hindquarters rebuilt (hip point, flank hollow, two-part thigh, tapering shank, free tendon, heel, longer cannon, dock and
+tail); light and shadow painted into the coat; it steps its forefeet back and sits propped on an upright trunk leg, slower; chest falls
+forward over the kneeling knee, root foot spread behind; knee rides over the hoof when folding; deeper breathing when down, surges in the
+call, more sway and roll in the walk; crown in great masses of gold and wine red; paler bone horn twisted to face the right side; cracks of
+light of varied width, none at rest; soft curls of breath; rounder sap; fewer leaves. Worst jump when a leg breaks 0.153 (limit now 0.2).

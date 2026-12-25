@@ -12,7 +12,7 @@ const NOISE = `
                mix(mix(h31(i+vec3(0,0,1)), h31(i+vec3(1,0,1)), f.x), mix(h31(i+vec3(0,1,1)), h31(i+vec3(1,1,1)), f.x), f.y), f.z); }
   float ridge(vec3 p){ return 1. - abs(n31(p) * 2. - 1.); }
   // cracks run where this is zero; divided by its slope it tells how many metres away the crack is
-  float split(vec3 p){ return n31(p * vec3(1.5, .62, 1.5) + (n31(p * 1.3) - .5) * 1.5) - .5; }`;
+  float split(vec3 p){ vec3 q = p + (vec3(n31(p * 1.1), n31(p * 1.1 + 31.), n31(p * 1.1 + 57.)) - .5) * 1.7; return n31(q * vec3(1.35, .45, 1.35)) * .72 + n31(q * vec3(3.1, 1.2, 3.1) + 13.) * .28 - .5; }`;
 /** Signs the elves have painted on its bare right side, worn thin by years of rain. */
 const SIGNS = `
   float band(float d, float w){ return smoothstep(w, w * .55, abs(d)); }
@@ -99,12 +99,12 @@ export function hide(uni: Uni, fur: boolean) {
             float l0 = split(vRest), e = .035; vec3 slope = vec3(split(vRest + vec3(e, 0., 0.)), split(vRest + vec3(0., e, 0.)), split(vRest + vec3(0., 0., e))) - l0;
             float cd = abs(l0) / max(length(slope) / e, .12);
             // here and there the bark is thin: there the crack gapes, and it runs out to a hair at both ends
-            float where = smoothstep(.45 - uCall * .16, .72, n31(vRest * .85 + 3.)) * smoothstep(1., .72, vAo) * (1. - vExt.y * .6);
-            float wd = (.012 + .05 * n31(vRest * 2.3 + 11.)) * where * (.55 + .45 * uCall), px = dist * .0011, w = max(wd, px), thin = wd / w;
-            float wave = pow(.5 + .5 * sin(uPulse - dh * 1.1), 3.), hot = reach * smoothstep(0., .3, where) * (.3 + .7 * wave + uCall * (.5 + .8 * wave));
+            float where = smoothstep(.5 - uCall * .2, .74, n31(vRest * .85 + 3.) * .7 + n31(vRest * 2.1 + 7.) * .3) * smoothstep(1., .72, vAo) * (1. - vExt.y * .6);
+            float wd = (.004 + .085 * pow(n31(vRest * 1.7 + 11.), 2.)) * where * (.55 + .45 * uCall), px = dist * .0011, w = max(wd, px), thin = wd / w;
+            float wave = pow(.5 + .5 * sin(uPulse - dh * 1.1), 3.), hot = reach * smoothstep(0., .3, where) * (.3 + .7 * wave + uCall * (.5 + .8 * wave)), awake = clamp(uCall * 2. + uOpen, 0., 1.);
             // the lips of the crack are charred, its edges glow orange, and its depth is almost white
             diffuseColor.rgb *= 1. - .72 * smoothstep(w * 4.5, w, cd) * thin * reach;
-            seam = smoothstep(w * 1.25, w * .55, cd) * thin * hot; white = smoothstep(w * .75, 0., cd) * hot;
+            seam = smoothstep(w * 1.25, w * .55, cd) * thin * hot * awake; white = smoothstep(w * .75, 0., cd) * hot * awake * smoothstep(.012, .04, wd);
             halo = (exp(-cd * 11.) * .75 + exp(-cd * 3.2) * .3) * where * hot * (.35 + uCall);
           }
         }`}

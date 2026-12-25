@@ -497,7 +497,7 @@ export class Beast {
     const pitch = this.slope - 0.035 * (1 - Math.min(1, K + S)) + Math.sin(g * 2 + 0.9) * 0.034 * go + this.give.y + K * TILT - S * LEAN + this.flinch.z * 0.05 + (K + S) * Math.sin(this.lungs) * 0.028 - this.inhale * 0.14 - spent * 0.045 + this.heave * (K > S ? 0.05 : -0.04) + hitch * (this.hurt?.front ? -0.05 : 0.05) + this.call * (0.045 + 0.006 * Math.sin(t * 29) + 0.03 * Math.sin((CALL - this.moodT) * 2.2)) + this.spare.y;
     const shake = this.shiver > 0 ? Math.sin(t * 11.5 - 0.8) * 0.04 * smooth(0, 0.7, this.shiver) * smooth(1.5, 0.9, this.shiver) : 0;
     const roll = this.bank + this.give.z + Math.sin(g + 0.5) * 0.07 * go * (1 + Math.min(1, this.limp / 3) * 0.8) - this.lame * Math.max(0.24 * K, 0.17 * S) + this.lame * hitch * 0.06 + this.raised * 0.05 - this.flinch.x * 0.07 + shake + this.call * Math.sin((CALL - this.moodT) * 1.5) * 0.045 + this.spare.x;
-    const sway = Math.sin(g + 0.5) * 0.52 * go + this.flinch.x * -0.25 + this.lame * 0.25 * Math.max(K, S) - this.raised * 0.4, back2 = 0.2 - S * BACK - this.inhale * 0.95 + this.call * 0.75 - spent * 0.3 + K * 0.75 - gather * 0.42 + shove * 0.2;
+    const sway = Math.sin(g + 0.5) * 0.52 * go + this.flinch.x * -0.25 + this.lame * 0.25 * Math.max(K, S) - this.raised * 0.4, back2 = 0.2 - S * BACK - this.inhale * 0.95 + this.call * 0.75 - spent * 0.3 + K * 1.8 - gather * 0.42 + shove * 0.2;
     const breath = Math.sin(this.lungs) * (1 + this.pain * 2.6), swell = this.inhale * 9 - this.call * (1.2 - 1.5 * Math.sin(t * 23) - 1.2 * Math.sin((CALL - this.moodT) * 2.2));
     f.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)); r.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
     f.y = -Math.tan(pitch); f.normalize();
