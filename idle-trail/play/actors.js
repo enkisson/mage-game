@@ -53,7 +53,7 @@ function eagleBody(B){const c='#7a4e2c',d='#5a3820',w='#f6f0e2',y='#f2b02e';B.ba
   B.ball(.36,w,0,.2,.8,{sq:[.9,.95,1.1],ry:0});B.ball(.35,w,0,.34,1.12,{});B.cone(.15,.42,5,y,0,.3,1.38,{rx:1.65});B.cone(.08,.2,4,'#d9931f',0,.2,1.66,{rx:2.7});for(const q of[-1,1]){B.ball(.06,'#20242e',q*.26,.42,1.3,{d:0});B.box(.05,.05,.22,d,q*.25,.49,1.26,{rx:.25});
     B.ball(.2,d,q*.24,-.42,-.1,{sq:[.8,1.3,.9]});B.beam([q*.24,-.55,0],[q*.25,-.95,.15],.07,y);for(let k=-1;k<=1;k++)B.beam([q*.25,-.93,.15],[q*.25+k*.12,-1.12,.34],.045,y)}}
 export function makeEagle(mk){const g=mk(eagleBody),W=[-1,1].map(q=>{const a=mk(B=>wingPart(B,q,false),21),b=mk(B=>wingPart(B,q,true),22);a.position.set(q*.3,.2,.1);b.position.set(q*(INNER-.03),0,0);a.add(b);g.add(a);return{q,a,b}});
-  g.flap=(u,k=1)=>{const s=Math.sin(u),c=Math.sin(u-.95);for(const{q,a,b}of W){a.rotation.set(.1*Math.cos(u)*k,0,q*(.16+.5*k*s));b.rotation.set(0,q*-.12*k*Math.max(0,-s),q*(-.12+.42*k*c))}};g.flap(0,.3);return g}
+  g.flap=(u,k=1,up=0)=>{const s=Math.sin(u),c=Math.sin(u-.95);for(const{q,a,b}of W){a.rotation.set(.1*Math.cos(u)*k,0,q*(.16+up+.5*k*s));b.rotation.set(0,q*-.12*k*Math.max(0,-s),q*(-.12+.42*k*c))}};g.flap(0,.3);return g}
 // A dragon that passes over the country now and then. Faces +z, wings open to about 9 across before scaling.
 const DR={skin:'#b8322b',dark:'#7d1f2b',belly:'#f0b45c',horn:'#f4e6c4',web:'#e2653a',web2:'#c9472f'};
 function dragonBody(B){const{skin,dark,belly,horn}=DR,N=[[0,.1,-1.2],[0,.12,-.2],[0,.1,.8],[0,.5,1.6],[0,1.0,2.2],[0,1.15,2.8]],T=[[0,.1,-1.1],[0,0,-2.2],[.15,-.15,-3.3],[0,-.05,-4.4],[-.2,.25,-5.4]];
@@ -67,4 +67,4 @@ function dragonWing(B,q,outer){const{dark,horn,web,web2}=DR,t=(a,b,c,k)=>{for(co
   if(!outer){B.beam([0,0,.4],[q*DW,.1,.75],.13,dark,{t2:.1});t([0,0,.4],[DW,.08,.75],[DW,0,-1.5],web);t([0,0,.4],[DW,0,-1.5],[1.1,-.03,-1.15],web2);t([0,0,.4],[1.1,-.03,-1.15],[0,0,-1.25],web)}
   else{const F=[[2.9,.05,.1],[2.5,0,-1.35],[1.4,-.02,-2.15],[0,-.1,-2.25]],o=[0,-.02,0];B.cone(.1,.4,4,horn,0,.05,.15,{rx:.6});F.forEach((f,i)=>{if(i<3)B.beam([0,0,0],[q*f[0],f[1],f[2]],.07,dark,{t2:.03});const n=F[i+1];if(n){const m=[(f[0]+n[0])*.42,-.03,(f[2]+n[2])*.42];t(o,f,m,i%2?web2:web);t(o,m,n,i%2?web:web2)}})}}
 export function makeDragon(mk){const g=mk(dragonBody),W=[-1,1].map(q=>{const a=mk(B=>dragonWing(B,q,false),31),b=mk(B=>dragonWing(B,q,true),32);a.position.set(q*.4,.4,.3);b.position.set(q*DW,.1,.75);a.add(b);g.add(a);return{q,a,b}});
-  g.flap=(u,k=1)=>{const s=Math.sin(u),c=Math.sin(u-.9);for(const{q,a,b}of W){a.rotation.set(0,0,q*(.2+.5*k*s));b.rotation.set(0,q*-.15*k*Math.max(0,-s),q*(-.16+.45*k*c))}};g.flap(0,.4);return g}
+  g.flap=(u,k=1,up=0)=>{const s=Math.sin(u),c=Math.sin(u-.9);for(const{q,a,b}of W){a.rotation.set(0,0,q*(.2+up+.5*k*s));b.rotation.set(0,q*-.15*k*Math.max(0,-s),q*(-.16+.45*k*c))}};g.flap(0,.4);return g}

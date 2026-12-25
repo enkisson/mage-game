@@ -32,7 +32,7 @@ export function elder(B,t,o={}){
     if(t>=2){B.cyl(1.7,1.6,.15,8,C.plank,.3,H*.92,.6);if(!B.play)B.beam([-1.5,H*1.1,1.2],[-1.5,1,1.4],.05,'#cdb083');if(!B.play)B.box(.7,.08,.3,C.plank,-1.5,.95,1.4)}hero(B,'ranger',R*.9+.25,H*.34,R*.75+.5,.6+Math.PI,1.12);hero(B,'knight',2.3,0,3.4,-2.6,1.12);hero(B,'wizard',1,0,4.8,-2.9,1.12);return}
   // spiral stair
   const top=H*.92,turns=t<10?1.6:t<20?2.1:2.6,N=Math.round(turns*(t<10?22:28)),sr=y=>rad(clamp(y/H))+.72*(t>=20?1.15:1),step=[];
-  for(let i=0;i<=N;i++){const a=1.3+i/N*turns*6.28,y=.2+i/N*top,r=sr(y),x=Math.cos(a)*r,z=Math.sin(a)*r;step.push([x,y,z,a]);const w=t>=15?1.9:1.6;B.box(w,.13,.62+R*.12,t>=20?'#e6e2d6':B.pick([C.plank,'#94663e','#b98a58']),x,y,z,{ry:-a});if(i%3===0){const X=Math.cos(a)*(r+w*.46),Z=Math.sin(a)*(r+w*.46);B.box(.09,.95,.09,t>=20?C.gold:C.woodD,X,y,Z,{ry:-a});if(t>=6&&i%9===0)B.lantern(X,y+.95,Z,1.15,t>=20?'#ffe28a':'#ffb545')}
+  for(let i=0;i<=N;i++){const a=1.3+i/N*turns*6.28,y=.2+i/N*top,r=sr(y),x=Math.cos(a)*r,z=Math.sin(a)*r;step.push([x,y,z,a]);const w=t>=15?1.9:1.6;B.box(w,.13,.62+R*.12,t>=20?(i%2?'#cbc2ae':'#d6cebc'):B.pick([C.plank,'#94663e','#b98a58']),x,y,z,{ry:-a});if(i%3===0){const X=Math.cos(a)*(r+w*.46),Z=Math.sin(a)*(r+w*.46);B.box(.09,.95,.09,t>=20?C.gold:C.woodD,X,y,Z,{ry:-a});if(t>=6&&i%9===0)B.lantern(X,y+.95,Z,1.15,t>=20?'#ffe28a':'#ffb545')}
     if(B.play&&t>=8&&i%5===0)B.light(Math.cos(a)*(r+.8),y+1.3,Math.sin(a)*(r+.8),t>=20?'#ffe0a0':'#ffbe70',1.3,5.5);
     if(i%5===2)B.beam([Math.cos(a)*(r-.6),y-.9,Math.sin(a)*(r-.6)],[Math.cos(a)*(r+.5),y,Math.sin(a)*(r+.5)],.12,C.woodD)}
   B.tube(step.filter((_,i)=>i%3===0).map(([x,y,z,a])=>[Math.cos(a)*(sr(y)+.75),y+.95,Math.sin(a)*(sr(y)+.75)]),.05,4,t>=20?C.gold:'#cdb083',{seg:N});

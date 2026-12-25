@@ -22,7 +22,7 @@ export function makeWeather({U,sun,amb,scene}){const cur=F.day.slice(),tmp=F.day
   return{objects:[rain,bm],tone:null,get storm(){return storm},get night(){return clamp((cur[5]-1.35)/.5)},get clock(){return clock},set clock(v){clock=v},set force(v){want=v;left=v?1e9:0},
     // ride: a look the ride asks for, and how much of it
     update(dt,o){const{camPos,ride,rideW,calm,target,thunder}=o;clock=(clock+dt)%LEN;let t=clock,i=0;while(t>DAY[i][1])t-=DAY[i++][1];const fade=ss(DAY[i][1]-14,DAY[i][1],t);mix(F[DAY[i][0]],F[DAY[(i+1)%DAY.length][0]],fade,cur);
-      if(left>0){left-=dt;if(left<=0){want=0;next=140+Math.random()*160}}else if((next-=dt)<=0){want=1;left=34+Math.random()*16}
+      if(left>0){left-=dt;if(left<=0){want=0;next=140+Math.random()*160}}else if((next=o.young?Math.max(next,40):next-dt)<=0){want=1;left=34+Math.random()*16}
       storm+=clamp(want-storm,-dt/6,dt/6);if(storm>0){mix(cur,F.rain,storm*(DAY[i][0]==='night'?.35:.9),cur)}
       if(storm>.7&&(boltIn-=dt)<=0){boltIn=3.5+Math.random()*7;strike(target(),camPos);thunder()}
       if(bolt>0){bolt=Math.max(0,bolt-dt*3.2);bm.visible=true;bm.material.opacity=bolt>.75||bolt<.5?Math.min(1,bolt*1.4):.15}else bm.visible=false;

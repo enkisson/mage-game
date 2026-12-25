@@ -10,7 +10,7 @@ import {BEHIND} from './routes.js';
 import {inStyle} from './ways.js';
 
 export const THRILLS=[{at:1,name:'Leap the campfire'},{at:3,name:'Storm of arrows'},{at:5,name:'Under the war beast'},{at:8,name:'Goblin bounce'},{at:11,name:'Catapult launch'},{at:14,name:'Troll toss'},{at:17,name:'Chased by explosions'},{at:20,name:'Dodge the green fire'},{at:30,name:'Final boss: Grumgar'}];
-export const LOOKS=[[1,'Goblin campfire'],[5,'Goblin camp'],[10,'Palisade fort'],[13,'Troll fort'],[15,'War hall'],[20,'Stone fortress'],[25,'Mountain citadel'],[30,'Throne of Grumgar']];
+export const LOOKS=[[1,'Goblin campfire'],[5,'Goblin camp'],[7,'Skull gate'],[10,'Palisade fort'],[13,'Troll fort'],[15,'War hall'],[20,'Stone fortress'],[25,'Mountain citadel'],[30,'Throne of Grumgar']];
 const PI=Math.PI,blast=(t,at,z=1)=>[{t,at,n:18,kind:'blast',pw:z,sz:1.1*z},{t:t+.05,at,n:12,kind:'smoke',pw:z,sz:1.1*z},{t,at,n:18,kind:'ember',pw:.8*z,sz:1.1*z},{t,at,n:12,kind:'rock',pw:1.1*z,sz:z}];
 // where the run through the arrows ends, with room left for the beast and the goblins
 const ARR=(t,on)=>t<5?3.6:FORT(t)+(on(3)?on(4)?13.8:8.6:on(4)?12:6.8);
