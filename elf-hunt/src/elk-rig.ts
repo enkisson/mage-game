@@ -16,6 +16,7 @@ export const BONES = [
   'scapL', 'humL', 'radL', 'canL', 'hoofFL', 'scapR', 'humR', 'radR', 'canR', 'hoofFR',
   'femL', 'tibL', 'metL', 'hoofHL', 'femR', 'tibR', 'metR', 'hoofHR',
   'toe0', 'toe1', 'toe2', 'toe3', 'toe4',
+  'log',
 ] as const;
 export type BoneName = (typeof BONES)[number];
 export const BONE_INDEX = Object.fromEntries(BONES.map((b, i) => [b, i])) as Record<BoneName, number>;
@@ -49,6 +50,9 @@ export const JAW_REST = 0.36;
 export const HEART = V(0.98, 7.0, 0.05);
 /** The old trunk stands broken on the shoulders. It is hollow right down to the heart. */
 export const STUMP = { base: V(0.42, 8.7, 1.9), rim: V(0.3, 11.5, 1.35), r: 0.95 };
+
+/** The leg that is a trunk does not bend: one log runs from the elbow up into the shoulder and slides there, turning in burls of wood. */
+export const LOG = { top: V(1.35, 7.3, 2.85) };
 
 /** The root foot: five toes that clutch when it is lifted and spread to take hold of the ground. */
 export const TOES: { a: Vector3; b: Vector3 }[] = [

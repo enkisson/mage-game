@@ -254,7 +254,7 @@ export class BeastBody {
     const stump = this.pin('chest');
     this.stumpHalo = this.glow(2.4, 0.3); this.stumpHalo.position.copy(STUMP.rim).add(V(0, -0.45, 0.1)); stump.add(this.stumpHalo);
     this.beast.legs.forEach((l, i) => {
-      const K = knotOf(l.front, l.side), g = this.pin((l.front ? 'can' : 'met') + (l.side > 0 ? 'L' : 'R') as BoneName), broke = { value: 0 }, d = V(K.dir.x * l.side, K.dir.y, K.dir.z);
+      const K = knotOf(l.front, l.side), g = this.pin((l.front ? 'rad' : 'met') + (l.side > 0 ? 'L' : 'R') as BoneName), broke = { value: 0 }, d = V(K.dir.x * l.side, K.dir.y, K.dir.z);
       const m = new THREE.Mesh(this.gem(9, 20 + i * 3, 15), amber(this.uni, broke, 2.2)), at = V(K.at.x * l.side, K.at.y, K.at.z);
       m.position.copy(at).addScaledVector(d, -K.r * 0.3); m.quaternion.setFromUnitVectors(V(0, 0, 1), d); m.scale.set(K.r * 0.98, K.r * 1.12, K.r * 0.74);
       const halo = this.glow(1.9, 0.5); halo.position.copy(at).addScaledVector(d, K.r * 0.55);

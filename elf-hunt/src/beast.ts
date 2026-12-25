@@ -1,6 +1,6 @@
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import { UP, clamp, ease, lerp, noise, smooth, toward } from './math';
-import { BONES, BONE_INDEX, BoneName, CROWN, J, JAW_REST, POLL, STUMP, TOES, about, flex, girth, knotOf, low, mirror, onHead, palmAt, segment } from './elk-rig';
+import { BONES, BONE_INDEX, BoneName, CROWN, J, JAW_REST, POLL, LOG, STUMP, TOES, about, flex, girth, knotOf, low, mirror, onHead, palmAt, segment } from './elk-rig';
 import { Kind, Solid } from './solids';
 import { height, trail, World } from './world';
 
@@ -12,7 +12,7 @@ const FRONT_REACH = (J.shoulder.distanceTo(J.elbow) + J.elbow.distanceTo(J.carpu
 /** How far the body drops to put a knee on the ground, and how far it tips. */
 const FALL = 2.35, TILT = 0.36;
 /** When a hock breaks it goes right down onto its haunches: how far the body drops, how steeply it leans back, how far it slides. */
-const SEAT = 3.55, LEAN = 0.76, BACK = 2.2;
+const SEAT = 3.55, LEAN = 0.76, BACK = 2.5;
 /** The call: it draws breath, throws up its head, lets go, and sinks back. */
 const CALL = 7;
 
@@ -301,7 +301,7 @@ export class Beast {
       const failed = Math.max(this.kneel, this.sit), brace = this.brace(l);
       const lead = (this.stride * smooth(0.1, 0.8, this.stride) * cycle * (1 - SWING)) / 2;
       const givesWay = !l.front && Math.max(this.legs[2].down, this.legs[3].down) > RISE, near = l.side === this.lame;
-      if (givesWay) this.flat(rest.x * l.side * (near ? 1.25 : 1.9), near ? -3.2 : -2.9, p);
+      if (givesWay) this.flat(rest.x * l.side * (near ? 1.6 : 1.9), near ? -2.75 : -2.6, p);
       else this.flat(rest.x * l.side * 0.92, rest.z + lead * 0.96 + brace * 1.75, p);
       p.y = clamp(height(p.x, p.z), this.bodyY - 2.2, this.bodyY + 2.2);
       const off = Math.hypot(p.x - l.foot.x, p.z - l.foot.z);
@@ -500,7 +500,7 @@ export class Beast {
     const C = bend(E, F, L2, L3, fwd, new Vector3());
     if (K > 0) {
       // the hoof stays where it stands and the leg pitches forward over it, until the knee strikes the ground ahead
-      const k = smooth(0, 0.96, K), LF = len(J.fetF, J.hoofF), R0 = l.heavy ? 0.6 : 0.42;
+      const k = smooth(0, 0.96, K), LF = len(J.fetF, J.hoofF), R0 = l.heavy ? 0.78 : 0.5;
       const lean = (d: Vector3) => Math.atan2(d.dot(fwd), d.dot(UP)), aside = (d: Vector3) => d.dot(r) * (1 - k);
       const f0 = F.clone().sub(hoof), c0 = C.clone().sub(F), out = (from: Vector3, ang: number, side: number, L: number) => { const t = Math.sqrt(Math.max(0.01, L * L - side * side)); return from.clone().addScaledVector(UP, Math.cos(ang) * t).addScaledVector(fwd, Math.sin(ang) * t).addScaledVector(r, side); };
       F.copy(out(hoof, lerp(lean(f0), 1.27, k), aside(f0), LF));
@@ -512,6 +512,7 @@ export class Beast {
       E.copy(bend(S, C, L1, L2, pole, new Vector3()));
     }
     this.lay(l, bn, ['hum', 'rad', 'can', 'hoofF'], [J.shoulder, J.elbow, J.carpus, J.fetF, J.hoofF], [S, E, C, F, hoof]);
+    if (s > 0) segment(J.elbow, LOG.top, E, p.copy(LOG.top).applyMatrix4(this.bone('scapL')), r, this.bone('log'));
   }
 
   private hindleg(l: Leg, Sit: number) {
@@ -528,20 +529,23 @@ export class Beast {
     // keep the hock within the thigh's reach
     const far = (L1 + L2) * 0.985, over = C.distanceTo(H) - far;
     if (over > 0) { const C2 = bend(H, F, far, L3, w.copy(fwd).negate().clone(), new Vector3()); C.lerp(C2, smooth(0, 0.5, over)); }
-    const pole = fwd.clone().addScaledVector(r, s * 0.18);
+    const T = bend(H, C, L1, L2, fwd.clone().addScaledVector(r, s * 0.18), new Vector3());
     if (k > 0) {
-      // on its haunches: heel, cannon and hock lie along the ground, and the stifle stands up and out beside the belly
-      const LF = len(J.fetH, J.hoofH), splay = s * (near ? 0.16 : 0.5) * k, on = fwd.clone().applyAxisAngle(UP, splay);
-      const lean = (d: Vector3) => Math.atan2(d.dot(on), d.dot(UP)), aside = (d: Vector3) => d.dot(q.crossVectors(UP, on)) * (1 - k);
-      const out = (from: Vector3, ang: number, side: number, L: number) => { const t = Math.sqrt(Math.max(0.01, L * L - side * side)); return from.clone().addScaledVector(UP, Math.cos(ang) * t).addScaledVector(on, Math.sin(ang) * t).addScaledVector(q.crossVectors(UP, on), side); };
-      const f0 = F.clone().sub(hoof), c0 = C.clone().sub(F);
-      F.copy(out(hoof, lerp(lean(f0), -1.3, k), aside(f0), LF));
-      const g = out(F, -1.5, 0, L3), flat = -Math.acos(clamp((height(g.x, g.z) + 0.4 - F.y) / L3, -0.4, 0.6));
-      C.copy(out(F, lerp(lean(c0), flat, k), aside(c0), L3));
-      // the stifle stays ahead of the line from hip to hock however that line swings, so it can never flip over
-      pole.lerp(new Vector3().crossVectors(w.subVectors(C, H).normalize(), r).normalize(), smooth(0, 0.3, k)).addScaledVector(r, s * (near ? 0.4 : 0.8) * k);
+      // on its haunches: the thigh swings up beside the belly, the hoof stays flat, and the hock folds down behind them
+      const line = T.clone().sub(F).normalize(), back = C.clone().sub(F); back.addScaledVector(line, -back.dot(line)).normalize().lerp(fwd.clone().negate().addScaledVector(r, s * 0.22), smooth(0, 0.6, k));
+      const LF = len(J.fetH, J.hoofH), on = fwd.clone().applyAxisAngle(UP, s * (near ? 0.3 : 0.38) * k), side = new Vector3().crossVectors(UP, on), f0 = F.clone().sub(hoof);
+      const a = lerp(Math.atan2(f0.dot(on), f0.dot(UP)), -1.0, k), b = f0.dot(side) * (1 - k), t = Math.sqrt(Math.max(0.01, LF * LF - b * b));
+      F.copy(hoof).addScaledVector(UP, Math.cos(a) * t).addScaledVector(on, Math.sin(a) * t).addScaledVector(side, b);
+      // the thigh is raised just far enough for the hock to rest on the ground
+      const from = T.clone().sub(H).normalize(), to = new Vector3(), turn = new Quaternion(), low = 0.24 * smooth(0.4, 0.9, k), rest = 0.42 + Math.min(4, 8.5 * Math.max(0, 1 - Sit)), early = smooth(0, 0.7, Sit);
+      for (let n = 0, up = near ? 0.3 : 0.36; n < 6; n++) {
+        to.copy(fwd).addScaledVector(UP, up).addScaledVector(r, s * (near ? 0.58 : 0.5)).normalize();
+        turn.identity().slerp(new Quaternion().setFromUnitVectors(from, to), early);
+        T.copy(H).addScaledVector(to.copy(from).applyQuaternion(turn), L1);
+        bend(T, F, L2, L3, back, C);
+        up = clamp(up + (height(C.x, C.z) + rest - C.y) * low, -0.4, 0.9);
+      }
     }
-    const T = bend(H, C, L1, L2, pole, new Vector3());
     this.lay(l, bn, ['fem', 'tib', 'met', 'hoofH'], [J.hip, J.stifle, J.hock, J.fetH, J.hoofH], [H, T, C, F, hoof]);
   }
 
@@ -549,7 +553,7 @@ export class Beast {
     for (let i = 0; i < 4; i++) segment(mirror(rest[i], l.side), mirror(rest[i + 1], l.side), at[i], at[i + 1], r, this.bone(bn(names[i])));
     const tip = mirror(rest[4], l.side).applyMatrix4(this.bone(bn(names[3])));
     l.miss = l.swing < 0 && l.down <= 0 ? tip.distanceTo(l.foot) : 0;
-    l.knot.copy(knotOf(l.front, l.side).at); l.knot.x *= l.side; l.knot.applyMatrix4(this.bone(bn(names[2])));
+    l.knot.copy(knotOf(l.front, l.side).at); l.knot.x *= l.side; l.knot.applyMatrix4(this.bone(bn(names[l.front ? 1 : 2])));
   }
 
   /** The root foot clutches as it lifts, spreads to land, and lies along the ground it takes hold of. */

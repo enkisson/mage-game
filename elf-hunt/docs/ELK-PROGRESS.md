@@ -63,4 +63,23 @@ splinters and drips sap, the fall throws dust and turf and flattens the grass; h
 nostrils); dark bark / russet hide / pale mane as three clear groups; knapped amber with an acorn sprouting in the heart; soft ember
 seams; sturdier legs, ragged mane and fetlocks, scalloped palm horn, woven ribbons, sedge, broadleaf and bluebells; solids raised so the
 elf stands on the bark, and added to the palm horn. Fixed: a hair that dipped below ground was packed as a point 28 m up (now tested).
-Next: five new critics on a fresh set of pictures.
+
+Round 3 of the board (five new critics, same brief):
+
+| critic | look | style | uniqueness | coolness | polish |
+|---|---|---|---|---|---|
+| art director | 7.8 | 8.3 | 8.1 | 8.3 | 7.0 |
+| creature artist | 7.7 | 8.3 | 8.1 | 8.3 | 6.8 |
+| hunt designer | 8.3 | 8.5 | 8.4 | 8.5 | 7.5 |
+| animator | 8.1 | 8.5 | 8.6 | 8.4 | 7.2 |
+| technical QA | 8.0 | 8.4 | 8.2 | 8.4 | 6.9 |
+| **average** | **8.0** | **8.4** | **8.3** | **8.4** | **7.1** |
+
+What they agree on, and the work list for round 4:
+1. Kneeling front leg bends like rubber: rigid joints (burls), bark plates that split, knee ring on the forearm so the wound shows.
+2. Heart looks like a pumpkin face: smooth resin, bright sprout, no dark blotch; root ribs open when it is down.
+3. Little weight in the walk and only the neck acts in the call; mane does not follow; dust comes late. Film a stretch where it walks.
+4. Head more horse than elk; torn mouth corner; breath from the nose instead of the mouth.
+5. Bark side needs three large light and dark masses; lichen patches, floating splinters, hovering fungi, broken spiral, plain hooves,
+   ragged bark end on the hind thigh, crown fading into dots near the camera.
+6. Solids: right shoulder, rump, toes.
