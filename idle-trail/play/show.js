@@ -24,7 +24,7 @@ export class Show{constructor(clip,Y,type='knight'){clip=forHero(clip,type);this
     let n=0;for(const q of ch.segs)if(q.name)E.push([q.t0+(q.nt??q.d*.5),'moment',q.name,n++]);for(const c of clip.cards?clip.cards(ch):[])E.push([c[0],'card',c]);{const GAP=Y.t<5?2.4:Y.t<8?3.2:3.9; // where nothing happens for a while, a gold star hangs in the hero's way: something small to tap for
       const at=E.filter(e=>e[1]==='moment').map(e=>e[0]).sort((a,b)=>a-b),card=E.filter(e=>e[1]==='card').map(e=>e[0]);let a=.4;for(const b of at){const g=(b-a)/PACE;if(g>GAP)for(let i=1,m=Math.ceil(g/(GAP*.82));i<m;i++){const t0=lerp(a,b,i/m),c=card.find(c=>t0>c-.6&&t0<c+2.5);for(const t of c===undefined?[t0]:[c-.7,c+2.4])if(t>a+.9&&t<b-.9&&!ch.at(t).zone&&!ch.at(Math.max(0,t-.8)).zone&&!E.some(e=>e[1]==='spark'&&Math.abs(e[0]-t)<1))E.push([t,'spark',i])}a=b}}
     // the last blow on a boss comes as three: two more quick rings after it
-    for(const f of E.filter(e=>e[1]==='moment'&&(e[2]==='The final strike'||e[2]==='Call the lightning')))if(clip.full){let t=f[0];for(let i=0;i<2;i++){for(let r=0;r<.66;r+=.02)t+=.02*PACE*rate(t);if(t<ch.T-.5)E.push([t,'hit',i])}}
+    for(const f of E.filter(e=>e[1]==='moment'&&(e[2]==='The final strike'||e[2]==='Call the lightning')))if(clip.full){let t=f[0];for(let i=0;i<2;i++){for(let r=0;r<.92;r+=.02)t+=.02*PACE*rate(t);if(t<ch.T-.5)E.push([t,'hit',i])}}
     this.ev=E.sort((a,b)=>a[0]-b[0]);this.n=n;this.i=0;this.keys=clip.cam(ch);this.path=null;this.ph=0}
   // The ride camera is one unbroken move. Every shot the route asks for becomes a direction and distance from the hero; then the
   // smoothest run through those wishes is found that keeps walls, roofs and trees out of the way. No cuts.

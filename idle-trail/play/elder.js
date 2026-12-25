@@ -11,7 +11,7 @@ import {BEHIND} from './routes.js';
 import {inStyle} from './ways.js';
 
 export const THRILLS=[{at:1,name:'Vine swing'},{at:3,name:'Mushroom bounce'},{at:5,name:'Race up the stair'},{at:8,name:'Treehouse leap'},{at:11,name:'Carried by fireflies'},{at:14,name:'Dive into the glowing pool'},{at:17,name:'Blown sky high'},{at:20,name:'Floating islands'},{at:30,name:'Final boss: Umbra'}];
-export const LOOKS=[[1,'Climbing tree'],[5,'Treehouse oak'],[10,'Treehouse village'],[15,'Ancient tree'],[20,'Elven tree'],[25,'Elder tree'],[30,'Crown of stars']];
+export const LOOKS=[[1,'Climbing tree'],[5,'Treehouse oak'],[7,'Treehouse lookout'],[10,'Treehouse village'],[15,'Ancient tree'],[20,'Elven tree'],[25,'Elder tree'],[30,'Crown of stars']];
 const PI=Math.PI,TAU=PI*2,cy=(a,r,y)=>V(Math.cos(a)*r,y,Math.sin(a)*r),flat=(p,q)=>V(q.x-p.x,0,q.z-p.z).normalize();
 // where the pieces of the tree are at a tier (src/tree.js puts them there)
 export function spots(t){const{H,R,CR,rad}=dims(t),turns=t<10?1.6:t<20?2.1:2.6,top=H*.92,wide=turns*6.28,L=WOOD(t),st=u=>{const y=.2+u*top;return cy(1.3+u*wide,rad(y)+.72*(t>=20?1.15:1),y+.13)},uAt=(a,k)=>(a-1.3+TAU*k)/wide,at=(a,h,r,up=0)=>cy(a,CR*r,H*h+up);
