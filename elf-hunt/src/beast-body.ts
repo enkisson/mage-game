@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BONE_INDEX, BoneName, CROWN, HEART, J, JAW_REST, STUMP, flex, girth, knotOf, low, onHead, unlift } from './elk-rig';
 import { Uni, amber, bends, hide, rides, shade, unlamped } from './elk-paint';
 import { elkGeometry } from './elk-skin';
@@ -26,7 +26,7 @@ export class BeastBody {
   private mesh: THREE.SkinnedMesh;
   private fur!: THREE.SkinnedMesh;
   private rigid: { bone: number; g: THREE.Object3D }[] = [];
-  private uni: Uni = { uTime: { value: 0 }, uHeat: { value: 0.25 }, uPulse: { value: 0 }, uCall: { value: 0 }, uLag: { value: V() } };
+  private uni: Uni = { uTime: { value: 0 }, uHeat: { value: 0.25 }, uPulse: { value: 0 }, uCall: { value: 0 }, uLag: { value: V() }, uMane: { value: V() }, uOpen: { value: 0 } };
   private knots: { halo: THREE.Sprite; broke: THREE.IUniform }[] = [];
   private heart!: THREE.Mesh;
   private heartHalo!: THREE.Sprite;
@@ -107,7 +107,7 @@ export class BeastBody {
             pos.push(q.x, q.y, q.z);
             q.copy(n).addScaledVector(t, 0.12).addScaledVector(side, m * 0.3).normalize(); nor.push(q.x, q.y, q.z);
             c.fromBufferAttribute(K as THREE.BufferAttribute, v).multiplyScalar(sh * tone); col.push(c.r, c.g, c.b);
-            ext.push(0, E.getY(v), f, 0); flow.push(t.x, t.y, t.z, 0); ao.push(clamp(shut * lerp(0.9, 1.06, k), 0, 1)); tip.push(tp * L);
+            ext.push(0, E.getY(v), f, 0); flow.push(t.x, t.y, t.z, Math.min(0, F.getW(v))); ao.push(clamp(shut * lerp(0.9, 1.06, k), 0, 1)); tip.push(tp * L);
             for (let j = 0; j < 4; j++) { si.push(SI.getComponent(v, j)); sw.push(SW.getComponent(v, j)); }
           }
         };
@@ -153,7 +153,7 @@ export class BeastBody {
     head.add(wood);
     // leaves: crimson within, gold at the light
     for (const o of tips.slice()) if (o.p.y > 13.4) for (let i = 0; i < 2; i++) { const a = r() * 6.283; tips.push({ p: o.p.clone().add(V(Math.cos(a) * o.s * 0.8, (r() - 0.6) * o.s * 0.7, Math.sin(a) * o.s * 0.8)), s: o.s * (0.5 + r() * 0.35) }); }
-    const mat = rides(sway(new THREE.MeshLambertMaterial({ map: this.leaf, alphaTest: 0.5, side: THREE.DoubleSide, emissive: '#5a1c05', emissiveIntensity: 0.75 }), 0.05, false, true), this.uni);
+    const mat = rides(sway(new THREE.MeshLambertMaterial({ map: this.leaf, alphaTest: 0.5, side: THREE.DoubleSide, emissive: '#5a1c05', emissiveIntensity: 0.75 }), 0.05, false, [2.2, 4]), this.uni);
     const im = new THREE.InstancedMesh(clumpGeometry(9, 12), mat, tips.length), tones = ['#b82a18', '#d8471a', '#ec7a1e', '#f6b02f', '#d9431b'].map(C);
     tips.forEach((t, i) => {
       const s = t.s * 1.1, high = clamp((t.p.y - 15) / 5.4 + (t.p.x - 1.5) * 0.05 + (r() - 0.5) * 0.6, 0, 0.999);
@@ -231,31 +231,26 @@ export class BeastBody {
     return s;
   }
   /** A nugget of amber: a rounded stone knapped into broad planes, their edges worn soft. */
-  private gem(detail: number, seed: number, planes: number) {
-    const g = new THREE.IcosahedronGeometry(1, detail), p = g.attributes.position, N = g.attributes.normal, r = rng(seed * 97 + 5), cut: { n: THREE.Vector3; d: number }[] = [];
-    for (let i = 0; i < planes; i++) { const y = 1 - (2 * (i + 0.5)) / planes, a = i * 2.39996 + r() * 0.7, q = Math.sqrt(1 - y * y); cut.push({ n: V(Math.cos(a) * q, y + (r() - 0.5) * 0.25, Math.sin(a) * q).normalize(), d: 0.84 + r() * 0.17 }); }
-    const n = V();
-    for (let i = 0; i < p.count; i++) {
-      a3.fromBufferAttribute(p, i).normalize();
-      // how far out each plane lets this ray go; near an edge two planes share it
-      let sum = 0; n.set(0, 0, 0);
-      const far = cut.map((c) => { const k = a3.dot(c.n); return k > 0.15 ? c.d / k : 9; }), least = Math.min(...far);
-      far.forEach((f, j) => { const w = Math.exp((least - f) * 46); sum += w; n.addScaledVector(cut[j].n, w); });
-      a3.multiplyScalar(least - Math.log(sum) / 46); p.setXYZ(i, a3.x, a3.y, a3.z); n.normalize(); N.setXYZ(i, n.x, n.y, n.z);
+  /** A drop of old resin: fuller on one side, dimpled, and quite smooth. */
+  private drop(detail: number, seed: number, lobes: number) {
+    const g = mergeVertices(new THREE.IcosahedronGeometry(1, detail).deleteAttribute('normal').deleteAttribute('uv')), P = g.attributes.position;
+    for (let i = 0; i < P.count; i++) {
+      a3.fromBufferAttribute(P, i);
+      const k = 1 + lobes * (0.5 * Math.sin(a3.x * 2.3 + seed) * Math.sin(a3.y * 1.9 + seed * 1.7) + 0.32 * Math.sin(a3.z * 3.1 + a3.y * 2.2 + seed * 2.3) + 0.2 * Math.sin(a3.x * 4.3 - a3.z * 3.7 + seed));
+      P.setXYZ(i, a3.x * k, a3.y * k, a3.z * k);
     }
-    return g;
+    g.computeVertexNormals(); return g;
   }
-
   private amber() {
     const chest = this.pin('loin');
-    this.heart = new THREE.Mesh(this.gem(18, 4, 19), amber(this.uni, { value: 0 }, 2.6, true));
+    this.heart = new THREE.Mesh(this.drop(18, 1.2, 0.17), amber(this.uni, { value: 0 }, 2.2, true));
     this.heart.position.copy(HEART); this.heart.rotation.set(0.25, 0.3, -0.28); chest.add(this.heart);
     this.heartHalo = this.glow(4.2, 0.5); this.heartHalo.position.copy(HEART).add(V(-0.75, 0, 0)); chest.add(this.heartHalo);
     const stump = this.pin('chest');
     this.stumpHalo = this.glow(2.4, 0.3); this.stumpHalo.position.copy(STUMP.rim).add(V(0, -0.45, 0.1)); stump.add(this.stumpHalo);
     this.beast.legs.forEach((l, i) => {
       const K = knotOf(l.front, l.side), g = this.pin((l.front ? 'rad' : 'met') + (l.side > 0 ? 'L' : 'R') as BoneName), broke = { value: 0 }, d = V(K.dir.x * l.side, K.dir.y, K.dir.z);
-      const m = new THREE.Mesh(this.gem(9, 20 + i * 3, 15), amber(this.uni, broke, 2.2)), at = V(K.at.x * l.side, K.at.y, K.at.z);
+      const m = new THREE.Mesh(this.drop(9, 2 + i * 1.3, 0.14), amber(this.uni, broke, 2.0)), at = V(K.at.x * l.side, K.at.y, K.at.z);
       m.position.copy(at).addScaledVector(d, -K.r * 0.3); m.quaternion.setFromUnitVectors(V(0, 0, 1), d); m.scale.set(K.r * 0.98, K.r * 1.12, K.r * 0.74);
       const halo = this.glow(1.9, 0.5); halo.position.copy(at).addScaledVector(d, K.r * 0.55);
       g.add(m, halo); this.knots.push({ halo, broke });
@@ -322,7 +317,7 @@ export class BeastBody {
       { geo: clumpGeometry(8, 3), mat: sway(new THREE.MeshLambertMaterial({ map: this.leaf, alphaTest: 0.5, side: THREE.DoubleSide, emissive: '#252d08', emissiveIntensity: 0.6 }), 0.02, false), n: 90, size: [0.13, 0.26], tones: ['#76853a', '#8d8a3c', '#5f7034'], sink: 0.03, up: 0.6 },
       { geo: frond(), mat: sway(new THREE.MeshLambertMaterial({ map: fern, alphaTest: 0.45, side: THREE.DoubleSide, emissive: '#1c2a08' }), 0.05, true), n: 22, size: [0.42, 0.85], tones: ['#7ea348', '#9ab552', '#6d9148'], sink: 0.06, up: 0.68 },
       { geo: petals, mat: new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, emissive: '#6a624c' }), n: 60, size: [0.8, 1.5], tones: ['#f4efdc', '#f6d98a'], sink: 0, up: 0.6 },
-      { geo: shelf, mat: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), n: 8, size: [0.7, 1.25], tones: ['#e4d2bb', '#cbb096'], sink: 0.15, up: -9 },
+      { geo: shelf, mat: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), n: 8, size: [0.7, 1.25], tones: ['#e4d2bb', '#cbb096'], sink: 0.24, up: -9 },
       { geo: blades(13, 0.62, 0.016, 0.62, (t) => 1.1 - t, '#4d5f24', '#b9b45c'), mat: painted(0.06), n: 26, size: [0.6, 1.15], tones: ['#ffffff', '#e8e2b8'], sink: 0.03, up: 0.5 },
       { geo: blades(7, 0.42, 0.085, 0.75, (t) => Math.sin(Math.PI * Math.pow(t, 0.7)) * 0.95 + 0.08 * (1 - t), '#38561f', '#8db04c'), mat: painted(0.03), n: 16, size: [0.6, 1.1], tones: ['#ffffff', '#dfe8c0'], sink: 0.03, up: 0.6 },
       { geo: bells, mat: painted(0.05), n: 22, size: [0.8, 1.35], tones: ['#ffffff', '#dcd6ff'], sink: 0.02, up: 0.6 },
@@ -334,7 +329,7 @@ export class BeastBody {
       for (let i = 0, tries = 0; i < k.n && tries < 90000; tries++) {
         const v = Math.floor(r() * P.count);
         a3.fromBufferAttribute(P, v); b3.fromBufferAttribute(N, v); const ly = unlift(a3.y);
-        if (A.getX(v) < 0.45 || a3.distanceTo(HEART) < 2.1 || clear.some((p) => p.distanceTo(a3) < 1.25)) continue;
+        if (A.getX(v) < 0.45 || ly < 1.8 || a3.distanceTo(HEART) < (kind === 3 ? 3 : 2.1) || clear.some((p) => p.distanceTo(a3) < 1.25)) continue;
         if (kind === 3 ? E.getX(v) < 0.8 || Math.abs(b3.y) > 0.5 || ly < 5.2 || ly > 10.4 || (a3.x > 0 && Math.abs(ly - 7.05) < 1.9 && Math.abs(a3.z) < 1.5) : E.getW(v) < 0.45 || b3.y < k.up) continue;
         // keep a clear path along the top for the rider, and nothing growing over the heart
         if ((kind === 1 || kind > 3) && Math.abs(a3.x) < 0.45) continue;
@@ -443,9 +438,11 @@ export class BeastBody {
       return { points, next: 0, list: Array.from({ length: n }, () => ({ p: V(0, -999, 0), v: V(), age: 9, life: 1, k: 1, s0: 1, s1: 1, tone: new THREE.Color() })) };
     };
     const smoke = this.puffy();
-    this.embers = cloud(140, this.glowTex, true); this.breath = cloud(150, smoke, false); this.dust = cloud(170, smoke, false);
+    this.embers = cloud(140, this.glowTex, true); this.breath = cloud(210, smoke, false); this.dust = cloud(300, smoke, false);
     // splinters of amber and drops of sap, and the earth a falling giant throws up
     const bits = (geo: THREE.BufferGeometry, mat: THREE.Material, n: number) => {
+      // one that flies right past the eye would be a flat shape across the whole view: it shrinks away first
+      mat.customProgramCacheKey = () => 'bits'; mat.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed *= smoothstep(3., 9., length((modelViewMatrix * instanceMatrix[3]).xyz));'); };
       const im = new THREE.InstancedMesh(geo, mat, n); im.frustumCulled = false; im.castShadow = !(mat instanceof THREE.MeshBasicMaterial); this.scene.add(im);
       for (let i = 0; i < n; i++) { im.setMatrixAt(i, M.makeScale(0, 0, 0)); im.setColorAt(i, C('#ffffff')); }
       return { im, next: 0, list: Array.from({ length: n }, () => ({ p: V(), v: V(), axis: V(0, 1, 0), turn: 0, spin: 0, age: 9, life: 1, s: 1, sap: false, down: false })) };
@@ -523,14 +520,14 @@ export class BeastBody {
 
   /** Something heavy meets the forest floor. */
   private strike(o: Blow) {
-    const r = this.r, big = o.kind === 'crash', n = big ? 74 : o.kind === 'root' ? 9 : 5, earth = C('#a98850'), pale = C('#d8bf84'), k = new THREE.Color();
+    const r = this.r, big = o.kind === 'crash', tread = big ? 0 : o.kind === 'root' ? 1 : 0.62, n = big ? Math.round(26 + 58 * o.force) : Math.round(22 * tread), earth = C('#a98850'), pale = C('#d8bf84'), k = new THREE.Color();
     for (let i = 0; i < n; i++) {
-      const a = (i / n) * 6.283 + r() * 0.5, d = big ? 0.8 + r() * 1.4 : 0.3 + r() * 0.4, v = big ? 6 + r() * 7 : 1.2 + r() * 1.8;
+      const a = (i / n) * 6.283 + r() * 0.5, d = big ? 0.8 + r() * 1.4 : 0.3 + r() * 0.4, v = big ? 7 + r() * 9 * o.force : (1.8 + r() * 2.8) * (0.6 + tread * 0.6);
       a3.set(o.at.x + Math.cos(a) * d, 0, o.at.z + Math.sin(a) * d); a3.y = height(a3.x, a3.z) + (big ? 0.5 : 0.25);
-      this.spawn(this.dust, a3, b3.set(Math.cos(a) * v, big ? 0.6 + r() * 2.4 : 0.3 + r() * 0.5, Math.sin(a) * v), big ? 1.5 + r() * 1.9 : 0.8 + r() * 0.7, big ? 0.75 : 0.4 * o.force + 0.1, big ? 1.4 : 0.5, big ? 4.2 + r() * 2.4 : 1.5, k.copy(earth).lerp(pale, r()));
+      this.spawn(this.dust, a3, b3.set(Math.cos(a) * v, big ? 0.6 + r() * 2.4 : 0.3 + r() * 0.5, Math.sin(a) * v), big ? 0.9 + r() * 1.2 : 1.0 + r() * 1.0, big ? 0.55 + 0.2 * o.force : 0.24 + 0.2 * tread, big ? 1.4 : 0.55, big ? 3 + (1.2 + r() * 2.4) * o.force : 1.6 + tread * 1.2, k.copy(earth).lerp(pale, r()));
     }
     const soil = ['#5b4128', '#6d5030', '#4a5a24', '#7a8a35'].map(C);
-    for (let i = big ? 46 : o.kind === 'root' ? 6 : 2; i > 0; i--) { const a = r() * 6.283, v = big ? 3 + r() * 7 : 1 + r() * 2; a3.copy(o.at); a3.y += 0.2; this.toss(this.clods, a3.add(b3.set(Math.cos(a), 0, Math.sin(a)).multiplyScalar(big ? 1.2 : 0.4)), b3.set(Math.cos(a) * v, (big ? 4 : 1.6) + r() * (big ? 6 : 2), Math.sin(a) * v), (big ? 0.09 : 0.05) + r() * r() * (big ? 0.26 : 0.08), 5 + r() * 5, soil[Math.floor(r() * 4)]); }
+    for (let i = big ? Math.round(46 * o.force) : o.kind === 'root' ? 11 : 4; i > 0; i--) { const a = r() * 6.283, v = big ? 3 + r() * 7 : 1 + r() * 2; a3.copy(o.at); a3.y += 0.2; this.toss(this.clods, a3.add(b3.set(Math.cos(a), 0, Math.sin(a)).multiplyScalar(big ? 1.2 : 0.4)), b3.set(Math.cos(a) * v, (big ? 4 : 1.6) + r() * (big ? 6 : 2), Math.sin(a) * v), (big ? 0.09 : 0.05) + r() * r() * (big ? 0.26 : 0.08), 5 + r() * 5, soil[Math.floor(r() * 4)]); }
     if (big) { this.ring = 0; this.ringTo = 26; this.ringK = 1.5; gust.value.set(o.at.x, o.at.z, 0, 0); this.shed(26, 3); }
   }
 
@@ -552,10 +549,10 @@ export class BeastBody {
   update(dt: number) {
     const b = this.beast; this.time = b.time;
     this.hurt = Math.max(0, this.hurt - dt * 0.8);
-    this.uni.uTime.value = b.time; this.uni.uHeat.value = b.heat + this.hurt; this.uni.uPulse.value = b.pulse; this.uni.uCall.value = b.call; (this.uni.uLag.value as THREE.Vector3).copy(b.lag3);
+    this.uni.uTime.value = b.time; this.uni.uHeat.value = b.heat + this.hurt; this.uni.uPulse.value = b.pulse; this.uni.uCall.value = b.call; this.uni.uOpen.value = clamp(b.wide, 0, 1.2); (this.uni.uLag.value as THREE.Vector3).copy(b.lag3); (this.uni.uMane.value as THREE.Vector3).copy(b.mane);
     for (const o of this.rigid) { o.g.matrix.copy(b.bones[o.bone]); o.g.matrixWorldNeedsUpdate = true; }
     // two-part beat: the squeeze, then the smaller echo
-    const thump = Math.pow(0.5 + 0.5 * Math.sin(b.pulse), 4) + 0.5 * Math.pow(0.5 + 0.5 * Math.sin(b.pulse - 1.5), 6), strong = b.heat * 0.4 + b.call * 0.8 + this.hurt;
+    const thump = Math.pow(0.5 + 0.5 * Math.sin(b.pulse), 4) + 0.5 * Math.pow(0.5 + 0.5 * Math.sin(b.pulse - 1.5), 6), strong = b.heat * 0.4 + b.call * 0.8 + this.hurt + clamp(b.wide, 0, 1.2) * 0.75;
     const size = 0.62 * (0.96 + thump * 0.075 + b.inhale * 0.1 + b.call * 0.12 + this.hurt * 0.1);
     this.heart.scale.set(size * 0.94, size * 1.22, size);
     const halo = this.heartHalo.material as THREE.SpriteMaterial; halo.opacity = 0.24 + thump * 0.1 + strong * 0.3; this.heartHalo.scale.setScalar(3.6 + strong * 1.8);
@@ -586,12 +583,14 @@ export class BeastBody {
     }
     this.waft(this.embers, dt, 0.35, 0.7);
     // breath smokes in the cold air under the trees; the call pours out of it in one long golden plume
-    const out = b.call * 62 + (b.buckled && Math.cos(b.lungs) < -0.2 ? 20 : 0), lips = c3.copy(onHead(2.45, -0.5, 0)).applyMatrix4(head).clone(), way = V(0, -0.36, 0.93).transformDirection(head);
+    const out = b.call * 105 + (b.buckled && Math.cos(b.lungs) < -0.2 ? 24 : 0), jaws = clamp(b.gape, 0, 1), lips = onHead(1.95, lerp(-0.62, -0.86, jaws), 0).applyMatrix4(head), way = V(0, lerp(-0.6, -0.74, jaws), lerp(0.8, 0.67, jaws)).transformDirection(head);
     for (let n = out * dt; n > 0; n--) if (n > 1 || r() < n) {
-      a3.copy(lips).add(c3.set(r() - 0.5, r() - 0.5, r() - 0.5).multiplyScalar(0.3)); b3.copy(way).multiplyScalar(2.4 + b.call * 7 + r() * 2).add(c3.set(r() - 0.5, r() - 0.5, r() - 0.5).multiplyScalar(0.9));
-      this.spawn(this.breath, a3, b3, 1.2 + r() * 1.3, 0.22 + b.call * 0.3, 0.35, 1.7 + b.call * 2.1, MIST.clone().lerp(GOLD, b.call * (0.5 + r() * 0.5)));
+      // a blast that leaves the mouth narrow and fast, and opens into a cloud
+      const fast = Math.pow(r(), 1.1); a3.copy(lips).add(c3.set(r() - 0.5, r() - 0.5, r() - 0.5).multiplyScalar(0.34)).addScaledVector(way, r() * b.call * 0.8); b3.copy(way).multiplyScalar(2.4 + b.call * (5 + fast * 15)).add(c3.set(r() - 0.5, r() - 0.5, r() - 0.5).multiplyScalar(0.9 + b.call * 6.5));
+      this.spawn(this.breath, a3, b3, 0.9 + r() * 1.2, 0.22 + b.call * 0.36, 0.3 + b.call * 0.35, 1.7 + b.call * (1.6 + (1 - fast) * 2.6), MIST.clone().lerp(GOLD, b.call * (0.35 + r() * 0.65)));
+      if (b.call > 0.3 && r() < 0.16) this.spawn(this.embers, a3, b3.multiplyScalar(0.9), 1.4 + r(), 0.8, 0.34, 0.1, FIRE);
     }
-    this.waft(this.breath, dt, 0.5, 1.7);
+    this.waft(this.breath, dt, 0.55, 2.0);
     // the earth it shakes loose, and the amber it loses
     for (const o of b.blows) this.strike(o);
     b.legs.forEach((l, i) => {
@@ -634,7 +633,7 @@ export class BeastBody {
   private drift(dt: number) {
     const b = this.beast;
     if (this.r() < dt * (b.speed > 0.5 ? 4 : 1.5)) this.shed(1);
-    for (const o of b.blows) this.shed(o.kind === 'crash' ? 45 : 2, o.kind === 'crash' ? 3 : 0);
+    for (const o of b.blows) this.shed(o.kind === 'crash' ? 45 : o.kind === 'root' ? 5 : 2, o.kind === 'crash' ? 3 : 0);
     const e = new THREE.Euler();
     this.leaves.forEach((l, i) => {
       if (l.s > 0) {

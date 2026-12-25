@@ -137,7 +137,7 @@ export class Scenery {
 
   private foliage() {
     const r = rng(77);
-    const mat = sway(new THREE.MeshLambertMaterial({ map: this.leaf, alphaTest: 0.5, side: THREE.DoubleSide, emissive: '#3c4a10', emissiveIntensity: 0.55 }), 0.035, false, true);
+    const mat = sway(new THREE.MeshLambertMaterial({ map: this.leaf, alphaTest: 0.5, side: THREE.DoubleSide, emissive: '#3c4a10', emissiveIntensity: 0.55 }), 0.035, false, [5.5, 10]);
     const big = clumpGeometry(26, 4), small = clumpGeometry(11, 9);
     const at: { g: 0 | 1; m: THREE.Matrix4; c: THREE.Color }[] = [];
     const greens = ['#7f9b2f', '#96ab37', '#6d8f34', '#b4b03e', '#c9ac3d'].map(C);

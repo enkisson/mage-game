@@ -3,7 +3,7 @@
 import { writeFileSync } from 'node:fs';
 import { zlibSync } from 'three/addons/libs/fflate.module.js';
 import { CatmullRomCurve3, Matrix4, Quaternion, Vector3 } from 'three';
-import { BONES, BONE_INDEX, BoneName, CROWN, HEAD_DIR, HEAD_SIZE, HEAD_UP, HEART as HEART_UP, J, JAW_REST, KNOTS, PALM, STUMP, TOES, girth, lift, onHead, palmAt, unlift, wide as broad } from '../src/elk-rig';
+import { BONES, BONE_INDEX, BoneName, CROWN, HEAD_DIR, HEAD_SIZE, HEAD_UP, HEART as HEART_UP, J, JAW_REST, KNOTS, PALM, STUMP, TOES, girth, lift, onHead, palmAt, snub, unlift, unsnub, wide as broad } from '../src/elk-rig';
 import { clamp, fbm, lerp, noise, rng, smooth } from '../src/math';
 
 const FINE = Number(process.argv[2] ?? 1);
@@ -138,10 +138,14 @@ for (const s of [1, -1]) {
     ell(can, at(x, 1.02, f - 0.04), 0.31, 0.31, 0.37, 0.12);
     cone(bone, at(x, 0.95, f + 0.02), at(x, 0.5, f + 0.2), 0.25, 0.3, 0.14);
     for (const t of [1, -1]) {
-      cone(bone, at(x + t * 0.17, 0.46, f + 0.18), at(x + t * 0.21, 0.2, f + 0.66), 0.28, 0.16, 0.04, 'hoof');
-      cone(bone, at(x + t * 0.2, 0.17, f + 0.1), at(x + t * 0.22, 0.13, f + 0.66), 0.26, 0.15, 0.04, 'hoof');
+      // each toe: a steep front wall, a flat worn sole, a cushion of a heel, and a rim of skin where the horn begins
+      const wall = cone(bone, at(x + t * 0.19, 0.5, f + 0.2), at(x + t * 0.24, 0.1, f + 0.8), 0.27, 0.1, 0.05, 'hoof'); wall.flat = [s * 0.96, 0.1, 0.12, 1.12];
+      cone(bone, at(x + t * 0.21, 0.13, f + 0.0), at(x + t * 0.25, 0.08, f + 0.84), 0.25, 0.09, 0.05, 'hoof');
+      cone(bone, at(x + t * 0.18, 0.36, f - 0.02), at(x + t * 0.2, 0.12, f - 0.08), 0.22, 0.2, 0.08, 'hoof');
+      cone(bone, at(x + t * 0.12, 0.66, f + 0.36), at(x + t * 0.36, 0.6, f + 0.1), 0.1, 0.1, 0.07);
       cone(can, at(x + t * 0.17, 0.85, f - 0.3), at(x + t * 0.2, 0.6, f - 0.42), 0.1, 0.06, 0.06, 'hoof');
     }
+    cone(bone, at(x, -0.02, f + 1.0), at(x, 0.52, f + 0.5), 0.12, 0.045, 0.04, 'hoof', carve); cone(bone, at(x, -0.06, f - 0.3), at(x, 0.02, f + 0.9), 0.07, 0.09, 0.03, 'hoof', carve);
   }
 }
 // neck: deep and wide where it leaves the chest, drawn in under the jaw
@@ -153,17 +157,20 @@ cone('neck3', NECK[2], NECK[3], 0.66, 0.56, 0.4);
 // head
 const ears: (() => void)[] = [], EAR: Prim[] = [];
 const S = HEAD_SIZE, face = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(V(1, 0, 0), HEAD_UP, HEAD_DIR));
-const hell = (bone: BoneName, a: number, u: number, s: number, rs: number, ru: number, ra: number, k = 0.2, mat: Mat = 'hide', to = prims) => ell(bone, h(a, u, s), rs * S, ru * S, ra * S, k, mat, face, to);
+const hell = (bone: BoneName, a: number, u: number, s: number, rs: number, ru: number, ra: number, k = 0.2, mat: Mat = 'hide', to = prims) => ell(bone, h(a, u, s), rs * S, ru * S, ra * S * (a > 1.3 ? 0.84 : 1), k, mat, face, to);
 hell('head', 0.35, 0.02, 0, 0.55, 0.55, 0.72, 0.25);
 hell('head', 0.95, 0.14, 0, 0.44, 0.38, 0.66, 0.25);
 hell('head', 1.5, 0.05, 0, 0.36, 0.36, 1.1, 0.25);
-cone('head', h(1.0, 0.36, 0), h(2.45, 0.2, 0), 0.25, 0.21, 0.18);
-hell('head', 2.42, 0.03, 0, 0.35, 0.31, 0.5, 0.18);
-hell('head', 2.68, -0.08, 0, 0.32, 0.2, 0.28, 0.12);
-hell('head', 2.87, 0.1, 0, 0.23, 0.15, 0.11, 0.07, 'nose');
-cone('head', h(2.86, -0.02, 0), h(2.84, -0.2, 0), 0.13, 0.1, 0.09, 'nose');
+cone('head', h(0.95, 0.35, 0), h(1.6, 0.19, 0), 0.26, 0.21, 0.2); cone('head', h(1.6, 0.19, 0), h(2.55, 0.23, 0), 0.21, 0.24, 0.2);
+hell('head', 2.42, 0.05, 0, 0.37, 0.37, 0.52, 0.18);
+hell('head', 2.72, -0.1, 0, 0.34, 0.26, 0.3, 0.12);
+hell('head', 2.9, 0.14, 0, 0.25, 0.19, 0.12, 0.07, 'nose');
+cone('head', h(2.92, 0.02, 0), h(2.93, -0.24, 0), 0.17, 0.13, 0.09, 'nose');
+// the upper lip hangs over the lower like a soft hood
+hell('head', 2.8, -0.27, 0, 0.27, 0.15, 0.2, 0.09, 'lip');
 for (const s of [1, -1]) {
-  hell('head', 0.85, -0.24, s * 0.32, 0.2, 0.36, 0.52, 0.16);
+  // the great chewing muscle, a round plate on the cheek
+  hell('head', 0.68, -0.27, s * 0.33, 0.21, 0.4, 0.47, 0.1); hell('head', 0.95, -0.14, s * 0.32, 0.17, 0.26, 0.42, 0.16);
   // a heavy brow, a rim of bone under the eye, and the ridge that runs from it down the cheek
   cone('head', h(0.58, 0.36, s * 0.32), h(0.92, 0.345, s * 0.49), 0.18, 0.145, 0.1); cone('head', h(0.92, 0.345, s * 0.49), h(1.36, 0.2, s * 0.44), 0.145, 0.08, 0.08);
   cone('head', h(0.72, -0.03, s * 0.49), h(1.06, -0.115, s * 0.51), 0.1, 0.085, 0.09); cone('head', h(1.06, -0.115, s * 0.51), h(1.4, 0.03, s * 0.43), 0.085, 0.06, 0.08);
@@ -175,14 +182,14 @@ for (const s of [1, -1]) {
   cone('head', h(2.85, 0.12, s * 0.33), h(2.68, 0.16, s * 0.37), 0.06, 0.028, 0.03, 'nose', carve);
   // upper lip: dark, and hanging a little over the lower one
   hell('head', 1.75, -0.17, s * 0.25, 0.085, 0.16, 0.75, 0.1);
-  cone('head', h(1.22, -0.33, s * 0.3), h(2.1, -0.29, s * 0.28), 0.085, 0.07, 0.1, 'lip'); cone('head', h(2.1, -0.29, s * 0.28), h(2.64, -0.26, s * 0.245), 0.07, 0.075, 0.1, 'lip'); cone('head', h(2.64, -0.26, s * 0.245), h(2.86, -0.23, s * 0.08), 0.075, 0.07, 0.08, 'lip');
+  cone('head', h(1.22, -0.36, s * 0.3), h(1.7, -0.37, s * 0.29), 0.1, 0.11, 0.1, 'lip'); cone('head', h(1.7, -0.37, s * 0.29), h(2.1, -0.32, s * 0.28), 0.11, 0.08, 0.1, 'lip'); cone('head', h(2.1, -0.29, s * 0.28), h(2.64, -0.26, s * 0.245), 0.07, 0.075, 0.1, 'lip'); cone('head', h(2.64, -0.26, s * 0.245), h(2.86, -0.23, s * 0.08), 0.075, 0.07, 0.08, 'lip');
   // the socket, with a tear duct running out of its front corner
   hell('head', 1.03, 0.115, s * 0.58, 0.19, 0.15, 0.225, 0.05, 'lip', carve);
   cone('head', h(1.2, 0.07, s * 0.5), h(1.5, -0.02, s * 0.44), 0.045, 0.02, 0.04, 'lip', carve);
   cone('head', h(0.18, 0.4, s * 0.28), h(-0.1, 0.72, s * 0.37), 0.3, 0.34, 0.2, s > 0 ? 'root' : 'bone');
   const ear = (s > 0 ? 'earL' : 'earR') as BoneName, eq = new Quaternion().setFromRotationMatrix(earBasis(s)), mat: Mat = s > 0 ? 'root' : 'hide';
-  ears.push(() => { cone(ear, h(0.05, 0.1, s * 0.46), h(-0.1, 0.2, s * 0.8), 0.17, 0.2, 0.12, mat); EAR.push(ell(ear, h(-0.28, 0.32, s * 1.26), 0.76, 0.31, 0.13, 0.1, mat, eq)); });
-  ell(ear, h(-0.28, 0.32, s * 1.3).addScaledVector(V(0, 0.25, 0.97), 0.14), 0.62, 0.2, 0.12, 0.04, 'skin', eq, carve);
+  ears.push(() => { cone(ear, h(0.05, 0.1, s * 0.46), h(-0.1, 0.2, s * 0.8), 0.17, 0.2, 0.12, mat); EAR.push(ell(ear, h(-0.28, 0.32, s * 1.26), 0.92, 0.33, 0.13, 0.1, mat, eq)); });
+  ell(ear, h(-0.28, 0.32, s * 1.3).addScaledVector(V(0, 0.25, 0.97), 0.14), 0.78, 0.21, 0.12, 0.04, 'skin', eq, carve);
 }
 function earBasis(s: number) {
   const x = V(s * 0.9, 0.24, -0.36).normalize(), z = V(0, 0.25, 0.97), y = new Vector3().crossVectors(z, x).normalize();
@@ -200,19 +207,19 @@ const chin = (): void => {
     J(o(1.16, -0.36, s * 0.27), o(2.05, -0.29, s * 0.225), 0.09, 0.065, 0.06, 'lip'); J(o(2.05, -0.29, s * 0.225), o(2.55, -0.27, s * 0.17), 0.06, 0.065, 0.06, 'lip'); J(o(2.55, -0.27, s * 0.17), o(2.74, -0.27, 0), 0.065, 0.07, 0.06, 'lip');
     J(o(1.75, -0.4, s * 0.19), o(2.55, -0.37, s * 0.12), 0.1, 0.09, 0.07, 'lip');
     // cheek: skin that stretches from jaw to jaw, so that nothing shows through at the hinge
-    for (let i = 0; i < 7; i++) {
-      const t = i / 6, a = 0.5 + t * 0.86, up = h(a, -0.24 - t * 0.08, s * lerp(0.36, 0.28, t)), dn = o(a, -0.44, s * lerp(0.31, 0.235, t)), m = up.clone().lerp(dn, 0.5).add(V(s * 0.03, 0, 0)), w = lerp(0.17, 0.09, t);
-      cone('head', up, m, w, w * 0.8, 0.12, t > 0.9 ? 'lip' : 'hide', late); J(m, dn, w * 0.8, w, 0.12, t > 0.9 ? 'lip' : 'hide');
+    for (let i = 0; i < 9; i++) {
+      const t = i / 8, a = 0.5 + t * 1.08, up = h(a, -0.24 - t * 0.08, s * lerp(0.36, 0.28, t)), dn = o(a, -0.44, s * lerp(0.31, 0.235, t)), m = up.clone().lerp(dn, 0.5).add(V(s * 0.03, 0, 0)), w = lerp(0.18, 0.12, t);
+      cone('head', up, m, w, w * 0.85, 0.12, 'hide', late); J(m, dn, w * 0.85, w, 0.12);
     }
   }
-  ell('jaw', o(2.5, -0.44, 0), 0.17 * S, 0.12 * S, 0.21 * S, 0.1, 'hide', wide, late);
-  ell('jaw', o(1.6, -0.52, 0), 0.2 * S, 0.1 * S, 0.95 * S, 0.12, 'hide', wide, late);
-  ell('jaw', o(1.85, -0.45, 0), 0.215 * S, 0.1 * S, 0.8 * S, 0.08, 'lip', wide, late);
+  ell('jaw', o(2.42, -0.46, 0), 0.19 * S, 0.14 * S, 0.2 * S, 0.1, 'hide', wide, late);
+  ell('jaw', o(1.6, -0.52, 0), 0.2 * S, 0.1 * S, 0.78 * S, 0.12, 'hide', wide, late);
+  ell('jaw', o(1.85, -0.45, 0), 0.215 * S, 0.1 * S, 0.66 * S, 0.08, 'lip', wide, late);
   // a tongue with a groove; the teeth are set in later, too small to carve
-  ell('jaw', o(1.85, -0.44, 0.05), 0.085 * S, 0.075 * S, 0.6 * S, 0.05, 'tongue', wide, late); ell('jaw', o(1.85, -0.44, -0.05), 0.085 * S, 0.075 * S, 0.6 * S, 0.05, 'tongue', wide, late);
+  ell('jaw', o(1.85, -0.42, 0.05), 0.09 * S, 0.085 * S, 0.5 * S, 0.05, 'tongue', wide, late); ell('jaw', o(1.85, -0.42, -0.05), 0.09 * S, 0.085 * S, 0.5 * S, 0.05, 'tongue', wide, late);
   ell('jaw', o(2.32, -0.38, 0), 0.11 * S, 0.05 * S, 0.17 * S, 0.06, 'tongue', wide, late);
 };
-ell('head', h(1.98, -0.43, 0), 0.215 * S, 0.17 * S, 0.84 * S, 0.05, 'skin', face, carve);
+ell('head', h(1.98, -0.43, 0), 0.215 * S, 0.17 * S, 0.7 * S, 0.05, 'skin', face, carve);
 cone('neck3', h(1.05, -0.32, 0), h(0.45, -0.36, 0), 0.2, 0.18, 0.06, 'skin', carve);
 
 /** Blend parts together; the pieces of one stem are joined first, so that they do not swell at each joint. */
@@ -320,7 +327,7 @@ bole([[1.41, 5.95, 2.86, 0.86, 'scapL'], [1.4, 6.45, 2.96, 0.95, 'scapL'], [1.12
     for (let i = 0; i < n; i++) {
       const a = from + (i / n) * 6.283 + (r() - 0.5) * 0.35, o = V(Math.cos(a), 0, Math.sin(a)), L = down * lerp(0.6, 1.2, r()), w = wide0 * lerp(0.75, 1.25, r());
       const q = (y: number, k: number) => at.clone().addScaledVector(o, R * k).add(V(0, y, 0));
-      grow([q(up, 0.86), q(up * 0.4, 1.0), q(-L * 0.35, 1.07), q(-L * 0.75, 1.1), q(-L, 1.16)], (t) => w * (t < 0.25 ? lerp(0.6, 1, t * 4) : lerp(1, 0.16, Math.pow((t - 0.25) / 0.75, 1.6))), bone, { k: 0.07, amp: 0.2, step: 0.2, flat: o, thin: 2.1 });
+      grow([q(up, 0.86), q(up * 0.4, 1.0), q(-L * 0.35, 1.07), q(-L * 0.75, 1.1), q(-L, 1.16)], (t) => w * (t < 0.3 ? lerp(0.12, 1, Math.sin(t * 5.2)) : lerp(1, 0.16, Math.pow((t - 0.3) / 0.7, 1.5))), bone, { k: 0.12, amp: 0.2, step: 0.16, flat: o, thin: 1.9 });
     }
   };
   plates('scapL', V(1.41, 6.25, 2.9), 0.9, 9, 0.5, 0.95, 0.2);
@@ -329,7 +336,7 @@ bole([[1.41, 5.95, 2.86, 0.86, 'scapL'], [1.4, 6.45, 2.96, 0.95, 'scapL'], [1.12
   PART = 2;
   bole([[1.39, 2.98, 2.95, 0.56, 'radL'], [1.42, 3.5, 2.93, 0.58, 'radL'], [1.42, 4.3, 2.78, 0.55, 'radL'], [1.42, 5.35, 2.65, 0.74, 'radL']]);
   { const p = ell('radL', V(1.42, 5.35, 2.65), 0.86, 0.8, 0.88, 0.14, 'root'); p.amp = 0.1; p.w = 0.24; p.seed = 11; frame(p, V(0.2, 0.3, 0.93).normalize(), V(1, 0, 0), 0); }
-  plates('radL', V(1.42, 5.05, 2.68), 0.72, 6, 0.62, 0.8, 0.6, 0.26);
+  plates('radL', V(1.42, 5.1, 2.68), 0.7, 8, 0.45, 1.1, 0.6, 0.24);
   PART = 3;
   bole([[1.42, 0.5, 2.98, 0.66, 'hoofFL'], [1.42, 1.0, 2.94, 0.52, 'canL'], [1.4, 1.9, 2.9, 0.46, 'canL'], [1.4, 2.6, 2.93, 0.5, 'canL'], [1.39, 3.05, 2.95, 0.46, 'canL']]);
   PART = 0;
@@ -338,8 +345,8 @@ bole([[1.41, 5.95, 2.86, 0.86, 'scapL'], [1.4, 6.45, 2.96, 0.95, 'scapL'], [1.12
 for (const [c, rx, ry, rz] of [[V(0.42, 7.1, 0.6), 1.36, 1.8, 1.75], [V(0.4, 6.9, -0.6), 1.28, 1.45, 1.1], [V(0.62, 8.3, 0.9), 0.95, 0.9, 1.2]] as [Vector3, number, number, number][]) { const p = ell('loin', c, rx, ry, rz, 0.16, 'root'); frame(p, V(0, 1, 0), V(0, 0, 1), 0); p.amp = 0.1; p.w = 0.32; p.seed = 6; }
 // splinters round the broken rim, highest at the back
 for (let i = 0; i < 17; i++) {
-  const a = (i / 17) * 6.283 + r() * 0.16, c = V(Math.cos(a) * 0.76 + 0.3, 10.9, Math.sin(a) * 0.76 + 1.45), back = smooth(0.1, 1, -Math.sin(a) * 0.85 + Math.cos(a) * 0.5), tall = lerp(0.2, 0.75, r()) + back * lerp(0.9, 2.3, r());
-  grow([c.clone().add(V(0, -0.7, 0.25)), c.clone().add(V(Math.cos(a) * 0.04, tall * 0.5, Math.sin(a) * 0.04 - tall * 0.12)), c.clone().add(V(Math.cos(a) * 0.1, tall, Math.sin(a) * 0.1 - tall * 0.3))], (t) => lerp(0.31, 0.015, Math.pow(t, 0.95)), 'chest', { k: 0.06, amp: 0.2, step: 0.2, flat: V(Math.cos(a), 0, Math.sin(a)), thin: 2.6 });
+  const a = (i / 17) * 6.283 + r() * 0.16, c = V(Math.cos(a) * 0.76 + 0.3, 10.9, Math.sin(a) * 0.76 + 1.45), back = smooth(0.1, 1, -Math.sin(a) * 0.85 + Math.cos(a) * 0.5), tall = lerp(0.2, 0.7, r()) + back * lerp(0.6, 1.7, r());
+  grow([c.clone().add(V(0, -0.7, 0.25)), c.clone().add(V(Math.cos(a) * 0.04, tall * 0.5, Math.sin(a) * 0.04 - tall * 0.12)), c.clone().add(V(Math.cos(a) * 0.1, tall, Math.sin(a) * 0.1 - tall * 0.3))], (t) => lerp(0.36, 0.085, Math.pow(t, 0.9)), 'chest', { k: 0.06, amp: 0.12, step: 0.2, flat: V(Math.cos(a), 0, Math.sin(a)), thin: 1.7 });
 }
 // toes that take hold of the ground
 PART = 3;
@@ -396,15 +403,18 @@ for (const [side, front] of [[1, true], [-1, true], [1, false], [-1, false]] as 
 const hollow = ell('loin', V(1.35, 7.05, 0.0), 1.5, 1.5, 1.12, 0.12, 'skin', null, carve);
 const flue = [cone('chest', V(0.55, 7.7, 0.55), V(0.42, 9.3, 1.7), 0.52, 0.55, 0.2, 'skin', carve), cone('chest', V(0.42, 9.3, 1.7), V(0.3, 12.9, 1.0), 0.55, 0.72, 0.2, 'skin', carve)];
 {
-  const rim = (g: number, k = 1) => { const w = k * (1 + 0.13 * Math.sin(g * 3 + 0.6) + 0.07 * Math.sin(g * 5 + 2)); return onSkin(V(1.9, 7.05 + Math.cos(g - 0.22) * 1.5 * w, Math.sin(g) * 1.12 * w), 0); };
+  const rim = (g: number, k = 1) => { const w = k * (1 + 0.13 * Math.sin(g * 3 + 0.6) + 0.07 * Math.sin(g * 5 + 2)); const y = 7.05 + Math.cos(g - 0.22) * 1.5 * w, z = Math.sin(g) * 1.12 * w;
+    // only as far out as the skin there: the nearest skin itself may lie round a corner, and the ring would fold across the hole
+    let x = 2.6; while (x > 1.1 && solid(x, y, z) > 0) x -= 0.02; return V(x, y, z); };
   for (let i = 0; i < 18; i++) { const a = (i / 18) * 6.283, f = (g: number) => 0.2 + 0.07 * Math.sin(g * 2 + 1) + 0.05 * Math.sin(g * 5); const p = cone('loin', rim(a, 1.04), rim(((i + 1) / 18) * 6.283, 1.04), f(a), f(((i + 1) / 18) * 6.283), 0.12, 'root', late); p.amp = 0.03; p.w = 0.1; p.seed = 8; }
   // ribs of root arch across it; the middle ones have broken away
-  for (const [z, lean, r0, whole] of [[-0.72, -0.1, 0.14, 1], [-0.3, 0.05, 0.12, 0.3], [0.62, 0.08, 0.14, 1], [0.92, 0.12, 0.1, 0.4]] as number[][]) {
+  for (const [z, lean, r0, whole] of [[-0.62, -0.1, 0.115, 1], [-0.2, 0.05, 0.1, 0.2], [0.72, 0.12, 0.115, 1], [0.3, 0.1, 0.09, 0.15]] as number[][]) {
     const pts = [V(1.25, 8.5, z * 0.75), V(1.78, 7.95, z), V(1.95, 7.1, z + lean), V(1.75, 6.2, z + lean * 0.5), V(1.2, 5.6, z * 0.8)], c = new CatmullRomCurve3(pts), cut = whole;
-    grow(Array.from({ length: 6 }, (_, i) => c.getPointAt((i / 5) * cut)), (t) => (cut < 1 ? lerp(r0 * 1.3, 0.025, t * t) : r0 * (1.25 - Math.sin(t * Math.PI) * 0.4)), 'loin', { k: 0.09, to: late, amp: 0.2 });
+    grow(Array.from({ length: 6 }, (_, i) => c.getPointAt((i / 5) * cut)), (t) => (cut < 1 ? lerp(r0 * 1.3, 0.025, t * t) : r0 * (1.25 - Math.sin(t * Math.PI) * 0.4)), z > 0 ? 'ribA' : 'ribB', { k: 0.09, to: late, amp: 0.2 });
   }
   // roots that hold the heart
   for (let i = 0; i < 9; i++) {
+    if (Math.cos(i * 0.698 + 0.3) > 0.2) continue; // none in front, where they would hide it
     const a = i * 0.698 + 0.3, up = i % 3 !== 2, from = V(0.35 + Math.cos(a) * 0.9, up ? 8.35 : 5.95, 0.1 + Math.sin(a) * 0.95), to = HEART.clone().add(V(Math.cos(a) * 0.3 - 0.12, up ? 0.42 : -0.5, Math.sin(a) * 0.32));
     grow([from, from.clone().lerp(to, 0.5).add(V(Math.cos(a + 1) * 0.18 - 0.1, 0, Math.sin(a + 1) * 0.18)), to], (t) => lerp(0.17, 0.06, t), 'loin', { k: 0.08, to: late, amp: 0.15 });
   }
@@ -428,6 +438,7 @@ function lock(p0: Vector3, dir: Vector3, len: number, fat: number, o: { bone?: B
   }
   const tone = o.tone ?? r();
   if (pts.some((p, i) => p.y > p0.y + 1.2 || solid(p.x, p.y, p.z) > 0.8 || (i > 0 && p.distanceTo(pts[i - 1]) > (len / n) * 2.5 + 0.2))) return; // slid off the body
+  { const u = p0.y > 4.5 ? outs.findIndex((g, i) => i > 3 && g.y < -0.62) : -1; if (u > 0) pts.length = outs.length = u; } // it does not creep on under the belly
   if (pts.some((p) => EAR.some((e) => dist(e, p.x, p.y, p.z) < 0.22))) return; // nothing hangs across an ear
   locks.push({ pts, out: outs, fat, tone, bone: o.bone ?? null });
   // finer strands slip out on either side
@@ -452,6 +463,12 @@ function lock(p0: Vector3, dir: Vector3, len: number, fat: number, o: { bone?: B
   for (let i = 0; i < 9; i++) { const t = i / 8, c = neckAt.getPointAt(1 - t * 0.95); lock(onSkin(c.clone().add(V(-0.32 - t * 0.35, 1.2, -1.2))), V(-0.42, -0.42, -0.8), lerp(0.9, 1.8, t), lerp(0.2, 0.36, t), { out: 0.34, tone: r() }); }
   // a forelock between the horns
   for (let i = 0; i < 6; i++) { const s = lerp(-0.3, 0.16, i / 5); lock(onSkin(h(0.1 + (i % 2) * 0.12, 0.75, s)), HEAD_DIR.clone().add(V(s * 0.5, 0.05, 0)), lerp(0.7, 1.05, r()), 0.17, { out: 0.1, tone: 0.4 + r() * 0.5, sag: 0.02, brow: true, bone: 'head' }); }
+  // a beard under the jaw, longest at the throat; it hangs free of the skin
+  for (let i = 0; i < 11; i++) {
+    const u = i / 10, q = ((i % 3) - 1) * 0.13 + (r() - 0.5) * 0.06, len = lerp(1.25, 0.5, u) * lerp(0.8, 1.15, r()), a0 = open(h(lerp(0.75, 2.15, u), lerp(-0.55, -0.5, u), q)), away = V(q * 0.8, 0.1, 1).normalize();
+    const pts = Array.from({ length: 9 }, (_, j) => a0.clone().add(V(q * 0.5 * (j / 8), -len * (j / 8), -0.16 * len * (j / 8) ** 2)));
+    locks.push({ pts, out: pts.map(() => away.clone()), fat: lerp(0.24, 0.13, u), tone: 0.45 + r() * 0.5, bone: 'jaw' });
+  }
   // cape over the right shoulder
   for (let i = 0; i < 7; i++) lock(onSkin(V(-1.2 - i * 0.03, 9.1 - i * 0.12, 3.4 - i * 0.42)), V(-0.35, -1, -0.12 - i * 0.03), lerp(1.8, 1.3, i / 6), 0.36, { out: 0.2, tone: 0.5 + r() * 0.5 });
   // a short plume of a tail
@@ -524,7 +541,7 @@ const t0 = Date.now();
 const cutAt = (y: number, z: number) => (y - 10.6) * 0.75 + (z - 5.9) * 0.66, TOP = 13.1;
 const parts = [
   mesh([-3.0, -0.1, -7.0], [3.6, 13.6, 7.8], 0.072 * FINE, (_x, y, z) => cutAt(y, z) < 0.08),
-  mesh([-2.3, 8.6, 4.4], [2.3, 13.4, 11.0], 0.046 * FINE, (_x, y, z) => cutAt(y, z) > 0 && y < TOP + 0.05),
+  mesh([-2.9, 8.6, 4.4], [2.9, 13.4, 11.0], 0.046 * FINE, (_x, y, z) => cutAt(y, z) > 0 && y < TOP + 0.05),
   mesh([-6.6, 12.9, 2.3], [6.2, 20.4, 10.0], 0.062 * FINE, (_x, y) => y > TOP),
   mesh([0.1, 4.0, 1.4], [2.7, 8.4, 4.2], 0.07 * FINE, () => true, 1),
   mesh([0.0, 2.0, 1.2], [2.8, 6.6, 4.3], 0.06 * FINE, () => true, 2),
@@ -574,7 +591,7 @@ for (const part of parts) {
     const neck = smooth(3.4, 4.9, z + (y - 8) * 0.2 + (drift - 0.5)) * smooth(5.0, 6.2, y);
     c = mixc(c, SHADE, neck * 0.85);
     c = mixc(c, CREAM, smooth(-4.5, -5.0, z) * smooth(6.4, 7.3, y) * 0.9);
-    const a = V(x, y, z).sub(poll), al = a.dot(HEAD_DIR) / S, au = a.dot(HEAD_UP) / S;
+    const a = V(x, y, z).sub(poll), al = unsnub(a.dot(HEAD_DIR) / S), au = a.dot(HEAD_UP) / S;
     if (al > -0.5 && y > 9.6 && y < 13.2 && hair < 0.5) {
       let m = mixc(SHADE, UMBER, smooth(-0.1, 0.5, al));
       m = mixc(m, CREAM, smooth(0.3, 0.12, Math.abs(x) + (drift - 0.5) * 0.1) * smooth(0.55, 1.5, al) * smooth(0.0, 0.22, au) * 0.8);
@@ -587,19 +604,21 @@ for (const part of parts) {
       m = mixc(m, CREAM, smooth(-0.3, -0.5, au) * smooth(3, 1.4, al) * 0.6);
       c = mixc(c, m, smooth(-0.5, 0.0, al) * smooth(9.6, 11.2, y));
     }
-    const along = V(x, y, z).sub(poll).dot(HEAD_DIR) / S, orbit = smooth(1.7, 1.35, along) * smooth(0.5, 0.7, along) * smooth(-0.25, -0.12, V(x, y, z).sub(h(1.03, 0.11, 0)).dot(HEAD_UP) / S);
+    const along = unsnub(V(x, y, z).sub(poll).dot(HEAD_DIR) / S), orbit = smooth(1.7, 1.35, along) * smooth(0.5, 0.7, along) * smooth(-0.25, -0.12, V(x, y, z).sub(h(1.03, 0.11, 0)).dot(HEAD_UP) / S);
     c = mixc(c, along < 0.4 ? mixc(EARIN, CREAM, smooth(0.45, 0.75, fbm(x * 5 + z * 3, y * 2)) * 0.5) : mixc(PIT, PINK, smooth(0.06, 0.26, near.lip) * smooth(1.5, 1.9, along)), inner * (1 - bark * 0.6)); c = mixc(c, NOSE, nose); c = mixc(c, LIP, lip); c = mixc(c, mixc(PIT, SOCKET, orbit), pit * (1 - bark * 0.5)); c = mixc(c, TONGUE, tongue);
-    c = mixc(c, mixc(HOOF, NOSE, smooth(0.1, 0.5, y) * 0.5), hoof);
+    // horn: dark at the top, worn pale at the edge, with a ring for every winter
+    c = mixc(c, mixc(mixc(NOSE, HOOF, smooth(0.62, 0.16, y)), PALE, (0.5 + 0.5 * Math.sin((y - z * 0.18) * 62 + drift * 4)) * 0.2 + smooth(0.12, 0.0, y) * 0.5), hoof);
     // wood: pale on the ridges, dark in the creases, silver toward the living bough
     const rel = grainOf ? clamp((relief(grainOf, x, y, z) / Math.max(0.01, (grainOf as Prim).amp) + 0.4) / 1.1, 0, 1) : 0.3;
-    let w = mixc(mixc(WOOD, PALE, smooth(10.4, 13.4, y) * 0.75 + (drift - 0.4) * 0.4), WOODD, smooth(0.22, 0.75, rel) * 0.88);
+    let w = mixc(mixc(WOOD, PALE, smooth(10.4, 13.4, y) * 0.75 + (drift - 0.4) * 0.4), WOODD, smooth(0.3, 0.8, rel) * 0.62);
+    w = mixc(w, PALE, smooth(0.2, 0.75, n.y + (drift - 0.5) * 0.3) * (1 - smooth(0.3, 0.7, rel)) * 0.6); w = mixc(w, WOODD, smooth(0.0, -0.55, n.y) * 0.75);
     w = mixc(w, HEARTWOOD, smooth(12.2, 11.2, y) * smooth(10.9, 11.4, y) * smooth(2.4, 1.2, Math.abs(z - 1.3)) * 0.16);
     cave *= smooth(11.7, 10.9, y);
     c = mixc(c, w, bark);
     c = mixc(c, mixc(mixc(BONE, BONED, smooth(14.4, 12.6, y) * 0.75 + smooth(0.3, 0.9, rel) * 0.5), BONED, smooth(0.55, 0.8, drift) * 0.35), bone);
     c = mixc(c, HEARTWOOD, cave * 0.85);
     // moss lies on everything that faces the sky
-    const mossy = clamp(smooth(0.15, 0.8, n.y) * bark * (0.45 + drift) * smooth(12.2, 11.0, y) + smooth(0.45, 0.95, n.y) * smooth(7.6, 8.6, y) * smooth(4.4, 2.8, z) * smooth(-5.2, -3.6, z) * (drift - 0.12) * (1 - hair) + bark * smooth(-0.3, 0.7, n.y) * smooth(2.2, 0.6, y) * 0.5, 0, 1) * (1 - cave) * (1 - bone) * (al > 0.2 && y > 9.6 ? 0.3 : 1);
+    const mossy = clamp(smooth(0.15, 0.8, n.y) * bark * (0.45 + drift) * smooth(12.2, 11.0, y) + smooth(0.45, 0.95, n.y) * smooth(7.6, 8.6, y) * smooth(4.4, 2.8, z) * smooth(-5.2, -3.6, z) * (drift - 0.12) * (1 - hair) + bark * smooth(-0.3, 0.7, n.y) * smooth(2.2, 0.6, y) * 0.2, 0, 1) * (1 - cave) * (1 - bone) * (al > 0.2 && y > 9.6 ? 0.3 : 1);
     const plain = 1 - Math.max(bark, bone, hoof, nose, inner, cave, tongue, lip, pit), onEar = top[0][0] === bark0 || top[0][0] === bark1;
     const legs = smooth(5.6, 4.3, y), onHeadNow = al > 0.05 && z > 6.7 && y > 9;
     const fur = onEar ? 0.03 : onHeadNow ? 0.06 : clamp(lerp(0.24, 0.09, legs) + hair * lerp(0.35, 0.2, legs) + smooth(4.7, 5.4, z) * smooth(8, 7, y) * 0.3, 0, 1);
@@ -644,7 +663,7 @@ for (const l of locks) {
       const locky = mixc(mixc(SHADE, SILVER, smooth(0.0, 0.35, tip)), CREAM, smooth(0.15, 0.8, tip) * (0.62 + l.tone * 0.38)), dark = mixc(UMBER, mixc(RUST, GOLDEN, l.tone), smooth(0.05, 0.8, tip) * 0.85), c = mixc(dark, locky, pale);
       let y = q.y; if (y < 5.3) { n.y /= 1.25; n.normalize(); } const br = l.bone === 'head' ? 1 : broad(y); q.x *= br; n.x /= br; n.normalize(); y = lift(y);
       const f = t.clone().addScaledVector(n, -t.dot(n)).normalize();
-      P.push(q.x, y, q.z); N.push(n.x, n.y, n.z); F.push(f.x, f.y, f.z, 0);
+      P.push(q.x, y, q.z); N.push(n.x, n.y, n.z); F.push(f.x, f.y, f.z, l.bone === 'head' ? 0 : -u); // how loosely it hangs
       C.push(...c.map((v) => Math.round(clamp(v * edge, 0, 1) * 255)), Math.round(clamp(lerp(0.55, 1, smooth(0.0, 0.4, u)) * (up < 0 ? 0.6 : 1), 0.1, 1) * 255));
       X.push(0, 0, Math.round(255 * (0.36 + 0.12 * u)), 0); SI.push(...si); SW.push(...sw);
       if (i) { const a = first + (i - 1) * K + j, b = first + (i - 1) * K + ((j + 1) % K); IDX.push(a, a + K, b, b, a + K, b + K); }

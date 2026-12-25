@@ -16,7 +16,7 @@ export const BONES = [
   'scapL', 'humL', 'radL', 'canL', 'hoofFL', 'scapR', 'humR', 'radR', 'canR', 'hoofFR',
   'femL', 'tibL', 'metL', 'hoofHL', 'femR', 'tibR', 'metR', 'hoofHR',
   'toe0', 'toe1', 'toe2', 'toe3', 'toe4',
-  'log',
+  'log', 'ribA', 'ribB',
 ] as const;
 export type BoneName = (typeof BONES)[number];
 export const BONE_INDEX = Object.fromEntries(BONES.map((b, i) => [b, i])) as Record<BoneName, number>;
@@ -42,12 +42,16 @@ export const mirror = (v: Vector3, side: number) => new Vector3(v.x * side, v.y,
 
 /** Head space: a = along the face from the poll toward the nose, u = up off the face, s = to the left. */
 export const HEAD_DIR = D(0, -0.5, 0.866), HEAD_UP = D(0, 0.866, 0.5), POLL = V(0, 12.0, 6.9), HEAD_SIZE = 1.26;
-export const onHead = (a: number, u: number, s: number) => POLL.clone().addScaledVector(HEAD_DIR, a * HEAD_SIZE).addScaledVector(HEAD_UP, u * HEAD_SIZE).add(D(s * HEAD_SIZE, 0, 0));
+/** An elk's muzzle is short: everything in front of the eyes is drawn in. */
+const SNUB = 0.8; export const snub = (a: number) => (a > 1.15 ? 1.15 + (a - 1.15) * SNUB : a), unsnub = (a: number) => (a > 1.15 ? 1.15 + (a - 1.15) / SNUB : a);
+export const onHead = (a: number, u: number, s: number) => POLL.clone().addScaledVector(HEAD_DIR, snub(a) * HEAD_SIZE).addScaledVector(HEAD_UP, u * HEAD_SIZE).add(D(s * HEAD_SIZE, 0, 0));
 /** The mouth is sculpted open this far, in radians, so that it has an inside; at rest it is held shut. */
 export const JAW_REST = 0.36;
 
 /** The heart of amber hangs in a hollow of the trunk, behind the left shoulder. */
 export const HEART = V(0.98, 7.0, 0.05);
+/** Two of the root ribs over the hollow are hinged at their ends: when it goes down they swing aside like gates. */
+export const RIBS = [{ bone: 'ribA', a: V(1.25, 8.5, 0.52), b: V(1.2, 5.6, 0.55), way: 1 }, { bone: 'ribB', a: V(1.25, 8.5, -0.48), b: V(1.2, 5.6, -0.52), way: -1 }] as const;
 /** The old trunk stands broken on the shoulders. It is hollow right down to the heart. */
 export const STUMP = { base: V(0.42, 8.7, 1.9), rim: V(0.3, 11.5, 1.35), r: 0.95 };
 

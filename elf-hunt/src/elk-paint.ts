@@ -46,12 +46,14 @@ export function hide(uni: Uni, fur: boolean) {
   m.customProgramCacheKey = () => (fur ? 'elk-fur' : 'elk-hide');
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uni);
-    s.vertexShader = `attribute vec4 ext; attribute vec4 flow; attribute float ao; ${fur ? 'attribute float tip;' : ''} uniform float uTime; uniform vec3 uLag; varying vec3 vRest, vRestN; varying vec4 vExt, vFlow; varying float vAo; varying vec3 vBx, vBy, vBz;\n${FLEX_GLSL}\n` + s.vertexShader
+    s.vertexShader = `attribute vec4 ext; attribute vec4 flow; attribute float ao; ${fur ? 'attribute float tip;' : ''} uniform float uTime; uniform vec3 uLag, uMane; varying vec3 vRest, vRestN; varying vec4 vExt, vFlow; varying float vAo; varying vec3 vBx, vBy, vBz;\n${FLEX_GLSL}\n` + s.vertexShader
       .replace('#include <skinnormal_vertex>', `#include <skinnormal_vertex>
         { mat3 sm = normalMatrix * mat3(skinMatrix); vBx = sm[0]; vBy = sm[1]; vBz = sm[2]; }`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vRest = position; vRestN = normal; vExt = ext; vFlow = flow; vAo = ao;
         transformed = flexed(transformed, uLag);
+        // heavy hair swings behind the body, the tips last
+        float hang = max(-flow.w, 0.); hang *= hang * (1.6 - .6 * hang); transformed += (uMane + vec3(.07, 0., .05) * sin(uTime * 1.5 + position.y * 1.1 + position.z * .7) + cross(uMane, vec3(0., 1., 0.)) * .35 * sin(uTime * 5. + position.y * 2.)) * hang;
         ${fur ? 'float w = sin(uTime * 1.7 + position.z * .9 + position.y * .6) + .5 * sin(uTime * 3.9 + position.x * 2.3 + position.y); transformed += vec3(.06, 0., .05) * w * tip;' : ''}`);
     s.fragmentShader = `uniform float uTime, uHeat, uPulse, uCall; varying vec3 vRest, vRestN; varying vec4 vExt, vFlow; varying float vAo; varying vec3 vBx, vBy, vBz;\n${NOISE}\n${SIGNS}\n${fur ? '' : STROKES}\n` + s.fragmentShader
       .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )', '#if 0'))
@@ -74,12 +76,15 @@ export function hide(uni: Uni, fur: boolean) {
         {
           float edge = smoothstep(0., .3, stroke.y), detail = smoothstep(26., 12., dist);
           float tone = mix(.5, stroke.x, near) + (fine.x - .5) * .45 * detail;
-          diffuseColor.rgb *= mix(.8 + tone * .4, (.66 + tone * .56) * mix(1., .72 + .3 * edge, near), wood);
+          diffuseColor.rgb *= mix(.8 + tone * .4, (.75 + tone * .42) * mix(1., .76 + .26 * edge, near), wood);
           // each stroke leans a little warm or cool
           diffuseColor.rgb *= mix(vec3(1.), mix(vec3(1.07, 1., .9), vec3(.94, 1., 1.06), fract(stroke.x * 7.3)), near * .8);
           // lichen in slow rings on the oldest wood
-          float li = n31(vRest * 1.9 + 9.) + (fine.x - .5) * .16 * detail;
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.36, .37, .22) * (.7 + tone * .6), vExt.x * smoothstep(.66, .74, li) * .42 * smoothstep(.4, .05, vExt.y));
+          if (vExt.x > .05) {
+            vec3 lw = vec3(n31(vRest * 2.7), n31(vRest * 2.7 + 17.), n31(vRest * 2.7 + 41.)) - .5;
+            float li = n31(vRest * 1.35 + 9. + lw * 1.5) * .68 + n31(vRest * 6.1 + lw) * .32 + (stroke.x - .5) * .14 + (stroke.y - .5) * .1 * near;
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.33, .33, .2) * (.65 + tone * .7), vExt.x * smoothstep(.58, .76, li) * .34 * smoothstep(.4, .05, vExt.y));
+          }
           // moss: soft dabs that thin out toward the edge
           float ms = smoothstep(.34, .52, vExt.w + (stroke.x - .5) * .34 + (n31(vRest * 3.1) - .5) * .3);
           diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.13, .19, .035), vec3(.36, .4, .08), tone) * (.75 + .5 * fine.x * detail + .2), ms * .94 * smoothstep(.75, .3, vExt.y));
@@ -103,8 +108,9 @@ export function hide(uni: Uni, fur: boolean) {
         outgoingLight = mix(outgoingLight, mix(vec3(.7, .1, .008), vec3(1.4, .42, .04), clamp(seam * beat, 0., 1.)), clamp(seam * 1.2, 0., .9));
         // when it calls, the light comes up its throat
         float th = distance(vRest, vec3(${onHead(0.9, -0.5, 0).toArray().map((v) => v.toFixed(3)).join(',')})), under = exp(-th * th * .42) * smoothstep(-.2, .7, -vRestN.y + .25 * vRestN.z + .15);
-        outgoingLight = mix(outgoingLight, outgoingLight * vec3(1., .5, .2) + vec3(.62, .17, .015) * (.5 + dot(paint, vec3(.5))), clamp(under * uCall * .9, 0., .85));
-        outgoingLight += vec3(1., .38, .06) * uCall * (paint + .05) * 5. * smoothstep(2.3, .1, th) * smoothstep(.62, .12, vAo);
+        float vein = ridge(vRest * vec3(1.7, .8, 1.7) + (n31(vRest * 1.9) - .5) * 1.4), hot = smoothstep(.66, .97, vein);
+        outgoingLight = mix(outgoingLight, outgoingLight * vec3(1., .55, .28) + vec3(.4, .085, .006) * (.4 + dot(paint, vec3(.5))) + vec3(1., .42, .06) * hot * hot * .75, clamp(under * uCall * (.5 + .5 * hot), 0., .8));
+        outgoingLight += vec3(1., .3, .035) * uCall * (paint + .04) * 2.6 * smoothstep(1.9, .1, th) * smoothstep(.5, .1, vAo);
         vec3 vd = normalize(vViewPosition);
         float rim = pow(1. - max(dot(normal, vd), 0.), 3.) * smoothstep(-.35, .7, wn.y);
         outgoingLight += (paint * .8 + .07) * vec3(1., .86, .56) * rim * ${fur ? '.75' : '1.6'} * vAo;
@@ -151,9 +157,8 @@ export function rides<T extends THREE.Material>(m: T, uni: Uni) {
 }
 
 /**
- * Amber. Light is followed into it: layer behind layer of old resin, clear gold at the core and blood-dark
- * at the skin, with bubbles and veils hanging in it. In the heart (`seed`) an acorn has been sleeping since
- * the tree fell, and has begun to sprout. `uBreak` cracks it and puts it out.
+ * Amber: old resin, clear gold at the core and blood-dark at the skin, with slow veils hanging in it. In the heart
+ * (`seed`) a sprouting acorn is the light itself. `uBreak` cracks the resin and puts it out; `uOpen` lays the heart bare.
  */
 export function amber(uni: Uni, broke: THREE.IUniform, veins: number, seed = false) {
   const m = new THREE.MeshBasicMaterial({ toneMapped: false });
@@ -161,38 +166,37 @@ export function amber(uni: Uni, broke: THREE.IUniform, veins: number, seed = fal
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uni, { uBreak: broke });
     s.vertexShader = 'varying vec3 vP, vV, vN, vE, vM;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvP = position; vM = normal; vV = mvPosition.xyz; vN = normalMatrix * normal; { mat3 R = mat3(modelViewMatrix); vec3 k = vec3(dot(R[0], R[0]), dot(R[1], R[1]), dot(R[2], R[2])); vE = (transpose(R) * mvPosition.xyz) / k; }');
-    s.fragmentShader = `uniform float uTime, uPulse, uHeat, uCall, uBreak; varying vec3 vP, vV, vN, vE, vM;\n${NOISE}
+    s.fragmentShader = `uniform float uTime, uPulse, uHeat, uCall, uOpen, uBreak; varying vec3 vP, vV, vN, vE, vM;\n${NOISE}
       float seg(vec3 p, vec3 a, vec3 b, float ra, float rb){ vec3 d = b - a; float t = clamp(dot(p - a, d) / dot(d, d), 0., 1.); return length(p - a - d * t) - mix(ra, rb, t); }
-      float leafy(vec3 p, vec3 a, vec3 d, float L){ vec3 q = p - a; float t = dot(q, d) / L; vec3 o = q - d * t * L; float w = L * .34 * sqrt(max(0., t * (1. - t))) * (1.6 - t); return max(length(o * vec3(1., 1., 1.)) - w, max(-t, t - 1.) * L); }
-      // an acorn in its cup, a root feeling downward, a curled shoot with two leaves
+      float leafy(vec3 p, vec3 a, vec3 d, float L){ vec3 q = p - a; float t = clamp(dot(q, d) / L, 0., 1.); vec3 o = q - d * t * L; return length(o) - L * .36 * sqrt(max(0., t * (1. - t))) * (1.6 - t); }
+      // an acorn, a root feeling downward, a curled shoot with two leaves
       float sprout(vec3 p){
-        p.y += .12; float d = length((p - vec3(0., -.12, 0.)) / vec3(.2, .27, .2)) * .2 - .2;
-        d = min(d, length((p - vec3(0., .05, 0.)) / vec3(.235, .12, .235)) * .12 - .12);
-        d = min(d, seg(p, vec3(0., -.36, 0.), vec3(.07, -.6, .03), .035, .012)); d = min(d, seg(p, vec3(.0, -.38, 0.), vec3(-.1, -.55, -.02), .024, .008));
-        d = min(d, seg(p, vec3(0., .1, 0.), vec3(-.05, .33, .02), .038, .03)); d = min(d, seg(p, vec3(-.05, .33, .02), vec3(.03, .5, .04), .03, .022));
-        d = min(d, leafy(p, vec3(.03, .5, .04), normalize(vec3(.75, .5, .1)), .4)); return min(d, leafy(p, vec3(.0, .46, .03), normalize(vec3(-.85, .35, .12)), .36));
+        p.y += .1; float d = (length((p - vec3(0., -.1, 0.)) / vec3(.17, .23, .17)) - 1.) * .17;
+        d = min(d, seg(p, vec3(0., -.3, 0.), vec3(.06, -.56, .03), .035, .01)); d = min(d, seg(p, vec3(0., -.32, 0.), vec3(-.1, -.5, -.02), .024, .008));
+        d = min(d, seg(p, vec3(0., .1, 0.), vec3(-.04, .3, .02), .036, .03)); d = min(d, seg(p, vec3(-.04, .3, .02), vec3(.02, .44, .04), .03, .022));
+        d = min(d, leafy(p, vec3(.02, .44, .04), normalize(vec3(.75, .5, .1)), .42)); return min(d, leafy(p, vec3(.0, .42, .03), normalize(vec3(-.85, .4, .12)), .38));
       }\n` + s.fragmentShader.replace('#include <color_fragment>', `
-      vec3 nn = normalize(vN), vd = normalize(-vV), dir = refract(normalize(vE), normalize(vM), .74); float face = clamp(dot(nn, vd), 0., 1.);
-      float beat = .5 + .5 * sin(uPulse), life = .82 + beat * .16 + uHeat * .1 + uCall * .4;
-      float plane = h31(floor(normalize(vM) * 3.4 + 9.));
-      vec3 glowSum = vec3(0.); float clear = 1., dark = 0.;
-      float len = 2. * max(.15, -dot(vP, dir)), jit = h31(vec3(gl_FragCoord.xy, 1.)) * .6;
-      for (int i = 0; i < ${seed ? 14 : 7}; i++) {
-        float t = (float(i) + jit) / ${seed ? '14.' : '7.'}; vec3 p = vP + dir * len * t; float r = length(p);
-        float veil = n31(p * ${veins.toFixed(1)} + vec3(0., uTime * .04, 0.)), sheet = smoothstep(.62, .95, ridge(p * ${(veins * 0.55).toFixed(2)} + veil * .9));
-        vec3 c = mix(vec3(1.35, .5, .045), vec3(.8, .125, .003), smoothstep(.12, .58, r)); c = mix(c, vec3(.13, .008, .001), smoothstep(.5, .92, r));
-        float a = ${seed ? '.03 + .13 * sheet + .05 * veil' : '(.05 + .24 * sheet + .1 * veil) * 1.5'}; c *= 1. - sheet * .5; ${seed ? 'a *= mix(.12, 1.3, smoothstep(.2, .55, t));' : 'a *= mix(.3, 1.2, smoothstep(.1, .5, t)); c += vec3(1.5, .8, .1) * exp(-r * r * 9.) * (.7 + .6 * beat); c *= mix(1., .3, smoothstep(.35, .8, r));'}
-        ${seed ? 'float sd = sprout(p * .92); if (sd < .0) { c = mix(vec3(.03, .006, .002), vec3(.09, .085, .008), smoothstep(.12, .4, p.y) * .8); a = .95; } else { c += vec3(1.2, .62, .1) * 1.3 * exp(-sd * 8.); a *= .5; }' : ''}
-        glowSum += c * a * clear; clear *= 1. - a;
-      }
-      vec3 c = (glowSum + vec3(.42, .05, .002) * clear) * life * (.72 + plane * .5) * vec3(1.12, .74, .5);
-      c *= mix(${seed ? '.34' : '.12'}, 1., smoothstep(.0, ${seed ? '.6' : '.85'}, face)); c += vec3(.6, .075, .002) * pow(1. - face, 2.6) * .4;
-      // sky on the polished skin: one dab of the brush, broken by the planes, and a thin cool edge
-      vec3 hv = normalize(vd + normalize((viewMatrix * vec4(-.52, .62, .42, 0.)).xyz)); float shine = max(dot(nn, hv), 0.);
-      c += vec3(1., .74, .42) * smoothstep(.955, .985, shine + (plane - .5) * .03 + (n31(vP * vec3(9., 3., 9.)) - .5) * .025) * .34;
-      c += vec3(.3, .36, .3) * pow(1. - face, 5.) * max(nn.y, 0.) * .6;
-      float crack = smoothstep(.9, .97, ridge(vP * ${(veins * 1.6).toFixed(1)} + 4.));
-      c = mix(c, mix(vec3(.05, .022, .012) * (.5 + face), vec3(1., .3, .03) * (.4 + .6 * beat), crack), uBreak);
+      vec3 nn = normalize(vN), vd = normalize(-vV), dir = refract(normalize(vE), normalize(vM), .8); float face = clamp(dot(nn, vd), 0., 1.);
+      float beat = pow(.5 + .5 * sin(uPulse), 2.), life = ${seed ? '.74' : '.7'} + beat * .2 + uHeat * .12 + uCall * .45 + uOpen * .55;
+      float len = 2. * max(.12, -dot(vP, dir)), mid = max(0., -dot(vP, dir)), near = length(vP + dir * mid);
+      // the deeper the light has to travel, the redder it comes out; veils of old sap cross it
+      float deep = 1. - smoothstep(.0, 1.02, near), v0 = n31((vP + dir * mid * .55) * ${veins.toFixed(1)} + vec3(0., uTime * .03, 0.)), v1 = n31((vP + dir * mid * 1.3) * ${(veins * 1.5).toFixed(1)} - vec3(uTime * .02)), veil = smoothstep(.3, .75, v0 * .65 + v1 * .35);
+      vec3 c = mix(vec3(.16, .012, .002), vec3(.62, .1, .006), smoothstep(.0, .4, deep)); c = mix(c, vec3(1.05, .34, .03), smoothstep(.25, .8, deep) * (.62 + .38 * veil));
+      c += ${seed ? 'vec3(.95, .52, .1)' : 'vec3(.92, .4, .045)'} * exp(-near * near * ${seed ? '5.' : '6.'}) * (${seed ? '.12' : '.7'} + ${seed ? '.14' : '.35'} * beat);
+      ${seed ? `// the sprout: the ray is walked to where it passes closest
+      float st = 0., md = 1.; for (int i = 0; i < 14; i++) { float d = sprout((vP + dir * st) * 1.02); md = min(md, d); st += max(d * .85, .03); if (st > len) break; }
+      float w = max(fwidth(md), .006), body = 1. - smoothstep(-w * .5, w * 1.5, md - .004); vec3 at = vP + dir * min(st, len);
+      c *= mix(1., .62, exp(-max(md - .16, 0.) * 5.) * (1. - exp(-md * 9.))); c += vec3(1.1, .46, .06) * exp(-max(md, 0.) * 17.) * (.35 + .4 * beat);
+      c = mix(c, mix(vec3(1.5, .92, .34), vec3(1.18, 1.3, .42), smoothstep(-.05, .35, at.y)) * (.86 + .3 * beat), body * .92);` : ''}
+      c *= life * mix(.3, 1., smoothstep(.0, .5, face));
+      // light that has come right through gathers along the lower edge
+      c += vec3(.9, .2, .01) * pow(1. - face, 2.2) * smoothstep(.3, -.7, nn.y) * .7;
+      // the wet skin holds the sky: one long dab of the brush and a thin cool edge
+      vec3 hv = normalize(vd + normalize((viewMatrix * vec4(-.42, .68, .5, 0.)).xyz)); float shine = max(dot(nn, hv), 0.);
+      c += vec3(1., .86, .6) * smoothstep(.93, .985, shine + (n31(vP * vec3(6., 2., 6.)) - .5) * .03) * ${seed ? '.5' : '.38'};
+      c += vec3(.3, .38, .32) * pow(1. - face, 4.) * max(nn.y, 0.) * ${seed ? '.7' : '.3'};
+      float rv = ridge(vP * ${(veins * 1.1).toFixed(1)} + 4.), fw = fwidth(rv), crack = smoothstep(.8 - fw, .95, rv) * (1. - .7 * smoothstep(.1, .5, fw));
+      c = mix(c, mix(vec3(.05, .022, .012) * (.5 + face), vec3(1., .3, .03) * (.5 + .6 * beat), crack), uBreak);
       diffuseColor.rgb = c;`);
   };
   return m;

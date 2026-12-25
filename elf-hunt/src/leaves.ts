@@ -5,23 +5,27 @@ import { rng } from './math';
 export const windTime = { value: 0 };
 /** A ring of moving air: centre x and z, how far it has spread, and how strong it still is. */
 export const gust = { value: new THREE.Vector4(0, 0, -99, 0) };
-export const viewSize = { value: new THREE.Vector2(1, 1) };
 
 /** Add a gentle sway to a leafy material. `amp` is metres at one unit of height or spread. */
-export function sway<T extends THREE.Material>(m: T, amp: number, byHeight: boolean, clearView = false): T {
+export function sway<T extends THREE.Material>(m: T, amp: number, byHeight: boolean, clearView: false | [number, number] = false): T {
   // each kind of sway is its own shader; without this they would all share whichever was built first
   m.customProgramCacheKey = () => `sway ${amp} ${byHeight} ${clearView}`;
   m.onBeforeCompile = (s) => {
     // both sides of a leaf take the light of the clump or meadow it belongs to
     s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
     // leaves between the camera and the elf thin out, so the canopy never blocks the view
-    if (clearView) s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
-      float nearBy = length(vViewPosition) + length(gl_FragCoord.xy / viewSize - 0.5) * 5.0;
-      if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > smoothstep(5.5, 10.0, nearBy)) discard;`)
-      .replace('void main() {', 'uniform vec2 viewSize;\nvoid main() {');
-    s.uniforms.viewSize = viewSize;
     s.uniforms.uWind = windTime; s.uniforms.uGust = gust;
-    s.vertexShader = 'uniform float uWind; uniform vec4 uGust;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    // (they shrink away one spray at a time: a half-faded leaf would be a leaf made of dots)
+    s.vertexShader = `uniform float uWind; uniform vec4 uGust;${clearView ? ' attribute vec3 heart;' : ''}\n` + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      ${clearView ? `{
+        vec4 eye = vec4(heart, 1.);
+        #ifdef USE_INSTANCING
+          eye = instanceMatrix * eye;
+        #endif
+        eye = modelViewMatrix * eye; vec4 onto = projectionMatrix * eye;
+        float nearBy = length(eye.xyz) + length(onto.xy / max(onto.w, .5)) * 2.5, own = fract(dot(heart, vec3(7.13, 3.71, 5.37)));
+        transformed = heart + (transformed - heart) * smoothstep(0., .3, smoothstep(${clearView[0].toFixed(1)}, ${clearView[1].toFixed(1)}, nearBy) * 1.3 - own);
+      }` : ''}
       #ifdef USE_INSTANCING
         vec3 at = instanceMatrix[3].xyz;
       #else
@@ -104,6 +108,7 @@ export function clumpGeometry(cards: number, seed: number) {
     const m = new THREE.Matrix4().lookAt(new THREE.Vector3(), d.clone().add(new THREE.Vector3((r() - 0.5) * 0.9, (r() - 0.5) * 0.9, (r() - 0.5) * 0.9)), new THREE.Vector3(r(), 1, r()).normalize());
     g.applyMatrix4(m);
     g.translate(d.x * 0.62, d.y * 0.62, d.z * 0.62);
+    g.setAttribute('heart', new THREE.Float32BufferAttribute([0, 1, 2, 3].flatMap(() => [d.x * 0.62, d.y * 0.62, d.z * 0.62]), 3));
     const p = g.attributes.position, n = g.attributes.normal;
     for (let k = 0; k < p.count; k++) {
       const v = new THREE.Vector3(p.getX(k), p.getY(k) + 0.25, p.getZ(k)).normalize();

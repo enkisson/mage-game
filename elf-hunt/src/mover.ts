@@ -371,7 +371,7 @@ export class Mover {
       consider(c.s, c.t, c.p, 0);
     }
     for (const s of this.world.movers) {
-      if (s === this.on) continue;
+      if (s === this.on || s.leads) continue;
       v.subVectors(s.b, s.a);
       if (Math.abs(v.y) > v.length() * 0.75) continue;
       for (const t of [0.2, 0.5, 0.8]) consider(s, t, s.perch(t, q), -0.25);

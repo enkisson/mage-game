@@ -5,7 +5,6 @@ import { Arrows, Struck } from './arrows';
 import { Elf } from './elf';
 import { Input } from './input';
 import { clamp, ease, lerp, smooth } from './math';
-import { viewSize } from './leaves';
 import { Mover } from './mover';
 import { Scenery } from './scenery';
 import { Hit } from './solids';
@@ -81,7 +80,6 @@ export class Game {
   resize() {
     const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight;
     this.renderer.setSize(w, h, false);
-    this.renderer.getDrawingBufferSize(viewSize.value);
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
   }
 
