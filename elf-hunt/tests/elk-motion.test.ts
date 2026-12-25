@@ -34,8 +34,8 @@ describe('the Elderhorn moves without glitches', () => {
     for (let k = 0; k < 60 * seconds; k++) {
       const ridden = act(k);
       b.update(DT, ridden);
-      since = b.blows.some((o) => o.kind === 'crash') ? 0 : since + DT;
-      // a knee giving way and the ground stopping the fall are meant to be sudden; everything else is not
+      since = b.blows.some((o) => o.kind === 'crash' || o.force >= 1) || b.legs[0].doing === 'stamp' ? 0 : since + DT;
+      // a knee giving way, the ground stopping the fall and the stamp of the root foot are meant to be sudden; everything else is not
       const falling = since < 0.6 || b.legs.some((l) => l.down > 8.8);
       const ys = b.legs.map((l) => l.foot.y); out.spread = Math.max(out.spread, Math.max(...ys) - Math.min(...ys));
       pts.forEach((p, i) => {
@@ -71,7 +71,7 @@ describe('the Elderhorn moves without glitches', () => {
       b.strike(b.legs[leg]); b.strike(b.legs[leg]);
       for (let k = 0; k < 60 * 6; k++) {
         b.update(DT, false);
-        if (k < 150) continue;
+        if (k < 150 || (k > 230 && k < 356)) continue; // in between it tries once to get up, and slumps back
         for (const s of ['L', 'R']) expect(over(at(('met' + s) as BoneName, mirror(J.hock, s === 'L' ? 1 : -1))), 'hock on the ground').toBeLessThan(0.75);
         expect(over(at('pelvis', J.hip)), 'haunches on the ground').toBeLessThan(2.6);
         for (const l of b.legs) expect(at(((l.front ? 'hoofF' : 'hoofH') + (l.side > 0 ? 'L' : 'R')) as BoneName, mirror(l.front ? J.hoofF : J.hoofH, l.side)).distanceTo(l.foot)).toBeLessThan(0.05);
@@ -90,12 +90,31 @@ describe('the Elderhorn moves without glitches', () => {
     }
   });
 
-  it('plants its feet before it calls and keeps them there', () => {
-    const b = new Beast(new World(), 0.3); let steps = 0, called = false;
+  it('plants its feet before it calls and keeps them there, but for one stamp of the root foot on the spot', () => {
+    const b = new Beast(new World(), 0.3); let steps = 0, stamped = 0, called = false; const at = new Vector3();
     for (let k = 0; k < 300; k++) b.update(DT, false);
     b.bugle();
-    for (let k = 0; k < 60 * 12; k++) { b.update(DT, false); if (b.mood === 'bugle') { called = true; if (b.legs.some((l) => l.swing >= 0)) steps++; } else if (called) break; }
-    expect(called).toBe(true); expect(steps).toBe(0);
+    for (let k = 0; k < 60 * 14; k++) {
+      b.update(DT, false);
+      if (b.mood === 'bugle') { if (!called) at.copy(b.legs[0].foot); called = true; if (b.legs.some((l, i) => i > 0 && l.swing >= 0)) steps++; stamped += b.blows.filter((o) => o.kind === 'root').length; } else if (called) break;
+    }
+    expect(called).toBe(true); expect(steps).toBe(0); expect(stamped).toBe(1);
+    expect(Math.hypot(b.legs[0].foot.x - at.x, b.legs[0].foot.z - at.z)).toBeLessThan(0.01);
+  });
+
+  it('breaks a leg at any place and any moment of the step without a joint leaping', () => {
+    const joints: [string, Vector3, BoneName][] = [1, -1].flatMap((s) => (['elbow:rad', 'carpus:can', 'fetF:hoofF', 'hoofF:hoofF', 'stifle:tib', 'hock:met', 'fetH:hoofH', 'hoofH:hoofH']).map((n) => { const [j, bone] = n.split(':'); return [n, mirror(J[j as keyof typeof J], s), (bone + (s > 0 ? 'L' : 'R')) as BoneName] as [string, Vector3, BoneName]; }));
+    let worst = 0, where = '';
+    for (const leg of [0, 1, 2, 3]) for (let i = 0; i < 9; i++) {
+      const b = new Beast(new World(), (0.03 + i * 0.113 + leg * 0.027) % 1), at = 300 + ((i * 37) % 200), h = joints.map(() => [new Vector3(), new Vector3()]), q = new Vector3();
+      for (let k = 0; k < at + 60 * 12; k++) {
+        if (k === at) { b.strike(b.legs[leg]); b.strike(b.legs[leg]); }
+        b.update(DT, false);
+        joints.forEach(([n, v, bone], j) => { q.copy(v).applyMatrix4(b.bones[BONE_INDEX[bone]]); const [a, c] = h[j]; if (k > at - 60) { const d = Math.hypot(q.x - 2 * c.x + a.x, q.y - 2 * c.y + a.y, q.z - 2 * c.z + a.z); if (d > worst) { worst = d; where = `${n} ${bone}, leg ${leg}, place ${i}, ${((k - at) / 60).toFixed(2)} s after`; } } a.copy(c); c.copy(q); });
+      }
+    }
+    console.log('worst change of speed when a leg breaks', worst.toFixed(3), where);
+    expect(worst, where).toBeLessThan(0.3);
   });
 
   it('has no torn or stray piece of skin, and carries the elf on top of its back, not inside it', () => {

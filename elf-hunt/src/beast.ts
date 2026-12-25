@@ -10,7 +10,7 @@ const len = (a: Vector3, b: Vector3) => a.distanceTo(b);
 const DOWN = 11, SWING = 0.36, RISE = 3.9;
 const FRONT_REACH = (J.shoulder.distanceTo(J.elbow) + J.elbow.distanceTo(J.carpus) + J.carpus.distanceTo(J.fetF)) * 0.968, HIND_REACH = (J.hip.distanceTo(J.stifle) + J.stifle.distanceTo(J.hock) + J.hock.distanceTo(J.fetH)) * 0.945;
 /** How far the body drops to put a knee on the ground, and how far it tips. */
-const FALL = 2.35, TILT = 0.36;
+const FALL = 2.72, TILT = 0.27;
 /** When a hock breaks it goes right down onto its haunches: how far the body drops, how steeply it leans back, how far it slides. */
 const SEAT = 3.55, LEAN = 0.76, BACK = 2.5;
 /** The call: it draws breath, throws up its head, lets go, and sinks back. */
@@ -25,6 +25,8 @@ export interface Leg {
   land: number;
   /** Where a hind hoof stood when the haunches gave way; it skids forward from there. */
   skid: { at: Vector3; v: Vector3; done: boolean } | null;
+  /** What a foot in the air is doing; when that changes it carries its speed over, and `off` is how far it still is from the new path. */
+  doing: string; mix: number; toe: [number, number]; fold: [number, number]; off: Vector3; offV: Vector3; was: Vector3; v: Vector3;
   /** How far this leg misses the ground it stands on, in metres. For the tests. */
   miss: number;
 }
@@ -108,12 +110,21 @@ export class Beast {
   private lame = 0;
   private limp = 0;
   private shiver = 0;
+  /** Seconds since a joint broke, and which: it throws up its head toward the wound before it falls. */
+  private ouch = 9;
+  private hurt: Leg | null = null;
+  /** Heaving itself up: -1 while it gathers itself, +1 while it pushes. */
+  private heave = 0;
+  /** The stump is rooted in the withers, but a tree stands upright: which way it points, and how it rocks. */
+  private post = new Vector3(0, 1, 0); private postV = new Vector3();
   private dropV = 0;
   private readonly clenchV = [0, 0, 0, 0, 0];
   private look = 0;
   private crownAt = new Vector3(1e6, 0, 0);
   private crownV = new Vector3();
   private crownWas = new Vector3();
+  /** How far the weight has gone over to the right while the root foot is lifted for the stamp. */
+  private raised = 0;
   private chestY = 0;
   private chestV = 0;
   /** The whole weight settling onto each foot that lands: down, tipping, rolling. */
@@ -143,22 +154,22 @@ export class Beast {
       this.solids.push(s); world.movers.push(s); this.parts.push({ s, ba, bb, a, b, bends: false });
       return s;
     };
-    this.spine = part('beast', 'loin', V(0, 7.6, -2.2), 1.45, V(0, 8.0, 1.0), 1.5, 'chest');
+    this.spine = part('beast', 'loin', V(0, 7.6, -2.2), 1.48, V(0, 8.03, 1.0), 1.57, 'chest');
     part('beast', 'loin', V(0, 6.85, -0.6), 1.42, V(0, 6.45, 3.2), 1.5, 'chest');
     part('beast', 'pelvis', V(0, 7.6, -2.2), 1.42, V(0, 7.72, -3.75), 1.28);
-    part('beast', 'chest', V(-0.1, 8.2, 1.6), 1.45, V(0, 8.3, 3.6), 1.35, 'neck1');
+    part('beast', 'chest', V(-0.1, 8.2, 1.6), 1.45, V(0, 8.3, 3.6), 1.35, 'neck0');
     part('beast', 'neck1', V(0, 7.9, 3.9), 1.4, V(0, 9.6, 5.1), 1.1);
     part('beast', 'neck2', V(0, 9.8, 5.25), 1.05, V(0, 11.3, 6.4), 0.78, 'neck3');
     part('beast', 'head', onHead(0.2, 0, 0), 0.72, onHead(2.6, 0, 0), 0.4);
     part('beast', 'loin', V(-0.6, 7.1, -1.5), 1.36, V(-0.56, 7.2, 1.3), 1.42, 'chest');
     part('beast', 'jaw', new Vector3(0, 11.6, 7.45), 0.4, new Vector3(0, 10.98, 8.35), 0.3);
     part('beast', 'chest', V(0, 5.75, 3.55), 1.12, V(0, 7.3, 4.3), 1.2);
-    part('beast', 'chest', STUMP.base, 1.05, STUMP.rim.clone().setY(STUMP.rim.y - 0.5), 0.95);
+    part('beast', 'stump', STUMP.base, 1.05, STUMP.rim.clone().setY(STUMP.rim.y - 0.5), 0.95);
     // the bark that stands proud of its back, and the great bough beside its neck
     part('beast', 'pelvis', V(-0.66, 8.4, -3.5), 0.38, V(0.05, 8.72, -1.0), 0.42, 'loin');
     part('beast', 'pelvis', V(0.92, 8.2, -2.7), 0.55, V(0.8, 8.95, 0.7), 0.62, 'chest');
     part('beast', 'loin', V(0.1, 8.75, -1.0), 0.42, V(0.2, 9.55, 0.35), 0.5, 'chest');
-    part('beast', 'chest', V(0.98, 8.75, 3.0), 0.74, V(1.02, 9.75, 4.4), 0.66, 'neck1');
+    part('beast', 'neck0', V(0.98, 8.75, 3.0), 0.74, V(1.02, 9.75, 4.4), 0.66, 'neck1');
     part('beast', 'neck2', V(0.98, 10.0, 4.7), 0.64, V(0.62, 11.7, 6.35), 0.5, 'neck3');
     for (const [front, side, ph] of [[true, 1, 0.25], [true, -1, 0.75], [false, 1, 0], [false, -1, 0.5]] as [boolean, number, number][]) {
       const L = side > 0 ? 'L' : 'R', n = (b: string) => (b + L) as BoneName, at = (x: number, y: number, z: number) => V(x * side, y, z), trunk = front && side > 0, fat = trunk ? 0.2 : 0;
@@ -172,7 +183,7 @@ export class Beast {
       if (trunk) TOES.forEach((t, i) => more.push(part('beast', ('toe' + i) as BoneName, t.a.clone().setY(0.4), 0.36, t.b.clone().setY(0.1), 0.16)));
       for (const s of more) s.leads = this.spine;
       const rest = front ? J.hoofF : J.hoofH;
-      const leg: Leg = { front, side, foot: new Vector3(), from: new Vector3(), swing: -1, braced: false, high: 1, phase: 1 - ph, last: 0, load: 1, upper, lower, knot: new Vector3(), hits: 0, down: 0, miss: 0, heavy: trunk ? 1 : 0, land: 0, skid: null };
+      const leg: Leg = { front, side, foot: new Vector3(), from: new Vector3(), swing: -1, braced: false, high: 1, phase: 1 - ph, last: 0, load: 1, upper, lower, knot: new Vector3(), hits: 0, down: 0, miss: 0, heavy: trunk ? 1 : 0, land: 0, skid: null, doing: '', mix: 0, toe: [0, 0], fold: [0, 0], off: new Vector3(), offV: new Vector3(), was: new Vector3(), v: new Vector3() };
       this.flat(rest.x * side, rest.z, leg.foot);
       leg.foot.y = height(leg.foot.x, leg.foot.z);
       leg.last = (this.gait + leg.phase) % 1;
@@ -206,7 +217,7 @@ export class Beast {
     this.alarm = 7;
     this.jolt(q.set(leg.side, 0, leg.front ? 1 : -1), 1.2);
     if (leg.hits < 2) { this.voices.push('huff'); return false; }
-    leg.hits = 0; leg.down = DOWN; this.lame = leg.side;
+    leg.hits = 0; leg.down = DOWN; this.lame = leg.side; this.ouch = 0; this.hurt = leg; this.voices.push('huff');
     return true;
   }
   /** A blow anywhere: the body gives, then recovers. `from` points to where it came from. */
@@ -217,7 +228,7 @@ export class Beast {
     this.blows.length = 0; this.voices.length = 0;
     for (const s of this.solids) s.remember();
     if (ridden) this.alarm = Math.max(this.alarm, 2);
-    this.alarm = Math.max(0, this.alarm - dt); this.limp = Math.max(0, this.limp - dt); this.shiver = Math.max(0, this.shiver - dt);
+    this.ouch += dt; this.alarm = Math.max(0, this.alarm - dt); this.limp = Math.max(0, this.limp - dt); this.shiver = Math.max(0, this.shiver - dt);
 
     // ---- what it is doing
     let front = 0, hind = 0;
@@ -228,7 +239,7 @@ export class Beast {
       if (l.front) front = Math.max(front, l.down); else hind = Math.max(hind, l.down);
       if (was > 0 && l.down === 0) { this.alarm = Math.max(this.alarm, 9); this.limp = 12; this.shiver = 1.5; this.sore = l; }
     }
-    this.kneel = this.sink(front, this.kneel, 'kneelV', FALL, dt); this.sit = this.sink(hind, this.sit, 'sitV', SEAT, dt);
+    this.heave = 0; this.kneel = this.sink(front, this.kneel, 'kneelV', FALL, dt); this.sit = this.sink(hind, this.sit, 'sitV', SEAT, dt);
     this.buckled = front > 0 || hind > 0;
     this.moodT -= dt;
     if (this.alarm > 0 || this.buckled) this.due = false;
@@ -272,17 +283,22 @@ export class Beast {
   private sink(down: number, now: number, key: 'kneelV' | 'sitV', far: number, dt: number) {
     if (down <= 0) { this[key] = 0; return now > 0.0005 ? lerp(now, 0, ease(9, dt)) : 0; }
     if (down > RISE) {
-      let v = this[key];
-      if (DOWN - down > 0.1) v += ((now < 1 ? 7.2 / far : 0) - (now > 1 ? (now - 1) * 260 + v * 9 : 0)) * dt;
-      let k = now + v * dt;
-      if (((k > 1 && now <= 1) || (k > 0.86 && now <= 0.86)) && v > 0.8) {
-        const knee = this.legs.find((l) => l.front && l.down > 0);
-        this.blows.push({ at: far === FALL && knee ? knee.knot.clone() : this.flat(this.lame * 0.6, -6, new Vector3()), force: k > 1 ? 1 : 0.45, kind: 'crash' });
-        this.blows.at(-1)!.at.y = height(this.blows.at(-1)!.at.x, this.blows.at(-1)!.at.z);
+      const t = DOWN - down, late = t - 3.9;
+      if (late > 0 && late < 2) {
+        // it tries to get up once, too soon: the joint will not bear it, and it slumps back
+        const up = smooth(0, 0.95, late), back = clamp((late - 1.1) / 0.45, 0, 1), k = 1 - 0.17 * up * (1 - back * back);
+        this.heave = smooth(-0.1, 0.35, late) * smooth(1.2, 1.0, late);
+        if (now < 0.999 && k >= 1) this.thud(far, 0.55);
+        this[key] = 0;
+        return k;
       }
-      if (k > 1 && v < 0 && now > 1) v *= 1;
-      if (now > 1 && k <= 1 && v < 0) v *= 0.55;
-      if (Math.abs(v) < 0.06 && Math.abs(k - 1) < 0.02 && DOWN - down > 1.6) { v = 0; k = lerp(k, 1, ease(4, dt)); }
+      // the leg buckles, for a moment the animal fights to hold itself up, and then the whole weight comes down
+      let v = this[key]; const pull = 6.6 * smooth(0.03, 0.12, t) * smooth(0.34, 0.2, t) - 3.4 * smooth(0.22, 0.34, t) * smooth(0.58, 0.46, t) + 6.6 * smooth(0.44, 0.7, t);
+      v += ((now < 1 ? pull / far : 0) - (now > 1 ? (now - 1) * 230 + v * 7 : 0)) * dt;
+      let k = Math.max(0, now + v * dt);
+      if (((k > 1 && now <= 1) || (k > 0.86 && now <= 0.86)) && v > 0.8) this.thud(far, k > 1 ? 1 : 0.45);
+      if (now > 1 && k <= 1 && v < 0) v *= 0.6;
+      if (Math.abs(v) < 0.06 && Math.abs(k - 1) < 0.02 && t > 2) { v = 0; k = lerp(k, 1, ease(4, dt)); }
       this[key] = v;
       return k;
     }
@@ -290,7 +306,15 @@ export class Beast {
     this[key] = 0;
     // up in three heaves: it gathers, sinks back, gathers again, and straightens last of all, trembling with the strain
     const strain = smooth(0.1, 0.8, t) * smooth(3.7, 2.6, t);
+    this.heave = -smooth(0.6, 1.0, t) * smooth(1.4, 1.15, t) + smooth(1.2, 1.6, t) * smooth(2.1, 1.85, t) - smooth(1.95, 2.3, t) * smooth(2.7, 2.45, t) + smooth(2.5, 3.0, t) * smooth(3.8, 3.2, t);
     return lerp(1, 0.66, smooth(0, 0.8, t)) + 0.09 * smooth(0.75, 1.2, t) - 0.43 * smooth(1.2, 2.1, t) + 0.07 * smooth(2.05, 2.5, t) - 0.39 * smooth(2.5, 3.75, t) + strain * (0.007 * Math.sin(t * 27) + 0.004 * Math.sin(t * 41));
+  }
+
+  /** The body meets the ground. */
+  private thud(far: number, force: number) {
+    const knee = this.legs.find((l) => l.front && l.down > 0), at = far === FALL && knee ? knee.knot.clone() : this.flat(this.lame * 0.6, -6, new Vector3());
+    at.y = height(at.x, at.z);
+    this.blows.push({ at, force, kind: 'crash' });
   }
 
   private walk(dt: number) {
@@ -317,35 +341,49 @@ export class Beast {
     if (moving) this.gait = (this.gait + (dt / cycle) * clamp(this.speed / 2.2, 0.5, 1)) % 1;
     const busy = this.legs.some((l) => l.swing >= 0);
     this.lag = 0;
+    // as it draws breath for the call it lifts the root foot high, and stamps it down as the call breaks out
+    const sing = this.mood === 'bugle' ? (CALL - this.moodT - 0.5) / 1.5 : -1;
     this.legs.forEach((l, i) => {
+      l.was.copy(l.foot);
       const rest = l.front ? J.hoofF : J.hoofH, ph = (this.gait + l.phase) % 1;
       const failed = Math.max(this.kneel, this.sit), brace = this.brace(l);
       const lead = (this.stride * smooth(0.1, 0.8, this.stride) * cycle * (1 - SWING)) / 2;
       const givesWay = !l.front && Math.max(this.legs[2].down, this.legs[3].down) > RISE, near = l.side === this.lame;
       if (givesWay) this.flat(rest.x * l.side * (near ? 1.6 : 1.9), near ? -2.75 : -2.6, p);
-      else this.flat(rest.x * l.side * 0.92, rest.z + lead * 0.96 + brace * 1.75, p);
+      else this.flat(rest.x * l.side * (0.92 + brace * 0.4), rest.z + lead * (brace > 0 ? 0 : 0.96) + brace * 3.2, p);
       p.y = clamp(height(p.x, p.z), this.bodyY - 2.2, this.bodyY + 2.2);
       const off = Math.hypot(p.x - l.foot.x, p.z - l.foot.z);
       // metres this hoof is behind (or already ahead of) where the stride would have it
       const along = (l.foot.x - this.pos.x) * Math.sin(this.yaw) + (l.foot.z - this.pos.z) * Math.cos(this.yaw) - rest.z;
       if (l.swing < 0) this.lag = Math.max(this.lag, -along - lead);
       const late = moving && -along > lead + 0.12 && this.legs[i ^ 1].swing < 0 && this.legs.filter((o) => o.swing >= 0).length < 2;
-      const start = brace > 0 && l.swing < 0 && off > 0.7 ? true : failed > 0.02 ? false : moving ? (ph < l.last && along < lead * 0.35) || late : !busy && off > 0.55 && this.mood !== 'bugle' && this.legs.every((o) => o.swing < 0);
+      const start = brace > 0 && l.swing < 0 && off > 0.7 && !l.braced ? true : failed > 0.02 ? false : moving ? (ph < l.last && along < lead * 0.35) || late : !busy && off > 0.55 && this.mood !== 'bugle' && this.legs.every((o) => o.swing < 0);
       l.last = ph;
-      if (l.swing < 0 && start) { l.swing = 0; l.from.copy(l.foot); l.high = brace > 0 ? 0.7 : l.heavy ? 1.05 : l.front ? 1.3 : 1.05; }
-      else if ((brace > 0 || givesWay) && !l.braced && l.swing >= 0 && l.swing < 0.72) {
-        // already in the air: carry on from where it is, but reach farther
-        const k = l.swing, e = k * k * (3 - 2 * k);
-        l.from.x = (l.foot.x - p.x * e) / (1 - e); l.from.z = (l.foot.z - p.z * e) / (1 - e);
-      }
-      l.braced = brace > 0 || givesWay;
+      const stamps = l.heavy > 0 && sing >= 0 && sing < 1;
+      if (l.swing < 0 && (start || stamps)) { l.swing = 0; l.from.copy(l.foot); l.high = brace > 0 ? 0.85 : l.heavy ? 1.05 : l.front ? 1.3 : 1.05; l.off.set(0, 0, 0); l.offV.set(0, 0, 0); l.doing = ''; }
+      const doing = stamps ? 'stamp' : givesWay ? 'give' : brace > 0 ? 'brace' : 'step';
       if (l.swing >= 0) {
-        l.swing = Math.min(1, l.swing + dt / (brace > 0 ? 0.5 : cycle * SWING * (moving ? 1 : 0.8)));
-        const k = l.swing, e = k * k * (3 - 2 * k), arc = Math.pow(Math.sin(Math.PI * Math.pow(k, 0.92)), 1.15) * smooth(0, 0.16, k);
-        l.foot.x = lerp(l.from.x, p.x, e); l.foot.z = lerp(l.from.z, p.z, e);
-        l.foot.y = Math.max(lerp(l.from.y, p.y, e), height(l.foot.x, l.foot.z)) + arc * l.high;
-        if (l.swing >= 1) { l.swing = -1; l.land = 1; l.foot.y = height(l.foot.x, l.foot.z); this.blows.push({ at: l.foot.clone(), force: 0.35 + l.heavy * 0.3 + brace * 0.2, kind: l.heavy ? 'root' : 'hoof' }); }
+        const path = (k: number, out: Vector3) => {
+          if (stamps) return out.set(l.from.x, l.from.y + 1.75 * smooth(0, 0.62, k) * (1 - Math.pow(clamp((k - 0.78) / 0.22, 0, 1), 2)), l.from.z);
+          const e = k * k * (3 - 2 * k), arc = Math.pow(Math.sin(Math.PI * Math.pow(k, 0.92)), 1.15) * smooth(0, 0.16, k);
+          out.set(lerp(l.from.x, p.x, e), 0, lerp(l.from.z, p.z, e));
+          return out.setY(Math.max(lerp(l.from.y, p.y, e), height(out.x, out.z)) + arc * l.high);
+        };
+        const pace = dt / (brace > 0 ? (l.front ? 0.62 : 0.7) : cycle * SWING * (moving ? 1 : 0.8)), turned = l.doing && l.doing !== doing;
+        // already in the air when everything changes: it goes on from where it is, as fast as it was, and reaches for the new place
+        if (turned && !stamps) { const k = l.swing = Math.min(l.swing, 0.4), e = k * k * (3 - 2 * k); l.from.set((l.foot.x - p.x * e) / (1 - e), height(l.foot.x, l.foot.z), (l.foot.z - p.z * e) / (1 - e)); }
+        if (turned) { l.mix = 1; l.toe[1] = l.toe[0]; l.fold[1] = l.fold[0]; }
+        l.doing = doing; if (brace > 0) l.braced = true;
+        const k0 = l.swing; l.swing = Math.min(1, stamps ? sing : l.swing + pace);
+        path(l.swing, w);
+        if (turned) { path(k0, q); l.off.subVectors(l.foot, q); l.offV.copy(l.v).addScaledVector(q.subVectors(w, q), -1 / dt); }
+        const o = 13; l.offV.addScaledVector(l.off, -o * o * dt).multiplyScalar(Math.exp(-2 * o * dt)); l.off.addScaledVector(l.offV, dt);
+        l.foot.copy(w).addScaledVector(l.off, 1 - smooth(0.8, 1, l.swing));
+        l.foot.y = Math.max(l.foot.y, height(l.foot.x, l.foot.z));
+        if (l.swing >= 1 || (stamps && sing + dt / 1.5 >= 1)) { l.swing = -1; l.doing = ''; l.land = 1; l.foot.y = height(l.foot.x, l.foot.z); this.blows.push({ at: l.foot.clone(), force: stamps ? 1 : 0.35 + l.heavy * 0.3 + brace * 0.2, kind: l.heavy ? 'root' : 'hoof' }); }
       }
+      if (brace <= 0) l.braced = false;
+      l.v.subVectors(l.foot, l.was).divideScalar(dt); l.mix = Math.max(0, l.mix - dt / 0.26);
       l.land = Math.max(0, l.land - dt / 0.2);
       // sitting down, the hind hooves skid forward from under the falling haunches, and stay there
       if (!givesWay || l.swing >= 0) l.skid = null;
@@ -364,7 +402,12 @@ export class Beast {
   }
 
   /** When a knee gives way in front, the other foreleg is thrown forward to catch the weight. */
-  private brace(l: Leg) { const o = this.legs[l.front ? (l === this.legs[0] ? 1 : 0) : 0]; return l.front && l.down <= 0 && o.down > RISE - 1.3 && o.down < DOWN - 0.12 ? 1 : 0; }
+  private brace(l: Leg) {
+    if (l.down > 0) return 0;
+    if (l.front) { const o = this.legs[l === this.legs[0] ? 1 : 0]; return o.down > RISE - 1.3 && o.down < DOWN - 0.12 ? 1 : 0; }
+    // and behind, the hoof on the sound side steps up under the belly
+    const o = this.legs[l.side > 0 ? 1 : 0]; return o.down > RISE - 1.3 && o.down < DOWN - 0.5 && this.sit < 0.01 ? 0.32 : 0;
+  }
 
   /** Where it looks, how it holds its head, and the small restless movements. */
   private mind(dt: number, gaze: Vector3 | null, ridden: boolean) {
@@ -384,15 +427,19 @@ export class Beast {
     if (ridden) { yaw = Math.sin(t * 1.5) * 0.55; tilt = Math.sin(t * 1.9 + 1) * 0.16; rate = 3; }
     if (this.mood === 'bugle') {
       const c = this.call, i = this.inhale, wail = Math.sin(t * 5.3) * 0.5 + Math.sin(t * 3.1) * 0.5;
-      yaw = -0.55 * Math.sin((CALL - this.moodT - 1.4) * 0.95) * c; lift = 0.2 * i - 0.3 * c + 0.02 * wail * c; nose = 0.34 * i - 0.66 * c; pitch = 0; tilt = 0.07 * wail * c; jaw = 0.12 * i + c * (0.56 + 0.1 * wail); rate = lerp(1.8, 1.95, c);
+      const spent = smooth(4.9, 5.9, CALL - this.moodT);
+      yaw = 0.34 * Math.sin((CALL - this.moodT - 1.4) * 0.95) * c; lift = 0.26 * i - 0.32 * c + 0.02 * wail * c + 0.13 * spent; nose = 0.3 * i - 0.6 * c; pitch = 0; tilt = 0.07 * wail * c; jaw = 0.12 * i + c * (0.6 + 0.1 * wail) + spent * 0.12; rate = lerp(1.8, 1.95, c);
     }
     if (this.buckled) {
       const K = Math.min(1, this.kneel), S = Math.min(1, this.sit), pant = Math.sin(this.lungs), effort = this.legs.some((l) => l.down > 0 && l.down < RISE) ? 1 : 0;
-      lift = 0.16 * K - 0.02 * S - 0.3 * effort * K; nose = 0.05 * K - 0.12 * S + pant * 0.05; jaw = 0.24 + 0.1 * pant + effort * 0.2; tilt = this.lame * 0.2; yaw = clamp(yaw, -0.6, 0.6) - this.lame * 0.25; rate = 2.4;
+      lift = 0.16 * K - 0.02 * S - 0.12 * effort * K - 0.26 * this.heave; nose = 0.05 * K - 0.12 * S + pant * 0.05; jaw = 0.24 + 0.1 * pant + effort * 0.12 + Math.max(0, this.heave) * 0.2; tilt = this.lame * 0.2; yaw = clamp(yaw, -0.6, 0.6) - this.lame * 0.25; rate = 2.4;
     }
     if (this.shiver > 0) { const k = smooth(0, 0.7, this.shiver) * smooth(1.5, 0.9, this.shiver); tilt += Math.sin(t * 11.5) * 0.12 * k; yaw += Math.sin(t * 11.5 + 1) * 0.1 * k; rate = lerp(rate, 5, k); }
+    // a joint has just burst: the head is flung up and round toward the wound, mouth open, before the fall
+    const cry = smooth(0, 0.05, this.ouch) * smooth(0.95, 0.5, this.ouch);
+    if (cry > 0 && this.hurt) { const o = this.hurt; lift = lerp(lift, o.front ? -0.3 : -0.24, cry); nose = lerp(nose, -0.32, cry); jaw = lerp(jaw, 0.62, cry); tilt = lerp(tilt, -o.side * 0.16, cry); rate = lerp(rate, 3.4, cry); }
     // so heavy a head turns slowly, and never starts or stops at once
-    this.look = toward(this.look, yaw, dt * (this.shiver > 0 ? 4 : this.mood === 'bugle' ? 1.2 : 0.62)); yaw = this.look;
+    this.look = toward(this.look, yaw, dt * (this.shiver > 0 ? 4 : this.mood === 'bugle' ? 1.2 : 0.62)); yaw = this.look + cry * (this.hurt?.side ?? 0) * 0.42;
     const to = { yaw, pitch, lift, nose, tilt, jaw }, v = this.neckV;
     for (const k of Object.keys(to) as (keyof typeof to)[]) {
       const o = k === 'jaw' ? 13 : rate * 1.9, z = k === 'jaw' ? 1 : 0.72;
@@ -407,11 +454,11 @@ export class Beast {
       this.earT[k] -= dt;
       if (this.earT[k] < 0) this.earT[k] = 0.7 + this.rnd() * 3.4;
       const flick = this.earT[k] < 0.5 ? Math.sin((this.earT[k] / 0.5) * Math.PI * 3) * 0.4 : 0;
-      this.ear[k] = lerp(this.ear[k], flick + (this.alarm > 0 || this.mood === 'bugle' ? -0.5 : Math.sin(t * 0.4 + k * 2) * 0.18), ease(18, dt));
+      this.ear[k] = lerp(this.ear[k], flick + (cry > 0 || this.buckled ? -0.95 : this.alarm > 0 || this.mood === 'bugle' ? -0.6 : Math.sin(t * 0.4 + k * 2) * 0.18), ease(18, dt));
     }
     this.blinkT -= dt;
     if (this.blinkT < 0) this.blinkT = 1.6 + this.rnd() * 4;
-    this.blink = this.call > 0.2 ? 0.55 * this.call : this.buckled ? 0.35 : smooth(0.16, 0.08, Math.abs(this.blinkT - 0.16));
+    this.blink = this.call > 0.2 ? 0 : this.buckled ? 0.3 * (1 - cry) : smooth(0.16, 0.08, Math.abs(this.blinkT - 0.16));
     this.tailT = Math.sin(t * 1.1) * 0.12 + (Math.sin(t * 0.37) > 0.75 ? Math.sin(t * 13) * 0.35 : 0);
   }
 
@@ -435,22 +482,24 @@ export class Beast {
 
     const K = this.kneel, S = this.sit;
     if (dt) {
-      const push = q.set(0, 0, 0), v = this.giveV, o = 6.2, k = Math.min(1, this.stride / 2.2);
-      for (const l of L) if (l.land > 0) { const b = l.land * (1 - l.land) * 4 * k * (1 + l.heavy * 0.7); push.x -= (l.front ? 21 : 13) * b; push.y += (l.front ? 0.72 : -0.56) * b; push.z -= l.side * (l.front ? 1.6 : 1.1) * b; }
+      const push = q.set(0, 0, 0), v = this.giveV, o = 6.2, k = Math.max(this.call, this.inhale, Math.min(1, this.stride / 2.2));
+      for (const l of L) if (l.land > 0) { const b = l.land * (1 - l.land) * 4 * k * (1 + l.heavy * 0.7); push.x -= (l.front ? 21 : 13) * b; push.y += (l.front ? 0.72 : -0.56) * b; push.z -= l.side * (l.front ? 2.3 + l.heavy * 1.4 : 1.5) * b; }
       for (const a of ['x', 'y', 'z'] as const) { v[a] += (push[a] - o * o * this.give[a] - 2 * 0.36 * o * v[a]) * dt; this.give[a] += v[a] * dt; }
     }
     // a hurt leg is spared: the weight goes to the others, and the head comes up when it has to bear any
     if (dt) { const o = this.sore, k = o && this.limp > 0 ? Math.min(1, this.limp / 3) * (0.45 + 0.55 * o.load) : 0; this.spare.lerp(q.set(o ? o.side * 0.055 : 0, o?.front ? -0.02 : 0.02, o?.front ? 0.05 : 0).multiplyScalar(k), ease(5, dt)); }
-    const pitch = this.slope + Math.sin(g * 2 + 0.9) * 0.034 * go + this.give.y + K * TILT - S * LEAN + this.flinch.z * 0.05 + (K + S) * Math.sin(this.lungs) * 0.012 - this.inhale * 0.085 + this.call * (0.03 + 0.006 * Math.sin(t * 29) + 0.03 * Math.sin((CALL - this.moodT) * 2.2)) + this.spare.y;
+    const sung = this.mood === 'bugle' ? CALL - this.moodT : -1, spent = smooth(4.9, 5.9, sung) * smooth(7, 6.2, sung), hitch = smooth(0, 0.16, this.ouch) * smooth(0.5, 0.2, this.ouch), gather = Math.max(0, -this.heave), shove = Math.max(0, this.heave);
+    this.raised = lerp(this.raised, sung >= 0 && L[0].swing >= 0 ? 1 : 0, dt ? ease(5, dt) : 0);
+    const pitch = this.slope + Math.sin(g * 2 + 0.9) * 0.034 * go + this.give.y + K * TILT - S * LEAN + this.flinch.z * 0.05 + (K + S) * Math.sin(this.lungs) * 0.012 - this.inhale * 0.14 - spent * 0.045 + this.heave * (K > S ? 0.05 : -0.04) + hitch * (this.hurt?.front ? -0.05 : 0.05) + this.call * (0.045 + 0.006 * Math.sin(t * 29) + 0.03 * Math.sin((CALL - this.moodT) * 2.2)) + this.spare.y;
     const shake = this.shiver > 0 ? Math.sin(t * 11.5 - 0.8) * 0.04 * smooth(0, 0.7, this.shiver) * smooth(1.5, 0.9, this.shiver) : 0;
-    const roll = this.bank + this.give.z + Math.sin(g + 0.5) * 0.045 * go * (1 + Math.min(1, this.limp / 3) * 0.8) - this.lame * 0.17 * Math.max(K, S) - this.flinch.x * 0.07 + shake + this.call * Math.sin((CALL - this.moodT) * 1.5) * 0.045 + this.spare.x;
-    const sway = Math.sin(g + 0.5) * 0.36 * go + this.flinch.x * -0.25 + this.lame * 0.25 * Math.max(K, S), back2 = 0.2 - S * BACK - this.inhale * 0.5 + this.call * 0.42 + K * 0.85;
-    const breath = Math.sin(this.lungs) * (1 + this.pain * 1.4), swell = this.inhale * 5.5 - this.call * (0.6 - 1.5 * Math.sin(t * 23) - 1.2 * Math.sin((CALL - this.moodT) * 2.2));
+    const roll = this.bank + this.give.z + Math.sin(g + 0.5) * 0.045 * go * (1 + Math.min(1, this.limp / 3) * 0.8) - this.lame * Math.max(0.24 * K, 0.17 * S) + this.lame * hitch * 0.06 + this.raised * 0.05 - this.flinch.x * 0.07 + shake + this.call * Math.sin((CALL - this.moodT) * 1.5) * 0.045 + this.spare.x;
+    const sway = Math.sin(g + 0.5) * 0.36 * go + this.flinch.x * -0.25 + this.lame * 0.25 * Math.max(K, S) - this.raised * 0.4, back2 = 0.2 - S * BACK - this.inhale * 0.95 + this.call * 0.75 - spent * 0.3 + K * 0.75 - gather * 0.42 + shove * 0.2;
+    const breath = Math.sin(this.lungs) * (1 + this.pain * 1.4), swell = this.inhale * 9 - this.call * (1.2 - 1.5 * Math.sin(t * 23) - 1.2 * Math.sin((CALL - this.moodT) * 2.2));
     f.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)); r.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
     f.y = -Math.tan(pitch); f.normalize();
     r.y = Math.tan(roll); r.normalize();
     u.crossVectors(f, r).normalize(); r.crossVectors(u, f);
-    let y = this.bodyY - 0.16 - go * 0.1 + Math.cos(g * 2) * 0.21 * go + this.give.x + breath * 0.025 - this.inhale * 0.16 + this.call * (0.1 + 0.02 * Math.sin(t * 29)) - Math.max(FALL * K, SEAT * S);
+    let y = this.bodyY - 0.16 - go * 0.1 + Math.cos(g * 2) * 0.27 * go + this.give.x + breath * 0.025 - this.inhale * 0.24 - spent * 0.22 + hitch * 0.16 - gather * 0.3 + shove * 0.1 + this.call * (0.12 + 0.02 * Math.sin(t * 29)) - Math.max(FALL * K, SEAT * S);
     // it sits on the ground that is really there
     if (S > 0) { this.flat(0, -6, p); y += (height(p.x, p.z) - this.bodyY - Math.tan(this.slope) * 6) * smooth(0, 0.8, S); }
     const loin = this.bone('loin');
@@ -483,8 +532,10 @@ export class Beast {
     this.turn('pelvis', 'loin', J.pelvis, 0.02 * Math.sin(g * 2 + 2) * go - S * 0.15, -0.075 * Math.sin(g + 1.2) * go, -0.07 * Math.sin(g + 0.3) * go);
     this.turn('tail', 'pelvis', J.tail, -0.1 + S * 0.3 - this.call * 0.25, this.tailT, 0);
     // the neck levels what the body does, so the head travels smoothly
-    const nod = Math.sin(g * 2 + 2.2) * 0.085 * go - this.spare.z + this.give.y * 1.4, level = -(this.slope + K * TILT) * 0.6 + S * LEAN * 0.86, fl = this.flinch;
-    this.turn('neck1', 'chest', J.neck1, n.pitch * 0.35 + n.lift + nod + level * 0.4 + fl.z * 0.08, n.yaw * 0.3 + fl.x * 0.1, n.tilt * 0.2);
+    const nod = Math.sin(g * 2 + 2.2) * 0.13 * go - this.spare.z + this.give.y * 1.4, level = -(this.slope + K * TILT) * 0.6 + S * LEAN * 0.86, fl = this.flinch;
+    const bow = n.pitch * 0.35 + n.lift + nod + level * 0.4 + fl.z * 0.08, veer = n.yaw * 0.3 + fl.x * 0.1;
+    this.turn('neck0', 'chest', J.neck0, bow * 0.42, veer * 0.4, n.tilt * 0.08, 1 / ch);
+    this.turn('neck1', 'neck0', J.neck1, bow * 0.6, veer * 0.62, n.tilt * 0.12);
     this.turn('neck2', 'neck1', J.neck2, n.pitch * 0.3 + n.lift * 0.55 + nod * 0.6 + level * 0.3, n.yaw * 0.28 + fl.x * 0.1, n.tilt * 0.3);
     this.turn('neck3', 'neck2', J.neck3, n.pitch * 0.2 + n.lift * 0.3 - nod * 0.3 + level * 0.2, n.yaw * 0.22, n.tilt * 0.3);
     this.turn('head', 'neck3', J.head, n.pitch * 0.35 + n.nose - n.lift * 0.9 - nod * 0.6 + level * 0.1 + fl.y * 0.1, n.yaw * 0.2, n.tilt * 0.5);
@@ -493,13 +544,27 @@ export class Beast {
     // once it is down the ribs over its heart spring open, and creak shut as it gets up
     if (dt) { const want = this.buckled && Math.max(K, S) > 0.8 && !L.some((l) => l.down > 0 && l.down < RISE - 0.8) ? 1 : 0, o = want ? 9 : 4; this.wideV += ((want - this.wide) * o * o - 0.9 * o * this.wideV) * dt; this.wide += this.wideV * dt; }
     for (const b of RIBS) this.bone(b.bone).multiplyMatrices(this.bone('loin'), about(b.a, Q.setFromAxisAngle(q.subVectors(b.b, b.a).normalize(), b.way * this.wide * 1.25), M));
-    for (const l of L) if (l.front) this.foreleg(l, K); else this.hindleg(l, S);
+    this.stand(dt);
+    for (const l of L) if (l.front) this.foreleg(l, K); else this.hindleg(l, S, K);
     this.toes(dt);
   }
 
+  /** However the body tips, the broken trunk on its withers strains back toward the sky, slow and creaking. */
+  private stand(dt: number) {
+    const chest = this.bone('chest'), up = v.set(0, 1, 0).transformDirection(chest), to = w.copy(up).lerp(UP, 0.62).normalize();
+    if (!dt || this.post.distanceTo(to) > 1) { this.post.copy(to); this.postV.set(0, 0, 0); }
+    else { const o = 7.5; this.postV.addScaledVector(q.subVectors(to, this.post), o * o * dt).multiplyScalar(Math.exp(-2 * 0.42 * o * dt)); this.post.addScaledVector(this.postV, dt).normalize(); }
+    Q.setFromUnitVectors(up, this.post);
+    p.copy(STUMP.base).applyMatrix4(chest); M.makeRotationFromQuaternion(Q); q.copy(p).applyMatrix4(M); M.setPosition(p.x - q.x, p.y - q.y, p.z - q.z);
+    this.bone('stump').multiplyMatrices(M, chest);
+  }
+
+  /** A bend that follows the step; when the step is broken off it passes over into the new one. */
+  private ease(l: Leg, what: 'toe' | 'fold', now: number) { const o = l[what]; return (o[0] = lerp(now, o[1], smooth(0, 1, l.mix))); }
+
   /** The pastern gives under load and trails when the hoof is lifted. */
   private fetlock(l: Leg, rest: Vector3, hoof: Vector3, out: Vector3) {
-    const k = l.swing, toe = k < 0 ? 0 : Math.sin(Math.PI * Math.min(1, k * 1.25)) * smooth(0, 0.34, k) * smooth(0.8, 0.56, k) * 1.1 - smooth(0.6, 0.8, k) * smooth(1, 0.88, k) * 0.12;
+    const k = l.swing, toe = this.ease(l, 'toe', k < 0 ? 0 : Math.sin(Math.PI * Math.min(1, k * 1.25)) * smooth(0, 0.34, k) * smooth(0.8, 0.56, k) * 1.1 - smooth(0.6, 0.8, k) * smooth(1, 0.88, k) * 0.12);
     const a = toe - 0.05 + (1 - l.load) * 0.1;
     // rotate the resting pastern about the animal's side axis
     const y = rest.y, z = rest.z - (l.front ? J.hoofF.z : J.hoofH.z) - (l.load * 0.05);
@@ -512,15 +577,15 @@ export class Beast {
     const fwd = new Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)), chest = this.bone('chest');
     // the shoulder blade slides with the stride
     const a = R(J.shoulder).applyMatrix4(chest), rel = p.subVectors(l.foot, a).dot(fwd) - (J.hoofF.z - J.shoulder.z);
-    this.turn(bn('scap'), 'chest', R(J.scap), 0.24 * Math.tanh(-rel * 0.42), 0, 0);
+    this.turn(bn('scap'), 'chest', R(J.scap), (l.heavy ? 0.15 : 0.24) * Math.tanh(-rel * 0.42) * (1 - clamp(this.sit, 0, 1)) + 0.26 * clamp(this.sit, 0, 1.1), 0, 0);
     const S = R(J.shoulder).applyMatrix4(this.bone(bn('scap')));
     const hoof = l.foot.clone(), F = this.fetlock(l, J.fetF, hoof, new Vector3());
     const L1 = len(J.shoulder, J.elbow), L2 = len(J.elbow, J.carpus), L3 = len(J.carpus, J.fetF);
     // the leg that is a trunk swings stiffly
-    const fold = l.swing < 0 ? 0 : Math.sin(Math.PI * Math.pow(l.swing, 0.8)) * smooth(0, 0.25, l.swing) * smooth(1, 0.8, l.swing) * (l.heavy ? 0.7 : 1);
+    const fold = this.ease(l, 'fold', l.swing < 0 ? 0 : Math.sin(Math.PI * Math.pow(l.swing, 0.8)) * smooth(0, 0.25, l.swing) * smooth(1, 0.8, l.swing) * (l.heavy ? 0.7 : 1));
     if (l.down <= 0 && !(l.side === this.lame && this.kneel > 0)) K = 0;
     // crouched low, the knee has to fold further
-    const span = Math.min(Math.sqrt(L2 * L2 + L3 * L3 + 2 * L2 * L3 * Math.cos(fold + 0.06)), S.distanceTo(F) + L1 * 0.62);
+    const open = Math.sqrt(L2 * L2 + L3 * L3 + 2 * L2 * L3 * Math.cos(fold + 0.06)), near = S.distanceTo(F) + L1 * 0.62, gap = Math.max(0, 0.8 - Math.abs(open - near)), span = Math.min(open, near) - (gap * gap) / 3.2;
     const pole = u.clone().multiplyScalar(0.15).addScaledVector(fwd, -1);
     const E = bend(S, F, L1, span, pole, new Vector3());
     const C = bend(E, F, L2, L3, fwd, new Vector3());
@@ -528,6 +593,7 @@ export class Beast {
       // the hoof stays where it stands and the leg pitches forward over it, until the knee strikes the ground ahead
       const k = smooth(0, 0.96, K), LF = len(J.fetF, J.hoofF), R0 = l.heavy ? 0.78 : 0.5;
       const lean = (d: Vector3) => Math.atan2(d.dot(fwd), d.dot(UP)), aside = (d: Vector3) => d.dot(r) * (1 - k);
+      const F0 = F.clone(), E0 = E.clone(), C0 = C.clone(), join = smooth(0, 0.16, K);
       const f0 = F.clone().sub(hoof), c0 = C.clone().sub(F), out = (from: Vector3, ang: number, side: number, L: number) => { const t = Math.sqrt(Math.max(0.01, L * L - side * side)); return from.clone().addScaledVector(UP, Math.cos(ang) * t).addScaledVector(fwd, Math.sin(ang) * t).addScaledVector(r, side); };
       F.copy(out(hoof, lerp(lean(f0), 1.27, k), aside(f0), LF));
       const g = out(F, 1.5, 0, L3), flat = Math.acos(clamp((height(g.x, g.z) + R0 - F.y) / L3, -0.35, 0.6));
@@ -536,12 +602,14 @@ export class Beast {
       const dy = C.y - S.y, dx = p.subVectors(C, S).dot(r), most = Math.sqrt(Math.max(0.2, Math.pow((L1 + L2) * 0.965, 2) - dy * dy - dx * dx)), over = p.dot(fwd) - most, drag = 0.5 * (over + Math.sqrt(over * over + 0.03));
       for (const v of [C, F, hoof]) v.addScaledVector(fwd, -drag * smooth(0, 0.3, k));
       E.copy(bend(S, C, L1, L2, pole, new Vector3()));
+      // it leaves the standing pose, and comes back to it, without a click
+      F.lerpVectors(F0, F, join); C.lerpVectors(C0, C, join); E.lerpVectors(E0, E, join);
     }
     this.lay(l, bn, ['hum', 'rad', 'can', 'hoofF'], [J.shoulder, J.elbow, J.carpus, J.fetF, J.hoofF], [S, E, C, F, hoof]);
     if (s > 0) segment(J.elbow, LOG.top, E, p.copy(LOG.top).applyMatrix4(this.bone('scapL')), r, this.bone('log'));
   }
 
-  private hindleg(l: Leg, Sit: number) {
+  private hindleg(l: Leg, Sit: number, K: number) {
     const s = l.side, L = s > 0 ? 'L' : 'R', bn = (b: string) => (b + L) as BoneName;
     const fwd = new Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
     const H = mirror(J.hip, s).applyMatrix4(this.bone('pelvis'));
@@ -549,9 +617,9 @@ export class Beast {
     const L1 = len(J.hip, J.stifle), L2 = len(J.stifle, J.hock), L3 = len(J.hock, J.fetH);
     // the cannon leans over the hoof as the body passes; stifle and hock close together in the swing
     const rel = p.subVectors(F, H).dot(fwd) - (J.fetH.z - J.hip.z);
-    const lift = l.swing < 0 ? 0 : Math.sin(Math.PI * Math.pow(l.swing, 0.85)) * smooth(0, 0.34, l.swing) * smooth(1, 0.8, l.swing);
+    const lift = this.ease(l, 'fold', l.swing < 0 ? 0 : Math.sin(Math.PI * Math.pow(l.swing, 0.85)) * smooth(0, 0.34, l.swing) * smooth(1, 0.8, l.swing));
     const near = l.side === this.lame, k = smooth(0, 1, Sit);
-    const stand = clamp(-0.1 - rel * 0.16 - lift * 0.42, -0.95, 0.5), C = new Vector3().copy(F).addScaledVector(UP, Math.cos(stand) * L3).addScaledVector(fwd, Math.sin(stand) * L3);
+    const stand = clamp(-0.1 - rel * 0.16 - lift * 0.42 - (0.3 * K + 0.22 * Math.max(0, -this.heave) + 0.2 * this.inhale) * (1 - Sit), -0.95, 0.5), C = new Vector3().copy(F).addScaledVector(UP, Math.cos(stand) * L3).addScaledVector(fwd, Math.sin(stand) * L3);
     // keep the hock within the thigh's reach
     const far = (L1 + L2) * 0.985, over = C.distanceTo(H) - far;
     if (over > 0) { const C2 = bend(H, F, far, L3, w.copy(fwd).negate().clone(), new Vector3()); C.lerp(C2, smooth(0, 0.5, over)); }
@@ -563,13 +631,13 @@ export class Beast {
       const a = lerp(Math.atan2(f0.dot(on), f0.dot(UP)), -1.0, k), b = f0.dot(side) * (1 - k), t = Math.sqrt(Math.max(0.01, LF * LF - b * b));
       F.copy(hoof).addScaledVector(UP, Math.cos(a) * t).addScaledVector(on, Math.sin(a) * t).addScaledVector(side, b);
       // the thigh is raised just far enough for the hock to rest on the ground
-      const from = T.clone().sub(H).normalize(), to = new Vector3(), turn = new Quaternion(), low = 0.24 * smooth(0.4, 0.9, k), rest = 0.42 + Math.min(4, 8.5 * Math.max(0, 1 - Sit)), early = smooth(0, 0.7, Sit);
+      const from = T.clone().sub(H).normalize(), to = new Vector3(), turn = new Quaternion(), low = 0.24 * smooth(0.4, 0.9, k), soon = Math.max(0, 0.97 - Sit), rest = 0.42 + Math.min(4, (9.5 * soon * soon) / (soon + 0.14)), early = smooth(0, 0.7, Sit);
       for (let n = 0, up = near ? 0.3 : 0.36; n < 6; n++) {
         to.copy(fwd).addScaledVector(UP, up).addScaledVector(r, s * (near ? 0.58 : 0.5)).normalize();
         turn.identity().slerp(new Quaternion().setFromUnitVectors(from, to), early);
         T.copy(H).addScaledVector(to.copy(from).applyQuaternion(turn), L1);
         bend(T, F, L2, L3, back, C);
-        up = clamp(up + (height(C.x, C.z) + rest - C.y) * low, -0.4, 0.9);
+        up = Math.min(0.9, up + (height(C.x, C.z) + rest - C.y) * low); if (up < -0.1) up = -0.1 - 0.3 * Math.tanh((-0.1 - up) / 0.3);
       }
     }
     this.lay(l, bn, ['fem', 'tib', 'met', 'hoofH'], [J.hip, J.stifle, J.hock, J.fetH, J.hoofH], [H, T, C, F, hoof]);
@@ -611,11 +679,11 @@ export class Beast {
     const head = this.bone('head'), at = p.set(POLL.x - 0.3, POLL.y + 6, POLL.z - 1).applyMatrix4(head);
     if (!dt || this.crownAt.distanceTo(at) > 9) { this.crownAt.copy(at); this.crownWas.copy(at); this.crownV.set(0, 0, 0); this.lag3.set(0, 0, 0); return; }
     // carried along with most of the skull's own speed, so steady walking does not drag it back
-    const carry = q.subVectors(at, this.crownWas).multiplyScalar(0.8); this.crownWas.copy(at); this.crownAt.add(carry);
+    const carry = q.subVectors(at, this.crownWas).multiplyScalar(this.buckled ? 0.45 : 0.72); this.crownWas.copy(at); this.crownAt.add(carry);
     const o = 5.2, gust = Math.sin(this.time * 1.1) * 0.05 + Math.sin(this.time * 2.7) * 0.02 + this.call * Math.sin(this.time * 31) * 0.05;
     w.subVectors(at, this.crownAt);
     this.crownV.addScaledVector(w, o * o * dt).multiplyScalar(Math.exp(-2 * 0.26 * o * dt)); this.crownAt.addScaledVector(this.crownV, dt);
-    this.lag3.subVectors(this.crownAt, at).addScaledVector(r, gust).clampLength(0, 1.9);
+    this.lag3.subVectors(this.crownAt, at).addScaledVector(r, gust); { const l = this.lag3.length(); if (l > 0.001) this.lag3.multiplyScalar((2.3 * Math.tanh(l / 2.3)) / l); }
     M.copy(head).invert(); M.setPosition(0, 0, 0); this.lag3.applyMatrix4(M);
   }
 

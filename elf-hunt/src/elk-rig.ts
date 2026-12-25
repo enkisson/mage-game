@@ -12,11 +12,11 @@ import { clamp, smooth } from './math';
  * the bark runs on up the neck and half the face into one living bough. The right horn is still bone.
  */
 export const BONES = [
-  'loin', 'chest', 'pelvis', 'tail', 'neck1', 'neck2', 'neck3', 'head', 'jaw', 'earL', 'earR',
+  'loin', 'chest', 'pelvis', 'tail', 'neck0', 'neck1', 'neck2', 'neck3', 'head', 'jaw', 'earL', 'earR',
   'scapL', 'humL', 'radL', 'canL', 'hoofFL', 'scapR', 'humR', 'radR', 'canR', 'hoofFR',
   'femL', 'tibL', 'metL', 'hoofHL', 'femR', 'tibR', 'metR', 'hoofHR',
   'toe0', 'toe1', 'toe2', 'toe3', 'toe4',
-  'log', 'ribA', 'ribB',
+  'log', 'ribA', 'ribB', 'stump',
 ] as const;
 export type BoneName = (typeof BONES)[number];
 export const BONE_INDEX = Object.fromEntries(BONES.map((b, i) => [b, i])) as Record<BoneName, number>;
@@ -25,7 +25,7 @@ export const BONE_INDEX = Object.fromEntries(BONES.map((b, i) => [b, i])) as Rec
 export const lift = (y: number) => (y < 5.3 ? y * 1.25 : y + 1.325);
 export const unlift = (y: number) => (y < 6.625 ? y / 1.25 : y - 1.325);
 /** Its body and stance are broader than they were modelled; the head is not. Takes a low height. */
-export const wide = (y: number) => 1 + 0.18 * smooth(10, 8.4, y);
+export const wide = (y: number) => 1 + 0.3 * smooth(10, 8.4, y) - 0.08 * smooth(5.2, 3.6, y);
 const V = (x: number, y: number, z: number) => new Vector3(x * wide(y), lift(y), z);
 const D = (x: number, y: number, z: number) => new Vector3(x, y, z);
 /** Any resting point given in the sculpture's own low coordinates. */
@@ -34,10 +34,22 @@ export const low = V;
 /** Joint pivots, for the left side; the right is mirrored. */
 export const J = {
   loin: V(0, 8.0, -0.8), chest: V(0, 8.0, 0.6), pelvis: V(0, 8.0, -2.0), tail: V(0, 8.3, -4.9),
-  neck1: V(0, 7.9, 3.6), neck2: V(0, 9.7, 5.0), neck3: V(0, 11.0, 6.0), head: V(0, 11.9, 6.8), jaw: V(0, 11.42, 7.05), ear: V(0.55, 12.1, 6.9),
+  neck0: V(0, 7.4, 2.75), neck1: V(0, 8.2, 3.9), neck2: V(0, 9.7, 5.0), neck3: V(0, 11.0, 6.0), head: V(0, 11.9, 6.8), jaw: V(0, 11.42, 7.05), ear: V(0.55, 12.1, 6.9),
   scap: V(1.05, 8.9, 2.7), shoulder: V(1.45, 6.45, 3.9), elbow: V(1.42, 5.35, 2.65), carpus: V(1.38, 3.05, 2.95), fetF: V(1.36, 0.98, 2.85), hoofF: V(1.36, 0, 3.15),
   hip: V(0.98, 7.6, -3.4), stifle: V(1.4, 5.6, -2.45), hock: V(1.24, 3.45, -4.5), fetH: V(1.24, 1.0, -4.25), hoofH: V(1.24, 0, -3.95),
 };
+/** How the neck shares out its bending along its length: how far along it a point (in low coordinates) lies, and how much of it follows each bone. */
+const SPINE = [[7.5, 2.6], [8.3, 4.0], [9.45, 5.0], [10.85, 6.0], [11.75, 6.75]], BENDS = [0.15, 1.6, 3.25, 4.95];
+export function neckShare(y: number, z: number) {
+  let best = 1e9, s = 0, run = 0;
+  for (let i = 0; i < SPINE.length - 1; i++) {
+    const [ay, az] = SPINE[i], by = SPINE[i + 1][0] - ay, bz = SPINE[i + 1][1] - az, l = Math.hypot(by, bz), t = clamp(((y - ay) * by + (z - az) * bz) / (l * l), i ? 0 : -9, i === SPINE.length - 2 ? 9 : 1), d = Math.hypot(y - ay - by * t, z - az - bz * t);
+    if (d < best) { best = d; s = run + t * l; }
+    run += l;
+  }
+  const w = BENDS.map((b) => smooth(b - 0.95, b + 0.95, s));
+  return [1 - w[0], w[0] - w[1], w[1] - w[2], w[2] - w[3], w[3]]; // chest, neck0, neck1, neck2, neck3
+}
 export const mirror = (v: Vector3, side: number) => new Vector3(v.x * side, v.y, v.z);
 
 /** Head space: a = along the face from the poll toward the nose, u = up off the face, s = to the left. */
@@ -65,9 +77,9 @@ export const TOES: { a: Vector3; b: Vector3 }[] = [
 
 /** The amber in each knee, for the left side: where its face is and which way it looks. */
 export const KNOTS = {
-  front: { at: V(1.74, 3.08, 3.3), dir: D(0.78, 0.05, 0.62).normalize(), r: 0.36 },
+  front: { at: V(1.7, 3.08, 3.34), dir: D(0.64, 0.05, 0.77).normalize(), r: 0.36 },
   hind: { at: V(1.58, 3.52, -4.42), dir: D(0.97, 0.05, 0.24).normalize(), r: 0.34 },
-  trunk: { at: V(1.98, 3.12, 3.42), dir: D(0.8, 0.04, 0.6).normalize(), r: 0.44 },
+  trunk: { at: V(1.9, 3.12, 3.51), dir: D(0.66, 0.04, 0.75).normalize(), r: 0.44 },
 };
 export const knotOf = (front: boolean, side: number) => (front ? (side > 0 ? KNOTS.trunk : KNOTS.front) : KNOTS.hind);
 
