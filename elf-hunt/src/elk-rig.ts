@@ -118,3 +118,9 @@ export function segment(a: Vector3, b: Vector3, A: Vector3, Bw: Vector3, side: V
   tmp.copy(a).applyMatrix4(out);
   return out.setPosition(A.x - tmp.x, A.y - tmp.y, A.z - tmp.z);
 }
+
+/** The broad palm of the bone horn: a dished blade. `palmAt(a, b, w)` is a point a across it, b up it and w off its face, in sculpting space. */
+const PO = new Vector3(-3.0, 14.3, 5.75), PA = new Vector3(-0.36, 0.9, -0.2).normalize(), PN = new Vector3(0.42, 0.05, 0.9), PW = PN.addScaledVector(PA, -PN.dot(PA)).normalize(), PU = new Vector3().crossVectors(PW, PA).normalize();
+if (PU.x > 0) PU.negate();
+export const PALM = { at: PO, U: PU, A: PA, W: PW };
+export const palmAt = (a: number, b: number, w = 0) => PO.clone().addScaledVector(PU, a).addScaledVector(PA, b).addScaledVector(PW, (a * a + b * b) * 0.05 + w);

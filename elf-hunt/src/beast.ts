@@ -1,6 +1,6 @@
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import { UP, clamp, ease, lerp, noise, smooth, toward } from './math';
-import { BONES, BONE_INDEX, BoneName, CROWN, J, JAW_REST, POLL, STUMP, TOES, about, flex, girth, knotOf, low, mirror, onHead, segment } from './elk-rig';
+import { BONES, BONE_INDEX, BoneName, CROWN, J, JAW_REST, POLL, STUMP, TOES, about, flex, girth, knotOf, low, mirror, onHead, palmAt, segment } from './elk-rig';
 import { Kind, Solid } from './solids';
 import { height, trail, World } from './world';
 
@@ -133,14 +133,20 @@ export class Beast {
       this.solids.push(s); world.movers.push(s); this.parts.push({ s, ba, bb, a, b, bends: false });
       return s;
     };
-    this.spine = part('beast', 'loin', V(0, 7.3, -2.2), 1.45, V(0, 8.0, 1.0), 1.5, 'chest');
+    this.spine = part('beast', 'loin', V(0, 7.6, -2.2), 1.45, V(0, 8.0, 1.0), 1.5, 'chest');
     part('beast', 'loin', V(0, 6.85, -0.6), 1.42, V(0, 6.45, 3.2), 1.5, 'chest');
-    part('beast', 'pelvis', V(0, 7.3, -2.2), 1.38, V(0, 7.5, -3.8), 1.22);
+    part('beast', 'pelvis', V(0, 7.6, -2.2), 1.42, V(0, 7.72, -3.75), 1.28);
     part('beast', 'chest', V(-0.1, 8.2, 1.6), 1.45, V(0, 8.3, 3.6), 1.35, 'neck1');
     part('beast', 'neck1', V(0, 7.9, 3.9), 1.4, V(0, 9.6, 5.1), 1.1);
     part('beast', 'neck2', V(0, 9.8, 5.25), 1.05, V(0, 11.3, 6.4), 0.78, 'neck3');
     part('beast', 'head', onHead(0.2, 0, 0), 0.72, onHead(2.6, 0, 0), 0.4);
     part('beast', 'chest', STUMP.base, 1.05, STUMP.rim.clone().setY(STUMP.rim.y - 0.5), 0.95);
+    // the bark that stands proud of its back, and the great bough beside its neck
+    part('beast', 'pelvis', V(-0.66, 8.4, -3.5), 0.38, V(0.05, 8.72, -1.0), 0.42, 'loin');
+    part('beast', 'pelvis', V(0.92, 8.2, -2.7), 0.55, V(0.8, 8.95, 0.7), 0.62, 'chest');
+    part('beast', 'loin', V(0.1, 8.75, -1.0), 0.42, V(0.2, 9.55, 0.35), 0.5, 'chest');
+    part('beast', 'chest', V(0.98, 8.75, 3.0), 0.74, V(1.02, 9.75, 4.4), 0.66, 'neck1');
+    part('beast', 'neck2', V(0.98, 10.0, 4.7), 0.64, V(0.62, 11.7, 6.35), 0.5, 'neck3');
     for (const [front, side, ph] of [[true, 1, 0.25], [true, -1, 0.75], [false, 1, 0], [false, -1, 0.5]] as [boolean, number, number][]) {
       const L = side > 0 ? 'L' : 'R', n = (b: string) => (b + L) as BoneName, at = (x: number, y: number, z: number) => V(x * side, y, z), trunk = front && side > 0, fat = trunk ? 0.2 : 0;
       if (front) part('beast', n('scap'), at(1.08, 8.0, 3.0), 0.66 + fat, at(1.3, 6.0, 3.05), 0.7 + fat, n('hum'));
@@ -160,6 +166,8 @@ export class Beast {
       const m = b.pts.length - 1;
       for (let k = 0; k < m; k++) part('antler', 'head', b.pts[k], girth(b, k / m) + 0.05, b.pts[k + 1], girth(b, (k + 1) / m) + 0.05).tree = -2 - i;
     });
+    const palmRest = (a: number, b: number) => { const p = palmAt(a, b); return V(p.x, p.y, p.z); };
+    for (const [a0, b0, a1, b1] of [[0.05, 0.1, 0.05, 3.2], [0.35, 0.5, 1.25, 1.0], [0.4, 0.9, 1.2, 2.3], [0.4, 1.4, 0.85, 3.0], [-0.1, 0.9, -0.85, 1.5], [-0.1, 1.5, -0.65, 2.7]]) part('antler', 'head', palmRest(a0, b0), 0.36, palmRest(a1, b1), 0.3).tree = -90;
     for (const o of this.parts) o.bends = o.s.kind === 'antler';
     this.bodyY = this.legs.reduce((a, l) => a + l.foot.y, 0) / 4;
     this.pose(0);

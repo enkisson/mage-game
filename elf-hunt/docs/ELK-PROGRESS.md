@@ -58,7 +58,9 @@ What they agreed on, most costly first:
 8. The rider sinks into the bark of the back; the palmed horn has no solid (QA).
 Keep: the split design, root foot and trunk shoulder, crown against lantern-hung horn, the call, the caught fall, brushwork.
 
-Round 3 progress: movement done (true sit, kneel over the planted hoof, weight on each step, feet planted for the call, tests for all
-of these) and the payoff for a broken knee (splinters, flash, sap, dust ring, turf, wind through the grass).
-Next: head (jaw, lips, eyes in sockets, nostrils), surfaces (heart, ember seams, throat glow, coat edges, ribbons, ferns), back solids
-under the rider, then a fresh set of pictures and five new critics.
+Round 3, done: true sit, kneel over the planted hoof, weight on each step, feet planted for the call; a broken knee bursts into
+splinters and drips sap, the fall throws dust and turf and flattens the grass; head resculpted (jaw, lips, teeth, sockets, brow,
+nostrils); dark bark / russet hide / pale mane as three clear groups; knapped amber with an acorn sprouting in the heart; soft ember
+seams; sturdier legs, ragged mane and fetlocks, scalloped palm horn, woven ribbons, sedge, broadleaf and bluebells; solids raised so the
+elf stands on the bark, and added to the palm horn. Fixed: a hair that dipped below ground was packed as a point 28 m up (now tested).
+Next: five new critics on a fresh set of pictures.

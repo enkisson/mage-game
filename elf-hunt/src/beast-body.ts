@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { BONE_INDEX, BoneName, CROWN, HEART, STUMP, flex, girth, knotOf, low, onHead, unlift } from './elk-rig';
+import { BONE_INDEX, BoneName, CROWN, HEART, J, JAW_REST, STUMP, flex, girth, knotOf, low, onHead, unlift } from './elk-rig';
 import { Uni, amber, bends, hide, rides, shade, unlamped } from './elk-paint';
 import { elkGeometry } from './elk-skin';
 import { clamp, ease, lerp, noise, rng, smooth } from './math';
@@ -179,21 +179,42 @@ export class BeastBody {
       c.restore();
       c.fillStyle = '#080302'; c.beginPath(); c.ellipse(64, 128, 26, slit, 0, 0, 7); c.fill();
     });
-    const head = this.pin('head'), ball = new THREE.SphereGeometry(0.245, 28, 18);
+    // lids painted like the skin they belong to: folds, and a dark wet edge
+    const lidSkin = (tone: THREE.Color) => paint((c) => {
+      const css = (k: number) => '#' + tone.clone().multiplyScalar(k).getHexString();
+      const g = c.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, css(0.8)); g.addColorStop(0.6, css(1.05)); g.addColorStop(0.8, css(0.75)); g.addColorStop(0.9, '#1c0f0a'); g.addColorStop(1, '#120907'); c.fillStyle = g; c.fillRect(0, 0, 256, 256);
+      const r = rng(3);
+      for (let i = 0; i < 260; i++) { const x = r() * 256, y = r() * 205, L = 8 + r() * 16; c.strokeStyle = css(0.7 + r() * 0.6); c.globalAlpha = 0.5; c.lineWidth = 2 + r() * 3; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + L * 0.5, y + 3, x + L, y + 6); c.stroke(); }
+      c.globalAlpha = 0.75; c.strokeStyle = css(0.42); c.lineWidth = 5; for (const y of [120, 158, 190]) { c.beginPath(); for (let x = 0; x <= 256; x += 8) c.lineTo(x, y + Math.sin(x * 0.0736 + y) * 5); c.stroke(); }
+      c.globalAlpha = 1;
+    });
+    // the colour of the skin round each eye, taken from the sculpture itself
+    const P = this.mesh.geometry.attributes.position, K = this.mesh.geometry.attributes.color, around = (at: THREE.Vector3) => { const sum = new THREE.Color(0, 0, 0); let n = 0; for (let i = 0; i < P.count; i++) { const d = a3.fromBufferAttribute(P, i).distanceTo(at); if (d > 0.3 && d < 0.46) { sum.r += K.getX(i); sum.g += K.getY(i); sum.b += K.getZ(i); n++; } } return sum.multiplyScalar(0.62 / Math.max(1, n)).lerp(C('#5a3522'), 0.45); };
+    const head = this.pin('head'), ball = new THREE.SphereGeometry(0.212, 28, 18);
     for (const s of [1, -1]) {
-      const wild = s > 0, at = onHead(1.03, 0.11, wild ? 0.43 : -0.385);
-      const map = wild ? iris('#1a0d06', [[0, '#fff0a8'], [0.4, '#ffb52e'], [0.78, '#d85a06'], [0.94, '#4a1804']], 'rgba(130,48,0,.45)', 13) : iris('#0c0605', [[0, '#7a4a20'], [0.5, '#5a3012'], [0.85, '#2a1308']], 'rgba(24,9,3,.5)', 22);
-      const e = new THREE.Mesh(ball, wild ? new THREE.MeshBasicMaterial({ map, toneMapped: false }) : new THREE.MeshLambertMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.55 }));
+      const wild = s > 0, at = onHead(1.03, 0.115, s * (wild ? 0.49 : 0.4));
+      const map = wild ? iris('#1a0d06', [[0, '#ffe88e'], [0.35, '#ffb02a'], [0.72, '#d4560a'], [0.93, '#4a1804']], 'rgba(130,48,0,.45)', 26) : iris('#0c0605', [[0, '#8a5526'], [0.5, '#5f3414'], [0.85, '#2a1308']], 'rgba(24,9,3,.5)', 24);
+      const e = new THREE.Mesh(ball, wild ? new THREE.MeshBasicMaterial({ map, toneMapped: false }) : new THREE.MeshLambertMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.6 }));
       // sphere uv x = .25 looks along +z; turn that to the side and a little ahead
-      e.position.copy(at); e.rotation.set(0.1, s * 0.92, 0, 'YXZ'); head.add(e);
-      const lidMat = new THREE.MeshLambertMaterial({ color: wild ? '#6b553c' : '#85502f', side: THREE.DoubleSide });
-      const half = new THREE.SphereGeometry(0.274, 22, 10, 0, Math.PI * 2, 0, Math.PI * 0.5);
+      e.position.copy(at); e.rotation.set(0.08, s * 0.98, 0, 'YXZ'); head.add(e);
+      const lidMat = new THREE.MeshLambertMaterial({ map: lidSkin(around(at)), side: THREE.DoubleSide });
+      const half = new THREE.SphereGeometry(0.228, 26, 12, 0, Math.PI * 2, 0, Math.PI * 0.5);
       const upper = new THREE.Mesh(half, lidMat), lower = new THREE.Mesh(half, lidMat);
-      for (const [m, open, shut] of [[upper, -0.4, 0.36], [lower, Math.PI + 0.46, Math.PI + 0.2]] as [THREE.Mesh, number, number][]) { m.position.copy(at); m.rotation.order = 'YXZ'; m.rotation.y = s * 1.2; head.add(m); this.lids.push({ m, open, shut }); }
+      for (const [m, open, shut] of [[upper, -0.42, 0.3], [lower, Math.PI + 0.5, Math.PI + 0.22]] as [THREE.Mesh, number, number][]) { m.position.copy(at); m.rotation.order = 'YXZ'; m.rotation.y = s * 1.16; head.add(m); this.lids.push({ m, open, shut }); }
       const glint = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshBasicMaterial({ color: '#fff8e4', toneMapped: false }));
-      for (const [y, z, k] of [[0.07, 0.1, 0.024], [-0.06, 0.03, 0.01]]) { const o = glint.clone(); o.position.copy(at).add(a3.set(s * 0.2, y, z).setLength(0.246)); o.scale.setScalar(k); head.add(o); }
-      if (wild) { const h = this.glow(1.0, 0.4); h.position.copy(at).add(V(0.3, 0.02, 0.12)); head.add(h); }
+      for (const [y, z, k] of [[0.06, 0.1, 0.021], [-0.05, 0.04, 0.009]]) { const o = glint.clone(); o.position.copy(at).add(a3.set(s * 0.17, y, z).setLength(0.213)); o.scale.setScalar(k); head.add(o); }
+      if (wild) { const h = this.glow(0.95, 0.45); h.position.copy(at).add(V(0.24, 0.02, 0.1)); head.add(h); }
     }
+    // worn ivory: six cropping teeth in the lower jaw, and the grinders behind
+    const jaw = this.pin('jaw'), ivory = new THREE.MeshLambertMaterial({ vertexColors: true }), low3 = (a: number, u: number, s: number) => onHead(a, u, s).sub(J.jaw).applyAxisAngle(V(1, 0, 0), JAW_REST).add(J.jaw), root = C('#a5814c'), tip = C('#efe3c2'), k = new THREE.Color();
+    const tooth = (a: THREE.Vector3, b: THREE.Vector3, w: number, thin: number) => {
+      const d = b.clone().sub(a), L = d.length(), g = tint(new THREE.CapsuleGeometry(w, L, 3, 8), (p) => k.copy(root).lerp(tip, smooth(-L * 0.4, L * 0.5, p.y))); g.scale(1, 1, thin);
+      return g.applyMatrix4(M.compose(a.clone().lerp(b, 0.5), Q.setFromUnitVectors(YUP, d.normalize()), V(1, 1, 1)));
+    };
+    const below: THREE.BufferGeometry[] = [], above: THREE.BufferGeometry[] = [];
+    for (let i = 0; i < 6; i++) { const q = (i - 2.5) * 0.062, a = 2.62 - q * q * 3; below.push(tooth(low3(a, -0.32, q), low3(a + 0.05, -0.215, q * 1.15), 0.037, 0.6)); }
+    for (const s of [1, -1]) for (let i = 0; i < 5; i++) { const a = 1.5 + i * 0.1; above.push(tooth(onHead(a, -0.27, s * 0.17), onHead(a, -0.35, s * 0.165), 0.055, 0.9)); below.push(tooth(low3(a, -0.42, s * 0.15), low3(a, -0.33, s * 0.15), 0.052, 0.9)); }
+    jaw.add(new THREE.Mesh(mergeGeometries(below), ivory)); head.add(new THREE.Mesh(mergeGeometries(above), ivory));
   }
 
   private halo(stops = ['rgba(255,190,90,1)', 'rgba(255,130,30,.45)', 'rgba(255,90,10,.1)', 'rgba(255,80,0,0)']) {
@@ -209,31 +230,32 @@ export class BeastBody {
     s.scale.setScalar(size);
     return s;
   }
-  /** A lump of amber as it set: rounded, dripped and gnarled. */
-  private lump(detail: number, seed: number, gnarl: number) {
-    const g = new THREE.IcosahedronGeometry(1, detail), p = g.attributes.position;
+  /** A nugget of amber: a rounded stone knapped into broad planes, their edges worn soft. */
+  private gem(detail: number, seed: number, planes: number) {
+    const g = new THREE.IcosahedronGeometry(1, detail), p = g.attributes.position, N = g.attributes.normal, r = rng(seed * 97 + 5), cut: { n: THREE.Vector3; d: number }[] = [];
+    for (let i = 0; i < planes; i++) { const y = 1 - (2 * (i + 0.5)) / planes, a = i * 2.39996 + r() * 0.7, q = Math.sqrt(1 - y * y); cut.push({ n: V(Math.cos(a) * q, y + (r() - 0.5) * 0.25, Math.sin(a) * q).normalize(), d: 0.84 + r() * 0.17 }); }
+    const n = V();
     for (let i = 0; i < p.count; i++) {
-      a3.fromBufferAttribute(p, i);
-      const k = 1 + (noise(a3.x * 1.7 + seed, a3.y * 1.7 + a3.z * 2.1) - 0.5) * gnarl + (1 - Math.abs(noise(a3.x * 3.1 + a3.z * 2.2, a3.y * 2.4 + seed * 3) * 2 - 1)) * gnarl * 0.35;
-      a3.multiplyScalar(k); p.setXYZ(i, a3.x, a3.y, a3.z);
+      a3.fromBufferAttribute(p, i).normalize();
+      // how far out each plane lets this ray go; near an edge two planes share it
+      let sum = 0; n.set(0, 0, 0);
+      const far = cut.map((c) => { const k = a3.dot(c.n); return k > 0.15 ? c.d / k : 9; }), least = Math.min(...far);
+      far.forEach((f, j) => { const w = Math.exp((least - f) * 46); sum += w; n.addScaledVector(cut[j].n, w); });
+      a3.multiplyScalar(least - Math.log(sum) / 46); p.setXYZ(i, a3.x, a3.y, a3.z); n.normalize(); N.setXYZ(i, n.x, n.y, n.z);
     }
-    // round the shading over the shared corners
-    const sum = new Map<string, THREE.Vector3>(), key = (i: number) => `${p.getX(i).toFixed(3)} ${p.getY(i).toFixed(3)} ${p.getZ(i).toFixed(3)}`, n = V();
-    for (let i = 0; i < p.count; i += 3) { a3.fromBufferAttribute(p, i); b3.fromBufferAttribute(p, i + 1).sub(a3); c3.fromBufferAttribute(p, i + 2).sub(a3); n.crossVectors(b3, c3); for (let j = 0; j < 3; j++) { const s = sum.get(key(i + j)) ?? V(); sum.set(key(i + j), s.add(n)); } }
-    for (let i = 0; i < p.count; i++) { n.copy(sum.get(key(i))!).normalize(); g.attributes.normal.setXYZ(i, n.x, n.y, n.z); }
     return g;
   }
 
   private amber() {
     const chest = this.pin('loin');
-    this.heart = new THREE.Mesh(this.lump(10, 4, 0.62), amber(this.uni, { value: 0 }, 2.6));
+    this.heart = new THREE.Mesh(this.gem(18, 4, 19), amber(this.uni, { value: 0 }, 2.6, true));
     this.heart.position.copy(HEART); this.heart.rotation.set(0.25, 0.3, -0.28); chest.add(this.heart);
-    this.heartHalo = this.glow(4.2, 0.5); this.heartHalo.position.copy(HEART).add(V(0.35, 0, 0)); chest.add(this.heartHalo);
+    this.heartHalo = this.glow(4.2, 0.5); this.heartHalo.position.copy(HEART).add(V(-0.75, 0, 0)); chest.add(this.heartHalo);
     const stump = this.pin('chest');
     this.stumpHalo = this.glow(2.4, 0.3); this.stumpHalo.position.copy(STUMP.rim).add(V(0, -0.45, 0.1)); stump.add(this.stumpHalo);
     this.beast.legs.forEach((l, i) => {
       const K = knotOf(l.front, l.side), g = this.pin((l.front ? 'can' : 'met') + (l.side > 0 ? 'L' : 'R') as BoneName), broke = { value: 0 }, d = V(K.dir.x * l.side, K.dir.y, K.dir.z);
-      const m = new THREE.Mesh(this.lump(5, 20 + i * 3, 0.34), amber(this.uni, broke, 2.2)), at = V(K.at.x * l.side, K.at.y, K.at.z);
+      const m = new THREE.Mesh(this.gem(9, 20 + i * 3, 15), amber(this.uni, broke, 2.2)), at = V(K.at.x * l.side, K.at.y, K.at.z);
       m.position.copy(at).addScaledVector(d, -K.r * 0.3); m.quaternion.setFromUnitVectors(V(0, 0, 1), d); m.scale.set(K.r * 0.98, K.r * 1.12, K.r * 0.74);
       const halo = this.glow(1.9, 0.5); halo.position.copy(at).addScaledVector(d, K.r * 0.55);
       g.add(m, halo); this.knots.push({ halo, broke });
@@ -275,23 +297,47 @@ export class BeastBody {
       return cap.scale(1 - i * 0.24, 1 - i * 0.1, 1 - i * 0.24).translate((i - 1) * 0.09, i * 0.17, 0.0);
     }));
     const petals = mergeGeometries([0, 1, 2, 3, 4].map((k) => new THREE.CircleGeometry(0.034, 7).scale(1.25, 0.8, 1).translate(0.046, 0, 0).rotateY(0.35).rotateZ(k * 1.257).rotateX(-1.45).translate(0, 0.1, 0)));
+    // arching blades: `drop` is how far each one bows over; narrow for sedge, broad for the plants of the shade
+    const blades = (n: number, L: number, w: number, drop: number, shape: (t: number) => number, dark: string, light: string) => {
+      const pos: number[] = [], col: number[] = [], idx: number[] = [], A0 = C(dark), B0 = C(light), k = new THREE.Color();
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * 6.283 + r() * 0.6, l = L * (0.7 + r() * 0.6), out = 0.35 + r() * 0.5, dx = Math.cos(a), dz = Math.sin(a), tone = 0.8 + r() * 0.4;
+        for (let j = 0; j <= 6; j++) {
+          const t = j / 6, x = l * t * out, y = l * (t - t * t * drop), W = w * shape(t);
+          for (const m of [-1, 0, 1]) { pos.push(dx * x - dz * m * W, y + Math.abs(m) * W * 0.35, dz * x + dx * m * W); k.copy(A0).lerp(B0, t * 0.8 + Math.abs(m) * 0.2).multiplyScalar(tone * (m ? 1 : 0.8)); col.push(k.r, k.g, k.b); }
+          if (j) { const b = pos.length / 3 - 6; idx.push(b, b + 1, b + 3, b + 1, b + 4, b + 3, b + 1, b + 2, b + 4, b + 2, b + 5, b + 4); }
+        }
+      }
+      const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); o.setIndex(idx); o.computeVertexNormals();
+      const nn = o.attributes.normal; for (let i = 0; i < nn.count; i++) { a3.fromBufferAttribute(nn, i); if (a3.y < 0) a3.negate(); a3.y += 0.8; a3.normalize(); nn.setXYZ(i, a3.x, a3.y, a3.z); }
+      return o;
+    };
+    const bells = mergeGeometries([0, 1, 2, 3].flatMap((i) => {
+      const a = i * 1.7, h = 0.34 + i * 0.05, top = V(Math.cos(a) * 0.15, h, Math.sin(a) * 0.15), stem = tint(limb(V(), top, 0.009, 0.006, { sides: 4, rings: 3, cap: false, bend: 0.12 }), () => C('#5d7340')).toNonIndexed();
+      const cup = tint(new THREE.LatheGeometry([[0.004, 0], [0.026, -0.012], [0.038, -0.045], [0.05, -0.078], [0.068, -0.094]].map(([x, y]) => new THREE.Vector2(x, y)), 7).translate(top.x, top.y, top.z), (p) => C('#4c56b4').lerp(C('#a9b4f2'), smooth(0.02, 0.09, top.y - p.y))).toNonIndexed();
+      for (const g of [stem, cup]) g.deleteAttribute('uv'); return [stem, cup];
+    }));
+    const painted = (sw: number) => sway(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: '#12190a' }), sw, false);
     const kinds = [
       { geo: clumpGeometry(8, 3), mat: sway(new THREE.MeshLambertMaterial({ map: this.leaf, alphaTest: 0.5, side: THREE.DoubleSide, emissive: '#252d08', emissiveIntensity: 0.6 }), 0.02, false), n: 90, size: [0.13, 0.26], tones: ['#76853a', '#8d8a3c', '#5f7034'], sink: 0.03, up: 0.6 },
-      { geo: frond(), mat: sway(new THREE.MeshLambertMaterial({ map: fern, alphaTest: 0.45, side: THREE.DoubleSide, emissive: '#1c2a08' }), 0.05, true), n: 30, size: [0.7, 1.3], tones: ['#7ea348', '#9ab552', '#6d9148'], sink: 0.06, up: 0.68 },
+      { geo: frond(), mat: sway(new THREE.MeshLambertMaterial({ map: fern, alphaTest: 0.45, side: THREE.DoubleSide, emissive: '#1c2a08' }), 0.05, true), n: 22, size: [0.42, 0.85], tones: ['#7ea348', '#9ab552', '#6d9148'], sink: 0.06, up: 0.68 },
       { geo: petals, mat: new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, emissive: '#6a624c' }), n: 60, size: [0.8, 1.5], tones: ['#f4efdc', '#f6d98a'], sink: 0, up: 0.6 },
       { geo: shelf, mat: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), n: 8, size: [0.7, 1.25], tones: ['#e4d2bb', '#cbb096'], sink: 0.15, up: -9 },
+      { geo: blades(13, 0.62, 0.016, 0.62, (t) => 1.1 - t, '#4d5f24', '#b9b45c'), mat: painted(0.06), n: 26, size: [0.6, 1.15], tones: ['#ffffff', '#e8e2b8'], sink: 0.03, up: 0.5 },
+      { geo: blades(7, 0.42, 0.085, 0.75, (t) => Math.sin(Math.PI * Math.pow(t, 0.7)) * 0.95 + 0.08 * (1 - t), '#38561f', '#8db04c'), mat: painted(0.03), n: 16, size: [0.6, 1.1], tones: ['#ffffff', '#dfe8c0'], sink: 0.03, up: 0.6 },
+      { geo: bells, mat: painted(0.05), n: 22, size: [0.8, 1.35], tones: ['#ffffff', '#dcd6ff'], sink: 0.02, up: 0.6 },
     ];
-    const taken: THREE.Vector3[] = [];
+    const taken: THREE.Vector3[] = [], clear = this.beast.legs.map((l) => { const K = knotOf(l.front, l.side); return V(K.at.x * l.side, K.at.y, K.at.z); });
     for (const k of kinds) unlamped(k.mat);
     kinds.forEach((k, kind) => {
       const per = new Map<number, { m: THREE.Matrix4; c: THREE.Color }[]>();
       for (let i = 0, tries = 0; i < k.n && tries < 90000; tries++) {
         const v = Math.floor(r() * P.count);
         a3.fromBufferAttribute(P, v); b3.fromBufferAttribute(N, v); const ly = unlift(a3.y);
-        if (A.getX(v) < 0.45 || a3.distanceTo(HEART) < 1.9) continue;
+        if (A.getX(v) < 0.45 || a3.distanceTo(HEART) < 2.1 || clear.some((p) => p.distanceTo(a3) < 1.25)) continue;
         if (kind === 3 ? E.getX(v) < 0.8 || Math.abs(b3.y) > 0.5 || ly < 5.2 || ly > 10.4 || (a3.x > 0 && Math.abs(ly - 7.05) < 1.9 && Math.abs(a3.z) < 1.5) : E.getW(v) < 0.45 || b3.y < k.up) continue;
         // keep a clear path along the top for the rider, and nothing growing over the heart
-        if (kind === 1 && Math.abs(a3.x) < 0.45) continue;
+        if ((kind === 1 || kind > 3) && Math.abs(a3.x) < 0.45) continue;
         if ((kind === 1 || kind === 3) && taken.some((p) => p.distanceTo(a3) < 0.55)) continue;
         if (kind === 1 || kind === 3) taken.push(a3.clone());
         const s = lerp(k.size[0], k.size[1], r());
@@ -310,12 +356,32 @@ export class BeastBody {
     });
   }
 
+  /** Old woven cloth: brushed along its length, folded dark at the edges, a line of stitched signs, worn to threads at the end. */
+  private weave?: THREE.Texture;
+  private woven() {
+    if (this.weave) return this.weave;
+    const cv = document.createElement('canvas'), W = (cv.width = 128), H = (cv.height = 512), c = cv.getContext('2d')!, r = rng(23);
+    c.fillStyle = '#c9c4ba'; c.fillRect(0, 0, W, H);
+    for (let i = 0; i < 520; i++) { const v = 120 + r() * 135; c.strokeStyle = `rgba(${v},${v * 0.97},${v * 0.9},.38)`; c.lineWidth = 2 + r() * 7; const x = r() * W, y = r() * H, L = 30 + r() * 110; c.beginPath(); c.moveTo(x, y); c.bezierCurveTo(x + (r() - 0.5) * 12, y + L * 0.3, x + (r() - 0.5) * 12, y + L * 0.6, x + (r() - 0.5) * 9, y + L); c.stroke(); }
+    const g = c.createLinearGradient(0, 0, W, 0); for (const [t, a] of [[0, 0.5], [0.14, 0.1], [0.36, 0.28], [0.5, 0], [0.8, 0.12], [1, 0.5]]) g.addColorStop(t, `rgba(40,24,30,${a})`); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    const d = c.createLinearGradient(0, 0, 0, H); d.addColorStop(0, 'rgba(40,24,30,.45)'); d.addColorStop(0.3, 'rgba(40,24,30,0)'); d.addColorStop(0.7, 'rgba(255,240,200,0)'); d.addColorStop(1, 'rgba(255,240,200,.35)'); c.fillStyle = d; c.fillRect(0, 0, W, H);
+    // stitching
+    c.strokeStyle = 'rgba(255,238,190,.9)'; c.lineWidth = 5; for (const y of [352, 418]) { c.beginPath(); for (let x = 8; x < W - 4; x += 6) c.lineTo(x, y + Math.sin(x * 0.3) * 1.5); c.stroke(); }
+    c.lineWidth = 4; for (let i = 0; i < 4; i++) { const x = 19 + i * 30; c.beginPath(); c.moveTo(x, 366); c.lineTo(x + 12, 385); c.lineTo(x, 404); c.lineTo(x - 12, 385); c.closePath(); c.stroke(); }
+    // threads and tears
+    c.globalCompositeOperation = 'destination-out';
+    for (let x = 0; x < W; x += 5) { const notch = Math.abs(x / W - 0.5) * 2, y = H - 14 - (1 - notch) * 52 - r() * 48; c.fillRect(x, y, 3 + r() * 2.4, H); }
+    for (const s of [0, 1]) for (let y = 0; y < H; y += 9) { const w = r() * r() * 9 + (y > 300 ? r() * 5 : 0); c.fillRect(s ? W - w : 0, y, w, 10); }
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.flipY = false;
+    return (this.weave = t);
+  }
   private strand(bone: BoneName, at: THREE.Vector3, n: number, step: number, width: number, colour: string, kind: 'cloth' | 'moss' | 'cord', heavy = 1) {
     const g = new THREE.BufferGeometry(), idx: number[] = [], col: number[] = [], c = C(colour), r = this.r;
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((n + 1) * 6), 3));
-    for (let i = 0; i <= n; i++) { for (const m of [0, 1]) { const s = (kind === 'cloth' ? (i === n - 1 ? 0.62 : 1 - i * 0.03) : lerp(0.6, 1.2, i / n)) * (0.85 + ((i * 7 + m) % 3) * 0.08); col.push(c.r * s, c.g * s, c.b * s); } if (i) { const b = i * 2 - 2; idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); } }
+    for (let i = 0; i <= n; i++) { for (const m of [0, 1]) { const s = (kind === 'cloth' ? 1.25 - i * 0.02 : lerp(0.6, 1.2, i / n)) * (kind === 'cloth' ? 1 : 0.85 + ((i * 7 + m) % 3) * 0.08); col.push(c.r * s, c.g * s, c.b * s); } if (i) { const b = i * 2 - 2; idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); } }
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
-    const mesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: C(colour).multiplyScalar(0.22) }));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(Array.from({ length: n + 1 }, (_, i) => [0, i / n, 1, i / n]).flat(), 2));
+    const mesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: C(colour).multiplyScalar(kind === 'cloth' ? 0.16 : 0.22), ...(kind === 'cloth' ? { map: this.woven(), alphaTest: 0.5 } : {}) }));
     mesh.frustumCulled = false; mesh.castShadow = true; this.scene.add(mesh);
     const s: Strand = { bone: BONE_INDEX[bone], bends: bone === 'head', at, p: [], q: [], step, width, mesh, end: null, heavy };
     for (let i = 0; i <= n; i++) { s.p.push(V(1e6)); s.q.push(V(r())); }
@@ -334,7 +400,7 @@ export class BeastBody {
       const knot = new THREE.Mesh(new THREE.IcosahedronGeometry(0.085, 1).applyMatrix4(M.makeTranslation(p.x, p.y, p.z)), band.material); head.add(knot);
       for (const s of [-0.05, 0.06]) this.strand('head', p.clone().add(V(s, 0, s)), n - (s > 0 ? 1 : 0), 0.22 + r() * 0.06, w, colour, 'cloth');
     };
-    cloth(13, 0.55, '#d8cba8', 7, 0.12); cloth(12, 0.55, '#3f7f86', 8, 0.13); cloth(16, 0.62, '#b4502e', 8, 0.13); cloth(15, 0.5, '#d8cba8', 6, 0.1); cloth(9, 0.55, '#caa04a', 9, 0.15); cloth(17, 0.75, '#3f7f86', 7, 0.12);
+    cloth(13, 0.55, '#d8cba8', 7, 0.13); cloth(12, 0.55, '#3f7f86', 8, 0.15); cloth(16, 0.62, '#b4502e', 8, 0.15); cloth(15, 0.5, '#d8cba8', 6, 0.1); cloth(9, 0.55, '#caa04a', 9, 0.15); cloth(17, 0.75, '#3f7f86', 7, 0.12);
     for (const [b, t] of [[0, 0.35], [0, 0.6], [2, 0.4], [3, 0.5], [4, 0.6], [7, 0.6], [2, 0.75]]) for (let j = 0; j < 3; j++) this.strand('head', on(b, clamp(t + (r() - 0.5) * 0.12, 0, 1)), 5, 0.13 + r() * 0.13, 0.05, '#8c9558', 'moss');
     // glass lanterns hung on the horn of bone by the elves
     const iron = new THREE.MeshLambertMaterial({ color: '#6b5532' });
@@ -355,7 +421,7 @@ export class BeastBody {
     const way = V(-0.72, 1, -0.55).normalize(), top = spear('chest', low(-1.0, 8.5, 1.9), way, 2.9, 0.065);
     spear('pelvis', low(-1.15, 7.9, -3.2), V(-0.9, 0.8, -0.45), 1.7, 0.055);
     spear('chest', low(1.6, 7.4, 2.9), V(1, 0.5, 0.35), 1.1, 0.055);
-    this.strand('chest', top.clone().addScaledVector(way, -0.25), 7, 0.22, 0.2, '#a63c25', 'cloth');
+    this.strand('chest', top.clone().addScaledVector(way, -0.25), 10, 0.21, 0.15, '#94402c', 'cloth');
   }
 
   private air() {
@@ -555,8 +621,10 @@ export class BeastBody {
       }
       const pos = s.mesh.geometry.attributes.position as THREE.BufferAttribute, n = s.p.length - 1, turn = s.at.x * 3 + s.at.z + t * 0.25;
       s.p.forEach((p, i) => {
-        const a = turn + i * 0.22, wx = Math.cos(a), wz = Math.sin(a), w = s.width * (s.width > 0.09 ? smooth(-0.6, 0.9, i) : lerp(1, 0.15, i / n)) * (i === n && s.width > 0.09 ? 0.3 : 1);
-        pos.setXYZ(i * 2, p.x - wx * w, p.y, p.z - wz * w); pos.setXYZ(i * 2 + 1, p.x + wx * w, p.y, p.z + wz * w);
+        const a = turn + i * 0.22, wx = Math.cos(a), wz = Math.sin(a), w = s.width * (s.width > 0.09 ? smooth(-0.6, 0.9, i) : lerp(1, 0.15, i / n));
+        // cloth ripples: the wave runs down it and grows toward the free end
+        const f = s.width > 0.09 ? Math.sin(i * 1.05 - t * 3.1 + s.at.z) * 0.075 * smooth(0, n, i) * (1 + Math.min(2, this.beast.speed)) : 0, x = p.x - wz * f, z = p.z + wx * f;
+        pos.setXYZ(i * 2, x - wx * w, p.y, z - wz * w); pos.setXYZ(i * 2 + 1, x + wx * w, p.y, z + wz * w);
       });
       pos.needsUpdate = true; s.mesh.geometry.computeVertexNormals();
       if (s.end) { s.end.position.copy(s.p[n]); s.end.position.y -= 0.33; }

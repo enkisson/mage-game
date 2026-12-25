@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Vector3 } from 'three';
 import { World, height } from '../src/world';
 import { Beast } from '../src/beast';
+import { elkGeometry } from '../src/elk-skin';
 import { BONE_INDEX, BoneName, J, mirror } from '../src/elk-rig';
 
 const DT = 1 / 60;
@@ -95,6 +96,17 @@ describe('the Elderhorn moves without glitches', () => {
     b.bugle();
     for (let k = 0; k < 60 * 12; k++) { b.update(DT, false); if (b.mood === 'bugle') { called = true; if (b.legs.some((l) => l.swing >= 0)) steps++; } else if (called) break; }
     expect(called).toBe(true); expect(steps).toBe(0);
+  });
+
+  it('has no torn or stray piece of skin, and carries the elf on top of its back, not inside it', () => {
+    const g = elkGeometry(), P = g.attributes.position, I = g.index!, a = new Vector3(), b = new Vector3(); let long = 0;
+    for (let i = 0; i < I.count; i++) long = Math.max(long, a.fromBufferAttribute(P, I.getX(i)).distanceTo(b.fromBufferAttribute(P, I.getX(i % 3 === 2 ? i - 2 : i + 1))));
+    expect(long).toBeLessThan(0.8);
+    const beast = new Beast(new World(), 0.3) as unknown as { parts: { a: Vector3; b: Vector3; s: { ra: number; rb: number } }[] }, d = new Vector3();
+    const depth = (p: Vector3) => Math.min(...beast.parts.map((o) => { d.subVectors(o.b, o.a); const t = Math.max(0, Math.min(1, b.subVectors(p, o.a).dot(d) / d.lengthSq())); return b.addScaledVector(d, -t).length() - (o.s.ra + (o.s.rb - o.s.ra) * t); }));
+    // along the way the elf walks, from the rump to the stump
+    let sunk = 0, where = ""; for (let i = 0; i < P.count; i++) { a.fromBufferAttribute(P, i); if (g.attributes.normal.getY(i) > 0.7 && Math.abs(a.x) < 0.9 && a.z > -4.4 && a.z < 0.2 && a.y > 9.9 && a.y < 11.4) { const k = depth(a); if (k > sunk) { sunk = k; where = a.toArray().map((v) => v.toFixed(2)).join(" "); } } }
+    console.log('longest edge', long.toFixed(2), 'deepest the feet sink', sunk.toFixed(2), "at", where); expect(sunk).toBeLessThan(0.4);
   });
 
   it('carries its crown clear of every trunk and bough', () => {

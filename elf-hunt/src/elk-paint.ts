@@ -79,15 +79,16 @@ export function hide(uni: Uni, fur: boolean) {
           diffuseColor.rgb *= mix(vec3(1.), mix(vec3(1.07, 1., .9), vec3(.94, 1., 1.06), fract(stroke.x * 7.3)), near * .8);
           // lichen in slow rings on the oldest wood
           float li = n31(vRest * 1.9 + 9.) + (fine.x - .5) * .16 * detail;
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.36, .37, .22) * (.7 + tone * .6), vExt.x * smoothstep(.66, .74, li) * .42);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.36, .37, .22) * (.7 + tone * .6), vExt.x * smoothstep(.66, .74, li) * .42 * smoothstep(.4, .05, vExt.y));
           // moss: soft dabs that thin out toward the edge
           float ms = smoothstep(.34, .52, vExt.w + (stroke.x - .5) * .34 + (n31(vRest * 3.1) - .5) * .3);
-          diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.13, .19, .035), vec3(.36, .4, .08), tone) * (.75 + .5 * fine.x * detail + .2), ms * .94);
+          diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.13, .19, .035), vec3(.36, .4, .08), tone) * (.75 + .5 * fine.x * detail + .2), ms * .94 * smoothstep(.75, .3, vExt.y));
           // sap glows deep in the creases between the strokes of bark, brightest by the heart, and pulses outward with each beat
           float dh = distance(vRest, vec3(${HEART.toArray().map((v) => v.toFixed(3)).join(',')})), reach = smoothstep(mix(3., 10., uCall), 1.3, dh) * vExt.x * (1. - ms);
-          float gap = smoothstep(.2, .0, stroke.y) * smoothstep(.42, .62, n31(vRest * 2.3 + 3.)) * near;
-          seam = gap * reach * (.3 + .7 * pow(.5 + .5 * sin(uPulse - dh * 1.1), 3.) + uCall);
-          diffuseColor.rgb *= 1. - gap * reach * .5;
+          vec3 sp = vRest * vec3(1.5, .62, 1.5) + (n31(vRest * 1.3) - .5) * 1.5; float rd = ridge(sp), wd = max(.07, fwidth(rd) * 1.6);
+          float gap = smoothstep(1. - wd * 1.9, 1. - wd * .35, rd) * smoothstep(.44, .6, n31(vRest * .85 + 3.)) * smoothstep(1., .72, vAo) * (1. - vExt.y * .6);
+          seam = gap * reach * (.35 + .65 * pow(.5 + .5 * sin(uPulse - dh * 1.1), 3.) + uCall);
+          diffuseColor.rgb *= 1. - gap * reach * .45;
         }`}
         if (vRest.x < -.35) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .74, .55), signs(vRest, ${fur ? '.6' : 'stroke.x'}) * (1. - vExt.x) * smoothstep(.2, .5, vAo) * (1. - max(vFlow.w, 0.)));
         vec3 paint = diffuseColor.rgb;`)
@@ -97,15 +98,15 @@ export function hide(uni: Uni, fur: boolean) {
         outgoingLight *= mix(vec3(.5, .42, .4), vec3(1.), smoothstep(.1, .95, vAo));
         outgoingLight += paint * mix(vec3(.17, .1, .085), vec3(.4, .42, .16), smoothstep(.25, -.85, wn.y)) * (.45 + .55 * vAo);
         vec3 toH = vec3(${HEART.toArray().map((v) => v.toFixed(3)).join(',')}) - vRest; float hd = length(toH), beat = .8 + .2 * sin(uPulse) + uHeat * .7;
-        float lit = pow(max(dot(normalize(vRestN), toH / hd) * .7 + .3, 0.), 1.5) * smoothstep(.12, .75, vExt.y) / (1. + hd * hd * .34);
-        outgoingLight += vec3(1., .36, .06) * (paint * 1.6 + .035) * lit * beat * (2.1 + uCall * 4.);
+        float lit = pow(max(dot(normalize(vRestN), toH / hd) * .7 + .3, 0.), 1.5) * smoothstep(.12, .75, vExt.y) / (1. + hd * hd * .62);
+        outgoingLight += vec3(1., .36, .06) * (paint * 1.6 + .035) * lit * beat * (1.9 + uCall * 5.);
         outgoingLight = mix(outgoingLight, mix(vec3(.7, .1, .008), vec3(1.4, .42, .04), clamp(seam * beat, 0., 1.)), clamp(seam * 1.2, 0., .9));
         // when it calls, the light comes up its throat
-        float th = distance(vRest, vec3(${onHead(0.9, -0.5, 0).toArray().map((v) => v.toFixed(3)).join(',')}));
-        outgoingLight += vec3(1., .4, .08) * (paint + .04) * uCall * 5. * smoothstep(1.9, .2, th) * smoothstep(.75, .3, vAo);
+        float th = distance(vRest, vec3(${onHead(0.9, -0.5, 0).toArray().map((v) => v.toFixed(3)).join(',')})), under = exp(-th * th * .42) * smoothstep(-.2, .7, -vRestN.y + .25 * vRestN.z + .15);
+        outgoingLight += vec3(1., .42, .09) * uCall * ((paint + .05) * 6. * smoothstep(2.3, .1, th) * smoothstep(.62, .12, vAo) + (paint * 1.3 + .02) * under * 1.1);
         vec3 vd = normalize(vViewPosition);
         float rim = pow(1. - max(dot(normal, vd), 0.), 3.) * smoothstep(-.35, .7, wn.y);
-        outgoingLight += (paint + .04) * vec3(1., .9, .62) * rim * ${fur ? '.55' : '1.15'} * vAo;
+        outgoingLight += (paint * .8 + .07) * vec3(1., .86, .56) * rim * ${fur ? '.75' : '1.6'} * vAo;
         #include <opaque_fragment>`);
   };
   return m;
@@ -148,23 +149,47 @@ export function rides<T extends THREE.Material>(m: T, uni: Uni) {
   return m;
 }
 
-/** Amber: hot in its depths, ember-dark at its edge, veined, beating. `uBreak` cracks it and puts it out. */
-export function amber(uni: Uni, broke: THREE.IUniform, veins: number) {
+/**
+ * Amber. Light is followed into it: layer behind layer of old resin, clear gold at the core and blood-dark
+ * at the skin, with bubbles and veils hanging in it. In the heart (`seed`) an acorn has been sleeping since
+ * the tree fell, and has begun to sprout. `uBreak` cracks it and puts it out.
+ */
+export function amber(uni: Uni, broke: THREE.IUniform, veins: number, seed = false) {
   const m = new THREE.MeshBasicMaterial({ toneMapped: false });
-  m.customProgramCacheKey = () => 'elk-amber' + veins;
+  m.fog = false; m.customProgramCacheKey = () => 'elk-amber' + veins + seed;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uni, { uBreak: broke });
-    s.vertexShader = 'varying vec3 vP, vV, vN;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvP = position; vV = mvPosition.xyz; vN = normalMatrix * normal;');
-    s.fragmentShader = `uniform float uTime, uPulse, uHeat, uCall, uBreak; varying vec3 vP, vV, vN;\n${NOISE}\n` + s.fragmentShader.replace('#include <color_fragment>', `
-      vec3 vd = normalize(-vV); float face = clamp(dot(normalize(vN), vd), 0., 1.);
-      vec3 q = vP * ${veins.toFixed(1)};
-      float swirl = n31(q * .9 + n31(q * 1.7) * 1.6 + uTime * .05), vein = smoothstep(.8, .97, ridge(q * .8 + swirl));
-      float beat = .5 + .5 * sin(uPulse), heat = clamp(pow(face, 1.5) * .95 + swirl * .4 - .22 + beat * .14 + uHeat * .16 + uCall * .3, 0., 1.35);
-      vec3 c = mix(vec3(.17, .018, .003), vec3(.72, .13, .006), smoothstep(.02, .45, heat));
-      c = mix(c, vec3(1., .36, .025), smoothstep(.45, .88, heat)); c = mix(c, vec3(1.2, .78, .24), smoothstep(.92, 1.3, heat));
-      c *= 1. - vein * .7 * (1. - uCall * .5);
-      // a glint of sky on the polished skin
-      vec3 hv = normalize(vd + normalize((viewMatrix * vec4(-.52, .62, .42, 0.)).xyz)); c += vec3(1., .92, .75) * pow(max(dot(normalize(vN), hv), 0.), 70.) * .7;
+    s.vertexShader = 'varying vec3 vP, vV, vN, vE, vM;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvP = position; vM = normal; vV = mvPosition.xyz; vN = normalMatrix * normal; { mat3 R = mat3(modelViewMatrix); vec3 k = vec3(dot(R[0], R[0]), dot(R[1], R[1]), dot(R[2], R[2])); vE = (transpose(R) * mvPosition.xyz) / k; }');
+    s.fragmentShader = `uniform float uTime, uPulse, uHeat, uCall, uBreak; varying vec3 vP, vV, vN, vE, vM;\n${NOISE}
+      float seg(vec3 p, vec3 a, vec3 b, float ra, float rb){ vec3 d = b - a; float t = clamp(dot(p - a, d) / dot(d, d), 0., 1.); return length(p - a - d * t) - mix(ra, rb, t); }
+      float leafy(vec3 p, vec3 a, vec3 d, float L){ vec3 q = p - a; float t = dot(q, d) / L; vec3 o = q - d * t * L; float w = L * .34 * sqrt(max(0., t * (1. - t))) * (1.6 - t); return max(length(o * vec3(1., 1., 1.)) - w, max(-t, t - 1.) * L); }
+      // an acorn in its cup, a root feeling downward, a curled shoot with two leaves
+      float sprout(vec3 p){
+        p.y += .12; float d = length((p - vec3(0., -.12, 0.)) / vec3(.2, .27, .2)) * .2 - .2;
+        d = min(d, length((p - vec3(0., .05, 0.)) / vec3(.235, .12, .235)) * .12 - .12);
+        d = min(d, seg(p, vec3(0., -.36, 0.), vec3(.07, -.6, .03), .035, .012)); d = min(d, seg(p, vec3(.0, -.38, 0.), vec3(-.1, -.55, -.02), .024, .008));
+        d = min(d, seg(p, vec3(0., .1, 0.), vec3(-.05, .33, .02), .038, .03)); d = min(d, seg(p, vec3(-.05, .33, .02), vec3(.03, .5, .04), .03, .022));
+        d = min(d, leafy(p, vec3(.03, .5, .04), normalize(vec3(.75, .5, .1)), .4)); return min(d, leafy(p, vec3(.0, .46, .03), normalize(vec3(-.85, .35, .12)), .36));
+      }\n` + s.fragmentShader.replace('#include <color_fragment>', `
+      vec3 nn = normalize(vN), vd = normalize(-vV), dir = refract(normalize(vE), normalize(vM), .74); float face = clamp(dot(nn, vd), 0., 1.);
+      float beat = .5 + .5 * sin(uPulse), life = .82 + beat * .16 + uHeat * .1 + uCall * .4;
+      float plane = h31(floor(normalize(vM) * 3.4 + 9.));
+      vec3 glowSum = vec3(0.); float clear = 1., dark = 0.;
+      float len = 2. * max(.15, -dot(vP, dir)), jit = h31(vec3(gl_FragCoord.xy, 1.)) * .6;
+      for (int i = 0; i < ${seed ? 14 : 7}; i++) {
+        float t = (float(i) + jit) / ${seed ? '14.' : '7.'}; vec3 p = vP + dir * len * t; float r = length(p);
+        float veil = n31(p * ${veins.toFixed(1)} + vec3(0., uTime * .04, 0.)), sheet = smoothstep(.62, .95, ridge(p * ${(veins * 0.55).toFixed(2)} + veil * .9));
+        vec3 c = mix(vec3(1.35, .5, .045), vec3(.8, .125, .003), smoothstep(.12, .58, r)); c = mix(c, vec3(.13, .008, .001), smoothstep(.5, .92, r));
+        float a = ${seed ? '.03 + .13 * sheet + .05 * veil' : '(.07 + .2 * sheet + .1 * veil) * 1.7'}; c *= 1. - sheet * .5; ${seed ? 'a *= mix(.12, 1.3, smoothstep(.2, .55, t));' : ''}
+        ${seed ? 'float sd = sprout(p * .92); if (sd < .0) { c = mix(vec3(.03, .006, .002), vec3(.09, .085, .008), smoothstep(.12, .4, p.y) * .8); a = .95; } else { c += vec3(1.2, .62, .1) * 1.3 * exp(-sd * 8.); a *= .5; }' : ''}
+        glowSum += c * a * clear; clear *= 1. - a;
+      }
+      vec3 c = (glowSum + vec3(.42, .05, .002) * clear) * life * (.72 + plane * .5) * vec3(1.12, .74, .5);
+      c *= mix(.34, 1., smoothstep(.0, .6, face)); c += vec3(.6, .075, .002) * pow(1. - face, 2.6) * .4;
+      // sky on the polished skin: one dab of the brush, broken by the planes, and a thin cool edge
+      vec3 hv = normalize(vd + normalize((viewMatrix * vec4(-.52, .62, .42, 0.)).xyz)); float shine = max(dot(nn, hv), 0.);
+      c += vec3(1., .74, .42) * smoothstep(.955, .985, shine + (plane - .5) * .03 + (n31(vP * vec3(9., 3., 9.)) - .5) * .025) * .34;
+      c += vec3(.3, .36, .3) * pow(1. - face, 5.) * max(nn.y, 0.) * .6;
       float crack = smoothstep(.9, .97, ridge(vP * ${(veins * 1.6).toFixed(1)} + 4.));
       c = mix(c, mix(vec3(.05, .022, .012) * (.5 + face), vec3(1., .3, .03) * (.4 + .6 * beat), crack), uBreak);
       diffuseColor.rgb = c;`);
