@@ -78,7 +78,7 @@ export const TOES: { a: Vector3; b: Vector3 }[] = [
 /** The amber in each knee, for the left side: where its face is and which way it looks. */
 export const KNOTS = {
   front: { at: V(1.7, 3.08, 3.34), dir: D(0.64, 0.05, 0.77).normalize(), r: 0.36 },
-  hind: { at: V(1.56, 3.9, -4.46), dir: D(0.97, 0.05, 0.24).normalize(), r: 0.34 },
+  hind: { at: V(1.52, 3.92, -4.62), dir: D(0.96, 0.08, -0.2).normalize(), r: 0.42 },
   trunk: { at: V(1.9, 3.12, 3.51), dir: D(0.66, 0.04, 0.75).normalize(), r: 0.44 },
 };
 export const knotOf = (front: boolean, side: number) => (front ? (side > 0 ? KNOTS.trunk : KNOTS.front) : KNOTS.hind);

@@ -7,6 +7,7 @@ import { clamp, ease, lerp, noise, rng, smooth } from './math';
 import { clumpGeometry, gust, limb, sway, tint } from './leaves';
 import { height } from './world';
 import type { Beast, Blow, Leg } from './beast';
+import type { Hit } from './solids';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const C = (s: string) => new THREE.Color(s);
@@ -37,6 +38,8 @@ export class BeastBody {
   private strands: Strand[] = [];
   private leafTips: THREE.Vector3[] = [];
   private fall!: THREE.InstancedMesh;
+  private tick = 0;
+  private hit: Hit = { t: 0, dist: 0, n: V(), c: V() };
   private leaves: { p: THREE.Vector3; v: THREE.Vector3; spin: number; age: number; life: number; rest: boolean; s: number }[] = [];
   private embers!: Cloud;
   private breath!: Cloud;
@@ -403,11 +406,11 @@ export class BeastBody {
     cloth(13, 0.55, '#d8cba8', 7, 0.13); cloth(12, 0.55, '#3f7f86', 8, 0.15); cloth(16, 0.62, '#b4502e', 8, 0.15); cloth(15, 0.5, '#d8cba8', 6, 0.1); cloth(9, 0.55, '#caa04a', 9, 0.15); cloth(17, 0.75, '#3f7f86', 7, 0.12);
     for (const [b, t] of [[0, 0.35], [0, 0.6], [2, 0.4], [3, 0.5], [4, 0.6], [7, 0.6], [2, 0.75]]) for (let j = 0; j < 3; j++) this.strand('head', on(b, clamp(t + (r() - 0.5) * 0.12, 0, 1)), 5, 0.13 + r() * 0.13, 0.05, '#8c9558', 'moss');
     // glass lanterns hung on the horn of bone by the elves
-    const iron = new THREE.MeshLambertMaterial({ color: '#6b5532' });
+    const iron = new THREE.MeshLambertMaterial({ color: '#a8854a', emissive: '#4a2f10' }), pane = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), bulb = tint(new THREE.SphereGeometry(0.2, 14, 10).scale(1, 1.12, 1), (p) => { const k = smooth(0.24, 0.02, Math.abs(p.y + 0.05)); return new THREE.Color().setRGB(lerp(0.85, 1.5, k), lerp(0.24, 0.95, k), lerp(0.03, 0.4, k)); });
     for (const [b, t, n] of [[17, 0.96, 4], [16, 0.35, 5], [15, 0.62, 4], [9, 0.5, 4], [12, 0.8, 3]]) {
       const st = this.strand('head', on(b, t), n, 0.22, 0.045, '#3a2d1c', 'cord', 3), g = new THREE.Group();
-      g.add(new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.16, 6).translate(0, 0.27, 0), iron), new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.15, 0.1, 6).translate(0, -0.23, 0), iron),
-        new THREE.Mesh(new THREE.OctahedronGeometry(0.2, 1), new THREE.MeshBasicMaterial({ color: '#ffcf6a', toneMapped: false })), this.glow(1.25, 0.5));
+      g.add(new THREE.Mesh(new THREE.ConeGeometry(0.23, 0.18, 12).translate(0, 0.25, 0), iron), new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.07, 0.09, 12).translate(0, -0.22, 0), iron),
+        new THREE.Mesh(bulb, pane), this.glow(1.25, 0.5));
       this.scene.add(g); st.end = g;
     }
     // broken spears and old arrows
@@ -648,12 +651,13 @@ export class BeastBody {
         pos.setXYZ(i * 2, x - wx * w, p.y, z - wz * w); pos.setXYZ(i * 2 + 1, x + wx * w, p.y, z + wz * w);
       });
       pos.needsUpdate = true; s.mesh.geometry.computeVertexNormals();
-      if (s.end) { s.end.position.copy(s.p[n]); s.end.position.y -= 0.33; }
+      // what hangs on it hangs in line with the cord
+      if (s.end) { c3.subVectors(s.p[Math.max(0, n - 2)], s.p[n]).normalize(); s.end.quaternion.setFromUnitVectors(YUP, c3); s.end.position.copy(s.p[n]).addScaledVector(c3, -0.33); }
     }
   }
 
   private drift(dt: number) {
-    const b = this.beast;
+    const b = this.beast; this.tick++;
     if (this.r() < dt * (b.speed > 0.5 ? 1.2 : 0.6)) this.shed(1);
     for (const o of b.blows) this.shed(o.kind === 'crash' ? 30 : o.kind === 'root' ? 5 : 2, o.kind === 'crash' ? 3 : 0);
     const e = new THREE.Euler();
@@ -664,6 +668,8 @@ export class BeastBody {
           const sw = l.age * 2.1 + l.spin;
           l.v.x = lerp(l.v.x, Math.sin(sw) * 1.3 + 0.3, ease(2, dt)); l.v.z = lerp(l.v.z, Math.cos(sw * 0.8) * 1.1, ease(2, dt)); l.v.y = lerp(l.v.y, -1.35 - Math.cos(sw * 2) * 0.5, ease(2, dt));
           l.p.addScaledVector(l.v, dt);
+          // it slides round the animal instead of through it, and the wind carries it off downwind of the fight
+          if ((i + this.tick) % 2 === 0) for (const s of b.solids) { s.closest(l.p, this.hit); if (this.hit.dist < 0.7) { l.p.addScaledVector(this.hit.n, 0.7 - this.hit.dist); l.v.addScaledVector(this.hit.n, Math.max(0, 1.2 - l.v.dot(this.hit.n))); } }
           const g = height(l.p.x, l.p.z) + 0.05; if (l.p.y < g) { l.p.y = g; l.rest = true; }
         }
         if (l.age > l.life) l.s = 0;

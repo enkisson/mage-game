@@ -141,3 +141,14 @@ tail); light and shadow painted into the coat; it steps its forefeet back and si
 forward over the kneeling knee, root foot spread behind; knee rides over the hoof when folding; deeper breathing when down, surges in the
 call, more sway and roll in the walk; crown in great masses of gold and wine red; paler bone horn twisted to face the right side; cracks of
 light of varied width, none at rest; soft curls of breath; rounder sap; fewer leaves. Worst jump when a leg breaks 0.153 (limit now 0.2).
+
+## Round 6 scores (look / style / uniqueness / coolness / polish)
+art director 8.3/8.4/8.3/8.6/7.6 - creature artist 8.2/8.5/8.3/8.6/7.5 - hunt designer 8.3/8.6/8.5/8.6/7.7 - animator 8.3/8.5/8.6/8.7/7.8 - QA 8.3/8.5/8.7/8.7/7.7
+**Average 8.3/8.5/8.5/8.6/7.7**: flat against round 5 (8.3/8.6/8.5/8.6/7.6).
+
+Round 7, by agreement among the critics:
+1. Hindquarters and the sit: broad haunch into the flank, stifle raised in the sit, rump on the ground, taper, tendon; no blocks at push-off.
+2. The kneel: shin and root foot apart from the forearm, thick toes showing, brace leg forward and outward, sound leg lifts first.
+3. The mouth: curved jaw, cheek skin, tongue, dark lining, opening a third smaller.
+4. Artefacts: paint masked by normal, lanterns turned along the cord, leaves kept off the body, rib stubs, antler bases, leg fringes, throat fur.
+5. Bark side values: light top planes, one quiet dark. 6. Call: body keeps acting. 7. Lighter model far away.

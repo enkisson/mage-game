@@ -16,15 +16,17 @@ const NOISE = `
 /** Signs the elves have painted on its bare right side, worn thin by years of rain. */
 const SIGNS = `
   float band(float d, float w){ return smoothstep(w, w * .55, abs(d)); }
-  float signs(vec3 p, float x){
+  float signs(vec3 p, float x, float face, float hair){
     if (p.x > -.35) return 0.;
     vec2 q = p.zy - vec2(-3.25, 8.75); float r = length(q), a = atan(q.y, q.x) / 6.28318, s = 0.;
     float turn = r / .3 - a; s = band(fract(turn) - .5, .2) * smoothstep(1.08, 1.0, r) * smoothstep(.1, .16, r);
     // rays about it, and a line of moons running forward along the ribs
     s = max(s, band(fract(a * 14. + .5) - .5, .13) * smoothstep(1.2, 1.24, r) * smoothstep(1.5, 1.46, r));
     for (int i = 0; i < 6; i++) { float k = float(i); vec2 c = p.zy - vec2(-1.55 + k * .52, 8.7 - k * .09 + .1 * sin(k * 2.)); float R = .17 - k * .012, m = smoothstep(R, R - .035, length(c)); if (i > 1) m *= smoothstep(R * .72, R * .86, length(c + vec2(-.05 - .012 * k, .02))); s = max(s, m); }
+    // only on the hide that is turned outward, where a painter could reach
+    s *= smoothstep(.12, .45, face);
     // rings round the foreleg
-    s = max(s, (band(p.y - 5.75, .07) + band(p.y - 5.45, .05) + band(p.y - 5.2, .035)) * step(1.8, p.z) * step(p.z, 4.4));
+    s = max(s, (1. - hair) * (band(p.y - 5.75, .07) + band(p.y - 5.45, .05) + band(p.y - 5.2, .035)) * step(1.8, p.z) * step(p.z, 4.4));
     return clamp(s, 0., 1.) * smoothstep(.2, .62, n31(p * 5.) * .55 + x * .55) * .8;
   }`;
 /**
@@ -108,7 +110,7 @@ export function hide(uni: Uni, fur: boolean) {
             halo = (exp(-cd * 11.) * .75 + exp(-cd * 3.2) * .3) * where * hot * (.35 + uCall);
           }
         }`}
-        if (vRest.x < -.35) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .74, .55), signs(vRest, ${fur ? '.6' : 'stroke.x'}) * (1. - vExt.x) * smoothstep(.2, .5, vAo) * (1. - max(vFlow.w, 0.)));
+        if (vRest.x < -.35) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .74, .55), signs(vRest, ${fur ? '.6' : 'stroke.x'}, -normalize(vRestN).x, ${fur ? '1.' : '0.'}) * (1. - vExt.x) * smoothstep(.2, .5, vAo) * (1. - max(vFlow.w, 0.)));
         vec3 paint = diffuseColor.rgb;`)
       .replace('#include <opaque_fragment>', `
         vec3 wn = (vec4(normal, 0.) * viewMatrix).xyz;

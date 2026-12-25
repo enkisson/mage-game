@@ -126,9 +126,11 @@ for (const s of [1, -1]) {
   // the point of the hip stands out under the hide, the flank falls hollow before it, and the pin bone ends the croup
   ell('pelvis', at(0.98, 8.52, -2.5), 0.34, 0.3, 0.5, 0.2); cone('pelvis', at(0.98, 8.5, -2.6), at(0.25, 8.72, -3.3), 0.24, 0.2, 0.3);
   ell('pelvis', at(0.52, 7.95, -4.95), 0.3, 0.3, 0.34, 0.24);
-  ell('loin', at(1.62, 7.55, -1.75), 0.42, 0.72, 0.5, 0.4, 'hide', null, carve);
+  ell('loin', at(1.7, 7.75, -1.7), 0.34, 0.55, 0.42, 0.4, 'hide', null, carve);
+  ell('pelvis', at(0.92, 7.5, -3.75), 0.72, 1.12, 1.28, 0.55, 'hide', spin(0.22)); // the great muscle of the croup, over which the thigh slides
+  cone('loin', at(1.2, 6.55, -1.35), at(1.32, 6.0, -2.25), 0.34, 0.24, 0.5); cone(B('fem'), at(1.32, 6.0, -2.25), at(1.2, 6.9, -2.3), 0.24, 0.42, 0.45); // the fold of skin from flank to knee
   // the thigh: a broad fan of muscle in front that narrows to the kneecap, and a long strap behind it, with a furrow between
-  ell(B('fem'), at(0.98, 6.95, -3.1), 0.74, 1.42, 1.12, 0.36, 'hide', spin(0.3));
+  ell(B('fem'), at(1.0, 6.95, -3.15), 0.8, 1.45, 1.26, 0.42, 'hide', spin(0.3));
   ell(B('fem'), at(1.24, 6.2, -2.72), 0.5, 0.9, 0.62, 0.3, 'hide', spin(-0.32));
   ell(B('fem'), at(1.38, 7.2, -3.3), 0.3, 0.42, 0.36, 0.26); // the head of the thigh bone
   ell(B('tib'), at(1.43, 5.62, -2.2), 0.27, 0.36, 0.27, 0.14); cone(B('tib'), at(1.43, 5.5, -2.2), at(1.4, 5.05, -2.65), 0.17, 0.12, 0.14); // the kneecap and the cord below it
@@ -136,16 +138,18 @@ for (const s of [1, -1]) {
   cone(B('fem'), at(1.66, 7.35, -4.05), at(1.62, 5.75, -3.45), 0.1, 0.14, 0.24, 'hide', carve);
   cone(B('fem'), at(1.72, 6.9, -2.75), at(1.7, 5.95, -2.6), 0.07, 0.1, 0.24, 'hide', carve);
   // the shank: full below the knee, drawn in to bone and cord above the heel
-  cone(B('tib'), at(1.36, 5.45, -2.8), at(1.23, 4.05, -4.35), 0.52, 0.2, 0.18);
-  ell(B('tib'), at(1.4, 5.12, -3.2), 0.4, 0.82, 0.46, 0.2, 'hide', spin(0.82)); ell(B('tib'), at(1.18, 5.05, -3.55), 0.3, 0.8, 0.36, 0.18, 'hide', spin(0.75));
-  cone(B('tib'), at(1.24, 5.15, -4.2), at(1.23, 4.42, -4.98), 0.125, 0.12, 0.1); // the great tendon, standing clear of the bone
-  cone(B('tib'), at(1.55, 5.0, -3.98), at(1.55, 4.3, -4.52), 0.09, 0.08, 0.12, 'hide', carve); cone(B('tib'), at(0.93, 5.0, -3.98), at(0.93, 4.3, -4.52), 0.08, 0.07, 0.12, 'hide', carve);
+  cone(B('tib'), at(1.36, 5.45, -2.8), at(1.23, 4.05, -4.35), 0.54, 0.155, 0.18);
+  ell(B('tib'), at(1.4, 5.12, -3.2), 0.42, 0.7, 0.48, 0.2, 'hide', spin(0.82)); ell(B('tib'), at(1.18, 5.05, -3.55), 0.3, 0.8, 0.36, 0.18, 'hide', spin(0.75));
+  cone(B('tib'), at(1.24, 5.25, -4.25), at(1.23, 4.46, -5.06), 0.12, 0.1, 0.08); // the great tendon, standing clear of the bone
+  cone(B('tib'), at(1.5, 5.15, -4.0), at(1.46, 4.35, -4.66), 0.14, 0.14, 0.1, 'hide', carve); cone(B('tib'), at(0.97, 5.15, -4.0), at(1.0, 4.35, -4.66), 0.13, 0.13, 0.1, 'hide', carve);
   cone(B('tib'), at(1.235, 5.2, -3.85), at(1.23, 4.3, -4.7), 0.15, 0.13, 0.1); // the skin stretched between them
   // the hock and the point of the heel, then a long clean cannon with its cords behind
   ell(B('met'), at(1.23, 3.84, -4.53), 0.29, 0.44, 0.35, 0.14);
-  cone(B('met'), at(1.23, 3.8, -4.68), at(1.23, 4.42, -5.02), 0.23, 0.17, 0.14); ell(B('met'), at(1.23, 4.46, -5.03), 0.17, 0.17, 0.17, 0.08);
-  cone(B('met'), at(1.24, 3.6, -4.5), at(1.24, 1.1, -4.23), 0.25, 0.21, 0.14);
-  cone(B('met'), at(1.24, 3.75, -4.9), at(1.24, 1.15, -4.53), 0.12, 0.15, 0.04);
+  cone(B('met'), at(1.23, 3.75, -4.7), at(1.23, 4.46, -5.1), 0.2, 0.15, 0.12); ell(B('met'), at(1.23, 4.52, -5.12), 0.16, 0.18, 0.17, 0.07);
+  cone(B('met'), at(1.24, 3.6, -4.46), at(1.24, 2.2, -4.3), 0.26, 0.19, 0.14); cone(B('met'), at(1.24, 2.2, -4.3), at(1.24, 1.1, -4.2), 0.19, 0.22, 0.14);
+  cone(B('met'), at(1.24, 3.9, -4.98), at(1.24, 2.2, -4.66), 0.14, 0.12, 0.05); cone(B('met'), at(1.24, 2.2, -4.66), at(1.24, 1.15, -4.53), 0.12, 0.15, 0.05); cone(B('met'), at(1.24, 3.7, -4.72), at(1.24, 1.3, -4.4), 0.13, 0.12, 0.06);
+  for (const g of [0.24, -0.24]) cone(B('met'), at(1.24 + g, 3.4, -4.74), at(1.24 + g, 1.6, -4.5), 0.09, 0.07, 0.1, 'hide', carve);
+  if (s > 0) for (const [pts, r0] of [[[[0.9, 8.75, -2.3], [1.75, 7.75, -3.05], [1.86, 6.75, -3.2], [1.72, 5.9, -2.75]], 0.17], [[[0.7, 8.6, -3.3], [1.5, 7.9, -4.15], [1.62, 6.9, -4.2], [1.42, 6.0, -4.1]], 0.13]] as [number[][], number][]) pts.slice(1).forEach((q, i) => { const p = pts[i]; cone(i ? B('fem') : 'pelvis', at(p[0], p[1], p[2]), at(q[0], q[1], q[2]), r0 * (1 - i * 0.27), r0 * (0.73 - i * 0.29), 0.09, 'root'); }); // the tree is still growing: two roots feel their way down the near thigh
   for (const [bone, f, can, x] of [[B('hoofF'), 2.85, B('can'), 1.36], [B('hoofH'), -4.25, B('met'), 1.24]] as [BoneName, number, BoneName, number][]) {
     if (s > 0 && f > 0) continue; // that leg stands on roots
     ell(can, at(x, 1.02, f - 0.04), 0.31, 0.31, 0.37, 0.12);
@@ -222,19 +226,19 @@ const chin = (): void => {
     // the bone of the jaw: deep at the angle, drawn in to a slim bar, and rising again to the chin
     J(o(0.42, -0.42, s * 0.31), o(0.95, -0.56, s * 0.27), 0.24, 0.2, 0.14); J(o(0.95, -0.56, s * 0.27), o(1.7, -0.5, s * 0.17), 0.2, 0.13, 0.14); J(o(1.7, -0.5, s * 0.17), o(2.45, -0.42, s * 0.1), 0.13, 0.11, 0.12);
     // lower lip
-    J(o(1.16, -0.36, s * 0.27), o(2.05, -0.29, s * 0.225), 0.09, 0.065, 0.06, 'lip'); J(o(2.05, -0.29, s * 0.225), o(2.55, -0.27, s * 0.17), 0.06, 0.065, 0.06, 'lip'); J(o(2.55, -0.27, s * 0.17), o(2.74, -0.27, 0), 0.065, 0.07, 0.06, 'lip');
+    J(o(1.16, -0.36, s * 0.27), o(2.05, -0.29, s * 0.225), 0.09, 0.065, 0.06, 'lip'); J(o(2.05, -0.29, s * 0.225), o(2.5, -0.31, s * 0.16), 0.06, 0.065, 0.06, 'lip'); J(o(2.5, -0.31, s * 0.16), o(2.68, -0.33, 0), 0.065, 0.075, 0.08, 'lip');
     J(o(1.75, -0.4, s * 0.19), o(2.55, -0.37, s * 0.12), 0.1, 0.09, 0.07, 'lip');
     // cheek: skin that stretches from jaw to jaw, so that nothing shows through at the hinge
     for (let i = 0; i < 9; i++) {
-      const t = i / 8, web: Mat = i > 4 ? 'lip' : 'hide', a = 0.46 + t * 0.78, up = h(a, -0.24 - t * 0.08, s * lerp(0.36, 0.28, t)), dn = o(a, -0.44, s * lerp(0.31, 0.235, t)), m = up.clone().lerp(dn, 0.5).add(V(s * 0.03, 0, 0)), w = lerp(0.18, 0.12, t);
+      const t = i / 8, web: Mat = i > 4 ? 'lip' : 'hide', a = 0.46 + t * 1.02, up = h(a, -0.24 - t * 0.08, s * lerp(0.36, 0.28, t)), dn = o(a, -0.44, s * lerp(0.31, 0.22, t)), m = up.clone().lerp(dn, 0.5).add(V(s * 0.02, 0, 0)).addScaledVector(HEAD_DIR, -0.42 * t * t), w = lerp(0.18, 0.1, t);
       cone('head', up, m, w, w * 0.85, 0.12, web, late); J(m, dn, w * 0.85, w, 0.12, web);
     }
   }
-  ell('jaw', o(2.42, -0.46, 0), 0.19 * S, 0.14 * S, 0.2 * S, 0.1, 'hide', wide, late);
+  ell('jaw', o(2.44, -0.47, 0), 0.18 * S, 0.17 * S, 0.21 * S, 0.12, 'hide', wide, late); ell('jaw', o(0.7, -0.6, 0), 0.26 * S, 0.17 * S, 0.42 * S, 0.2, 'hide', wide, late);
   ell('jaw', o(1.6, -0.52, 0), 0.2 * S, 0.1 * S, 0.78 * S, 0.12, 'hide', wide, late);
   ell('jaw', o(1.85, -0.45, 0), 0.215 * S, 0.1 * S, 0.66 * S, 0.08, 'lip', wide, late);
   // a tongue with a groove; the teeth are set in later, too small to carve
-  ell('jaw', o(1.85, -0.42, 0.05), 0.09 * S, 0.085 * S, 0.5 * S, 0.05, 'tongue', wide, late); ell('jaw', o(1.85, -0.42, -0.05), 0.09 * S, 0.085 * S, 0.5 * S, 0.05, 'tongue', wide, late);
+  ell('jaw', o(1.85, -0.42, 0.05), 0.1 * S, 0.12 * S, 0.55 * S, 0.05, 'tongue', wide, late); ell('jaw', o(1.85, -0.42, -0.05), 0.1 * S, 0.12 * S, 0.55 * S, 0.05, 'tongue', wide, late);
   ell('jaw', o(2.32, -0.38, 0), 0.11 * S, 0.05 * S, 0.17 * S, 0.06, 'tongue', wide, late);
 };
 ell('head', h(1.98, -0.43, 0), 0.215 * S, 0.17 * S, 0.7 * S, 0.05, 'skin', face, carve);
@@ -512,9 +516,9 @@ function lock(p0: Vector3, dir: Vector3, len: number, fat: number, o: { bone?: B
   for (let i = 0; i < 15; i++) { const u = Math.floor(i / 3) / 4, q = (i % 3) - 1; lock(onSkin(V(q * 0.2, lerp(7.4, 8.3, u), lerp(-5.8, -5.5, u))), V(q * 0.22, -0.86, -0.46), lerp(0.85, 1.3, r()), lerp(0.2, 0.13, u), { bone: 'tail', out: 0.16, tone: 0.55 + r() * 0.4, sag: 0.12, thin: true }); }
   for (let i = 0; i < 9; i++) lock(onSkin(V(-1.4 + (r() - 0.5) * 0.4, lerp(5.9, 4.5, i / 8), 2.05 + (i / 8) * 0.25)), V((r() - 0.5) * 0.2, -1, -0.25), lerp(0.95, 0.6, i / 8) * lerp(0.8, 1.2, r()), 0.2, { bone: 'radR', out: 0.18, tone: 0.35 + r() * 0.4, thin: true });
   // feathering over the hooves: it starts high and thin down the back of the leg, and spills over the hoof
-  for (const [x, z, bone, thick] of [[-1.36, 2.85, 'canR', 0.8], [1.24, -4.25, 'metL', 1.1], [-1.24, -4.25, 'metR', 0.95]] as [number, number, BoneName, number][]) for (const [y, n, len] of [[3.15, 3, 0.75], [2.7, 5, 0.85], [2.25, 7, 0.85], [1.8, 9, 0.85], [1.4, 10, 0.9]]) for (let i = 0; i < n; i++) {
+  for (const [x, z, bone, thick] of [[-1.36, 2.85, 'canR', 0.8], [1.24, -4.25, 'metL', 1.1], [-1.24, -4.25, 'metR', 0.95]] as [number, number, BoneName, number][]) for (const [y, n, len] of [[2.7, 7, 1.15], [2.35, 11, 1.15], [2.0, 15, 1.1], [1.62, 18, 1.0], [1.28, 18, 0.85]]) for (let i = 0; i < n; i++) {
     const spread = y > 2.5 ? 0.9 : y > 2 ? 1.5 : 3.14, a = -Math.PI / 2 + ((i + 0.5 + (r() - 0.5) * 0.7) / n - 0.5) * 2 * spread, back = 0.5 - 0.5 * Math.sin(a);
-    lock(onSkin(V(x + Math.cos(a) * 0.5, y + (r() - 0.5) * 0.3, z + Math.sin(a) * 0.5)), V(Math.cos(a) * 0.14, -1, Math.sin(a) * 0.14 - 0.08), len * thick * lerp(0.55, 1.2, back) * lerp(0.65, 1.25, r()), lerp(0.1, 0.19, r()) * (y > 2.5 ? 0.6 : 1), { bone, out: (y > 2 ? 0.02 : 0.05) + r() * (y > 2 ? 0.06 : 0.16), tone: 0.55 + r() * 0.45, sag: 0.05 });
+    lock(onSkin(V(x + Math.cos(a) * 0.5, y + (r() - 0.5) * 0.3, z + Math.sin(a) * 0.5)), V(Math.cos(a) * 0.14, -1, Math.sin(a) * 0.14 - 0.08), len * thick * lerp(0.55, 1.2, back) * lerp(0.65, 1.25, r()), lerp(0.08, 0.15, r()) * (y > 2.4 ? 0.8 : 1), { bone, out: (y > 2 ? 0.0 : 0.02) + r() * (y > 2 ? 0.03 : 0.08), tone: 0.6 + r() * 0.4, sag: 0.22, thin: true });
   }
 }
 
@@ -709,7 +713,7 @@ for (const l of locks) {
     else { let best = 1e9; const near: [Prim, number][] = []; for (const q of prims) if (q.mat !== 'root' && p.x > q.lo[0] - 1.5 && p.x < q.hi[0] + 1.5 && p.y > q.lo[1] - 1.5 && p.y < q.hi[1] + 1.5 && p.z > q.lo[2] - 1.5 && p.z < q.hi[2] + 1.5) { const d = dist(q, p.x, p.y, p.z); best = Math.min(best, d); near.push([q, d]); } pull = new Map(follow(near.map((n) => n[0]), near.map((n) => n[1]), best, 5.5, p.y, p.z).top); }
     const top = [...pull].sort((a, b) => b[1] - a[1]).slice(0, 4), sum = top.reduce((a, b) => a + b[1], 0), si = [0, 0, 0, 0], sw = [0, 0, 0, 0]; let left = 255;
     top.forEach(([b, v], j) => { si[j] = b; sw[j] = Math.round((v / sum) * 255); left -= sw[j]; }); sw[0] += left; w.push(sw);
-    const pale = l.bone === 'tail' ? smooth(-0.9, 0.25, u) : (l.bone ?? '').startsWith('can') || (l.bone ?? '').startsWith('met') ? smooth(0.05, 0.55, u + (l.tone - 0.7) * 0.4) : smooth(1.9, 3.3, p.z + (p.y - 8) * 0.3);
+    const pale = l.bone === 'tail' ? smooth(-0.9, 0.25, u) : (l.bone ?? '').startsWith('can') || (l.bone ?? '').startsWith('met') ? smooth(-0.35, 0.3, u + (l.tone - 0.7) * 0.4) : smooth(1.9, 3.3, p.z + (p.y - 8) * 0.3);
     for (let j = 0; j < K; j++) {
       const g = (j / K) * 6.283, cx = Math.cos(g), up = Math.sin(g), top2 = up > 0 ? 0.46 * Math.pow(up, 1.3) : 0.12 * up;
       const q = p.clone().addScaledVector(s, cx * wide).addScaledVector(o, top2 * wide), n = o.clone().multiplyScalar(up > 0 ? 0.55 + up : -1).addScaledVector(s, cx * 0.95).normalize();
