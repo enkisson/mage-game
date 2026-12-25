@@ -63,7 +63,7 @@ export function hide(uni: Uni, fur: boolean) {
           normal = normalize(normal + vBx * g.x + vBy * g.y + vBz * g.z);
         }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        float seam = 0.;
+        float seam = 0., halo = 0.;
         ${fur ? '' : `
         vec3 rn = normalize(vRestN), fl = normalize(vFlow.xyz - rn * dot(vFlow.xyz, rn) + 1e-4), across = cross(rn, fl), stroke = vec3(.5, .5, 0.), fine = stroke;
         float bone = max(vFlow.w, 0.), wood = max(vExt.x, bone), dist = length(vViewPosition), near = smoothstep(75., 14., dist);
@@ -91,7 +91,10 @@ export function hide(uni: Uni, fur: boolean) {
           // sap glows deep in the creases between the strokes of bark, brightest by the heart, and pulses outward with each beat
           float dh = distance(vRest, vec3(${HEART.toArray().map((v) => v.toFixed(3)).join(',')})), reach = smoothstep(mix(3., 10., uCall), 1.3, dh) * vExt.x * (1. - ms);
           vec3 sp = vRest * vec3(1.5, .62, 1.5) + (n31(vRest * 1.3) - .5) * 1.5; float rd = ridge(sp), wd = max(.07, fwidth(rd) * 1.6);
-          float gap = smoothstep(1. - wd * 1.9, 1. - wd * .35, rd) * smoothstep(.44, .6, n31(vRest * .85 + 3.)) * smoothstep(1., .72, vAo) * (1. - vExt.y * .6);
+          float where = smoothstep(.44 - uCall * .12, .66, n31(vRest * .85 + 3.)) * smoothstep(1., .72, vAo) * (1. - vExt.y * .6);
+          // thick where the bark is thin, drawn out to a hair at both ends
+          float gap = smoothstep(1. - wd * mix(.5, 2.1, where), 1. - wd * .3 * where, rd) * smoothstep(0., .25, where);
+          halo = pow(clamp(1. - (1. - rd) / .55, 0., 1.), 2.) * where * reach * (.25 + uCall) * (.6 + .4 * sin(uPulse - dh * 1.1));
           seam = gap * reach * (.35 + .65 * pow(.5 + .5 * sin(uPulse - dh * 1.1), 3.) + uCall);
           diffuseColor.rgb *= 1. - gap * reach * .45;
         }`}
@@ -106,6 +109,7 @@ export function hide(uni: Uni, fur: boolean) {
         float lit = pow(max(dot(normalize(vRestN), toH / hd) * .7 + .3, 0.), 1.5) * smoothstep(.12, .75, vExt.y) / (1. + hd * hd * .62);
         outgoingLight += vec3(1., .36, .06) * (paint * 1.6 + .035) * lit * beat * (1.9 + uCall * 5.) * mix(1., .34, smoothstep(.55, .9, vExt.y));
         outgoingLight = mix(outgoingLight, mix(vec3(.7, .1, .008), vec3(1.4, .42, .04), clamp(seam * beat, 0., 1.)), clamp(seam * 1.2, 0., .9));
+        outgoingLight += (paint * 1.7 + vec3(.03, .012, .004)) * vec3(1., .4, .08) * halo * 1.5;
         // when it calls, the light comes up its throat
         float th = distance(vRest, vec3(${onHead(0.9, -0.5, 0).toArray().map((v) => v.toFixed(3)).join(',')})), under = exp(-th * th * .42) * smoothstep(-.2, .7, -vRestN.y + .25 * vRestN.z + .15);
         float vein = ridge(vRest * vec3(1.7, .8, 1.7) + (n31(vRest * 1.9) - .5) * 1.4), hot = smoothstep(.66, .97, vein);

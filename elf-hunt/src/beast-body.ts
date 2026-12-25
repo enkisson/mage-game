@@ -409,13 +409,13 @@ export class BeastBody {
     const ash = new THREE.MeshLambertMaterial({ color: '#8b7350' }), dull = new THREE.MeshLambertMaterial({ color: '#4d5152' });
     const spear = (bone: BoneName, at: THREE.Vector3, dir: THREE.Vector3, L: number, rad: number) => {
       const g = this.pin(bone), end = at.clone().addScaledVector(dir.normalize(), L);
-      const m = new THREE.Mesh(limb(at.clone().addScaledVector(dir, -0.5), end, rad, rad * 0.8, { sides: 7, rings: 3, bend: 0.05, cap: false }), ash), c = new THREE.Mesh(limb(at.clone().addScaledVector(dir, 0.05), at.clone().addScaledVector(dir, 0.3), rad * 1.7, rad * 1.5, { sides: 7, rings: 1 }), dull);
+      const m = new THREE.Mesh(limb(at.clone().addScaledVector(dir, -0.5), end, rad, rad * 0.8, { sides: 7, rings: 3, bend: 0.05 }), ash), c = new THREE.Mesh(limb(at.clone().addScaledVector(dir, 0.05), at.clone().addScaledVector(dir, 0.3), rad * 1.7, rad * 1.5, { sides: 7, rings: 1 }), dull);
       m.castShadow = c.castShadow = true; g.add(m, c);
       return end;
     };
     const way = V(-0.72, 1, -0.55).normalize(), top = spear('chest', low(-1.0, 8.5, 1.9), way, 2.9, 0.065);
     spear('pelvis', low(-1.15, 7.9, -3.2), V(-0.9, 0.8, -0.45), 1.7, 0.055);
-    spear('chest', low(1.6, 7.4, 2.9), V(1, 0.5, 0.35), 1.1, 0.055);
+    spear('pelvis', low(1.2, 7.75, -3.1), V(0.75, 0.75, -0.5), 1.25, 0.05);
     this.strand('chest', top.clone().addScaledVector(way, -0.25), 10, 0.21, 0.15, '#94402c', 'cloth');
   }
 

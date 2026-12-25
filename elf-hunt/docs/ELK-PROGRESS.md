@@ -83,3 +83,10 @@ What they agree on, and the work list for round 4:
 5. Bark side needs three large light and dark masses; lichen patches, floating splinters, hovering fungi, broken spiral, plain hooves,
    ragged bark end on the hind thigh, crown fading into dots near the camera.
 6. Solids: right shoulder, rump, toes.
+
+Round 4, done: the trunk leg is rigid logs with burls and split plates; haunches fold as thigh, shank and cannon; heart is a smooth
+drop of resin with a bright sprouting seed, seen through a clean window with two ribs that swing open when it is down; heavier walk
+(bob, neck lag, dust, clods and leaves under each step), mane on a spring, a rise in three heaves, favours the hurt leg, the whole
+body acts in the call and the breath leaves the mouth; elk's head (short deep muzzle, long ears, beard), cloven hooves, bark in three
+values, softer lichen, sap that burns like cracks of fire in the call; leaves near the camera shrink instead of dissolving into dots.
+Fixed by the wider motion test: root toes that snapped or flipped, a tick at 80 % of every step. Solids: rump, shoulder, brisket, jaw, toes.
