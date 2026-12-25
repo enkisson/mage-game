@@ -17,7 +17,7 @@ const KIT={};
 function kit(type){if(KIT[type])return KIT[type];const raw=fn=>{const o=new THREE.Object3D(),B=new Builder(7);fn(B);o.userData.B=B;return o},r=rig(type,raw);r.root.updateMatrixWorld(true);const bones=[],o=buf();r.root.traverse(g=>{if(g.isGroup)bones.push(g)});r.root.traverse(q=>{if(q.userData.B){let p=q.parent;flat(q.userData.B,q.matrixWorld,bones.indexOf(p),o)}});
   return KIT[type]={g:geo(o),inv:bones.map(b=>b.matrixWorld.clone().invert())}}
 // golden adventurers share the shape and only change colour
-const gilded=k=>{if(k.gold)return k.gold;const g=k.g.clone(),c=g.attributes.color;for(let i=0;i<c.count;i++){const l=.3*c.getX(i)+.59*c.getY(i)+.11*c.getZ(i),b=.34+1.15*Math.min(1,l);c.setXYZ(i,1.35*b,.86*b,.2*b)}const e=g.attributes.gl;for(let i=0;i<e.count;i++)e.setXYZ(i,e.getX(i)*1.7,e.getY(i)*1.5,e.getZ(i)*1.1);return k.gold=g};
+export const gild=g=>{const c=g.attributes.color;for(let i=0;i<c.count;i++){const l=.3*c.getX(i)+.59*c.getY(i)+.11*c.getZ(i),b=.34+1.15*Math.min(1,l);c.setXYZ(i,1.35*b,.86*b,.2*b)}const e=g.attributes.gl;for(let i=0;i<e.count;i++)e.setXYZ(i,e.getX(i)*1.7,e.getY(i)*1.5,e.getZ(i)*1.1);return g},gilded=k=>k.gold??=gild(k.g.clone());
 // How each kind of adventurer does things: a trail, a landing, and their own way of tumbling
 const air=a=>a==='jump'||a==='flip'||a==='skyfall'||a==='way',fl=u=>Math.sin(u*17)*.13+Math.sin(u*29)*.05,T2=Math.PI*2;
 const style=(trail,pw,sz,land,pose,during)=>({trail,pw,sz,pose,flair(fx,h,seg,c,x){const p=h.root.position,L=x.seg;x.seg=seg;if(L&&L!==seg&&air(L.a)&&!air(seg.a)&&seg.a!=='surf'&&seg.a!=='hang'&&!seg.free)(L.a==='way'?LAND[h.type]:land)(fx,p.clone().add(V(0,.1,0)));if(during&&air(seg.a)&&Math.random()<.35)during(fx,p.clone().add(V(0,.8,0)))}});
@@ -54,3 +54,17 @@ function eagleBody(B){const c='#7a4e2c',d='#5a3820',w='#f6f0e2',y='#f2b02e';B.ba
     B.ball(.2,d,q*.24,-.42,-.1,{sq:[.8,1.3,.9]});B.beam([q*.24,-.55,0],[q*.25,-.95,.15],.07,y);for(let k=-1;k<=1;k++)B.beam([q*.25,-.93,.15],[q*.25+k*.12,-1.12,.34],.045,y)}}
 export function makeEagle(mk){const g=mk(eagleBody),W=[-1,1].map(q=>{const a=mk(B=>wingPart(B,q,false),21),b=mk(B=>wingPart(B,q,true),22);a.position.set(q*.3,.2,.1);b.position.set(q*(INNER-.03),0,0);a.add(b);g.add(a);return{q,a,b}});
   g.flap=(u,k=1)=>{const s=Math.sin(u),c=Math.sin(u-.95);for(const{q,a,b}of W){a.rotation.set(.1*Math.cos(u)*k,0,q*(.16+.5*k*s));b.rotation.set(0,q*-.12*k*Math.max(0,-s),q*(-.12+.42*k*c))}};g.flap(0,.3);return g}
+// A dragon that passes over the country now and then. Faces +z, wings open to about 9 across before scaling.
+const DR={skin:'#b8322b',dark:'#7d1f2b',belly:'#f0b45c',horn:'#f4e6c4',web:'#e2653a',web2:'#c9472f'};
+function dragonBody(B){const{skin,dark,belly,horn}=DR,N=[[0,.1,-1.2],[0,.12,-.2],[0,.1,.8],[0,.5,1.6],[0,1.0,2.2],[0,1.15,2.8]],T=[[0,.1,-1.1],[0,0,-2.2],[.15,-.15,-3.3],[0,-.05,-4.4],[-.2,.25,-5.4]];
+  B.tube(N,t=>t<.4?.62-.1*Math.abs(t-.22):.62-.62*(t-.4),7,skin,{seg:14});B.tube(N.slice(0,4).map(([x,y,z])=>[x,y-.22,z]),t=>.48-.2*t,6,belly,{seg:8});B.tube(T,t=>.5*(1-t)+.05,6,skin,{seg:12});
+  B.ball(.42,skin,0,1.22,3,{sq:[.85,.8,1.05],rough:.06});B.box(.42,.24,.8,skin,0,1.02,3.55,{jit:.06});B.box(.36,.1,.66,belly,0,.86,3.45,{rx:.16});for(const q of[-1,1]){B.beam([q*.2,1.45,2.85],[q*.42,2,2.05],.1,horn,{t2:.02});B.beam([q*.3,1.2,2.8],[q*.62,1.3,2.3],.07,horn,{t2:.02});B.ball(.085,'#ffe04a',q*.3,1.34,3.22,{layer:'glow',mul:2.6,d:0});B.cone(.06,.2,4,horn,q*.14,.98,3.9,{rx:Math.PI});
+    B.beam([q*.4,-.2,.5],[q*.55,-.7,.1],.15,skin);B.beam([q*.55,-.7,.1],[q*.5,-.85,-.45],.1,dark);B.beam([q*.35,-.15,-.9],[q*.5,-.6,-1.4],.17,skin);B.beam([q*.5,-.6,-1.4],[q*.45,-.7,-2],.1,dark)}
+  for(let i=0;i<13;i++){const z=1.7-i*.5,k=1-Math.abs(i-4)/12;B.cone(.13,.42*k+.12,4,i%2?dark:horn,0,z>.9?.55+(z-.9)*.6:z>-1.2?.62:.5-(-1.2-z)*.09,z,{rx:-.35})}
+  B.cone(.34,.6,4,dark,-.2,.25,-5.5,{rx:-1.57,sq:[1.3,1,.3]})}
+const DW=2.3;
+function dragonWing(B,q,outer){const{dark,horn,web,web2}=DR,t=(a,b,c,k)=>{for(const f of[0,1]){const v=[a,b,c].map(([x,y,z])=>V(q*x,y-.03*f,z));if((q>0)!==!!f)v.reverse();B.tri(...v,k)}};
+  if(!outer){B.beam([0,0,.4],[q*DW,.1,.75],.13,dark,{t2:.1});t([0,0,.4],[DW,.08,.75],[DW,0,-1.5],web);t([0,0,.4],[DW,0,-1.5],[1.1,-.03,-1.15],web2);t([0,0,.4],[1.1,-.03,-1.15],[0,0,-1.25],web)}
+  else{const F=[[2.9,.05,.1],[2.5,0,-1.35],[1.4,-.02,-2.15],[0,-.1,-2.25]],o=[0,-.02,0];B.cone(.1,.4,4,horn,0,.05,.15,{rx:.6});F.forEach((f,i)=>{if(i<3)B.beam([0,0,0],[q*f[0],f[1],f[2]],.07,dark,{t2:.03});const n=F[i+1];if(n){const m=[(f[0]+n[0])*.42,-.03,(f[2]+n[2])*.42];t(o,f,m,i%2?web2:web);t(o,m,n,i%2?web:web2)}})}}
+export function makeDragon(mk){const g=mk(dragonBody),W=[-1,1].map(q=>{const a=mk(B=>dragonWing(B,q,false),31),b=mk(B=>dragonWing(B,q,true),32);a.position.set(q*.4,.4,.3);b.position.set(q*DW,.1,.75);a.add(b);g.add(a);return{q,a,b}});
+  g.flap=(u,k=1)=>{const s=Math.sin(u),c=Math.sin(u-.9);for(const{q,a,b}of W){a.rotation.set(0,0,q*(.2+.5*k*s));b.rotation.set(0,q*-.15*k*Math.max(0,-s),q*(-.16+.45*k*c))}};g.flap(0,.4);return g}
