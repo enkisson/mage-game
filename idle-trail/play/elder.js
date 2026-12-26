@@ -18,10 +18,10 @@ export function spots(t){const{H,R,CR,rad}=dims(t),turns=t<10?1.6:t<20?2.1:2.6,t
   // a and b: the two platforms the treehouse leap joins; k: which time round the stair passes a
   // rr: how far from its middle the deck of a house is run round
   const[a,b,ka,s,k]=t<10?[at(.75,.72,.62),null,.75,.95,1]:t<15?[at(.75,.55,.66),at(2.1,.72,.6),.75,1.05,1]:t<20?[at(5.75,.84,.8),at(1.75,.8,.8),-.533,1.05,2]:[at(-.25,.5,.9,1),at(1.85,.66,.9,1),-.25,.95,2],rr=t<20?1.68*1.05:1.71;
-  return{H,R,CR,L,st,uAt,rr,turn:TAU/wide,a,b,ka,s,k,edge:r=>H+CR*.28+CR*.58*Math.sqrt(Math.max(0,1-(r/CR)**2))+CR*.1,pool:V(R*2.9,.02,R*1.2),face:{y:.2+((-.51+6.28*1.5)/wide)*top+.9,s:R*.4},rad:y=>rad(y),isl:[cy(.72,CR*1.5,H*.66),cy(1.12,CR*1.72,H*.84),cy(.12,CR*1.74,H*.98)]}}
+  return{H,R,CR,L,st,uAt,rr,turn:TAU/wide,a,b,ka,s,k,edge:r=>H+CR*.28+CR*.58*Math.sqrt(Math.max(0,1-(r/CR)**2))+CR*.1,pool:V(R*2.9,.02,R*1.2),face:{y:.2+((-.51+6.28*1.5)/wide)*top+.9,s:R*.4},rad:y=>rad(y),isl:[cy(.5,CR*1.5,H*.6),cy(.3,CR*2.05,H*.86),cy(-.08,CR*1.66,H*1.04)]}}
 const caps=(t,m)=>{const L=WOOD(t);return t<5?[V(-.9*m,.9,L+3.7),V(.9*m,1.3,L+2),V(-.7*m,1.7,L+.4)]:[V(-1.5*m,1.3,L+3.7),V(1.4*m,2,L+1.7),V(-.9*m,2.7,L-.2)]};
 
-export function basicClip(t,th,Y,v=0){const s=Y.s,z0=Y.z0/s,z1=Y.z1/s,G=spots(t),{H,R,CR,L}=G,on=n=>th>=n&&t>=THRILLS[n-1].at,pick=(k,n)=>Math.floor(hash(v*5.3+.7,k*2.3)*n)%n,m=pick(1,2)?-1:1,route=[],T={},P={},FO=on(8)?G.isl.flatMap(q=>[[q.clone().add(V(0,-2.3,0)),1.3,0],[q.clone().add(V(0,4.6,0)),1.9,0],...[0,1,2,3,4,5].map(i=>[q.clone().add(cy(i*PI/3,1.7,-.55)),.85,0])]):[],ev={fx:[],sfx:[],shakes:[],slow:[],waves:[],cam:[]},C=ev.cam;let now=0,p=V(0,0,z0);
+export function basicClip(t,th,Y,v=0){const s=Y.s,z0=Y.z0/s,z1=Y.z1/s,G=spots(t),{H,R,CR,L}=G,on=n=>th>=n&&t>=THRILLS[n-1].at,pick=(k,n)=>Math.floor(hash(v*5.3+.7,k*2.3)*n)%n,m=pick(1,2)?-1:1,route=[],T={},P={},FO=on(8)?G.isl.flatMap(q=>[[q.clone().add(V(0,-2.3,0)),1.3,0],[q.clone().add(V(0,4.6,0)),2.2,0],...[0,1,2,3,4,5].map(i=>[q.clone().add(cy(i*PI/3,1.7,-.55)),.85,0])]):[],ev={fx:[],sfx:[],shakes:[],slow:[],waves:[],cam:[]},C=ev.cam;let now=0,p=V(0,0,z0);
   const add=(id,o,to)=>{T[id]=now;route.push(o);now+=o.d;p=(to||(o.fn?o.fn(1):V(...(Array.isArray(o.to?.[0])?o.to.at(-1):o.to||p.toArray())))).clone();return T[id]},gold=(n,nt)=>({name:THRILLS[n-1].name,gold:1,nt}),run=(q,sp=4.9)=>{const d=Math.hypot(q.x-p.x,q.z-p.z);if(d>.15)add('r'+now.toFixed(3),{d:d/sp,a:'run',to:[q.toArray()]})},
     way=(id,to,D,arc,o={})=>{if(!o.quick)add(id+'0',{d:o.c||.45,a:'charge'});add(id,{d:D,a:'way',to:to.toArray(),arc,...o.g,...o.s},to)},puff=(q,k=1,c='dust')=>{ev.fx.push({t:now,at:q.clone().add(V(0,.1,0)),n:Math.round(16*k),kind:c,pw:1.1*k});ev.waves.push({t:now,at:q.clone().add(V(0,.08,0)),s:3+k,c:'#ffe6a0'})};
   C.push({t:0,off:[...BEHIND],look:[0,.7,-.6],fov:54});
@@ -44,7 +44,7 @@ export function basicClip(t,th,Y,v=0){const s=Y.s,z0=Y.z0/s,z1=Y.z1/s,G=spots(t)
     C.push({t:T.face+.2,cyl:[10,.4,-.8],look:[0,3,0],fov:68,low:1,hold:5.2},{t:T.gust+.5,cyl:[8,.6,-.6],look:[0,.8,0],fov:66,low:1},{t:now-.2,cyl:[7.4,.5,2.6],look:[0,.4,0],fov:62});
     // 4. from island to island
     if(isles){P.i=[];G.isl.forEach((q,i)=>{const e=q.clone().add(V(0,.52,0));if(i)add('i'+i,{d:1.05,a:'flip',spin:(pick(8+i,2)?1:-1)*(pick(3,3)===1?2:1),to:e.toArray(),arc:2.8,free:1,...(i===1?gold(8,.5):{})});P.i.push(now);puff(e,.8,'leaf');if(i<2)add('c'+i,{d:.26,a:'crouch'})});ev.sfx.push([T.i1,'whoosh',.8],[T.i2,'whoosh',.8]);
-      C.push({t:T.i1+.4,cyl:[8,.7,1.6],look:[0,.2,0],fov:64},{t:T.i2+.6,cyl:[7.6,.5,2.2],look:[0,0,0],fov:64});way('drop',A,1.7,1.6,{c:.35,s:{free:1}});puff(A,.9);C.push({t:now-.4,cyl:[8,.55,2.4],look:[0,.1,0],fov:60})}}
+      C.push({t:T.i1+.4,cyl:[8,.7,1.6],look:[0,.2,0],fov:64},{t:T.i2+.35,cyl:[8,-.45,.8],look:[0,0,0],fov:64});way('drop',A,1.7,1.6,{c:.35,s:{free:1}});puff(A,.9);C.push({t:now-.4,cyl:[8,.55,2.4],look:[0,.1,0],fov:60})}}
   function rim(P,w){return P.clone().add(cy(w,G.rr,0))}
   function rimA(){return rim(G.a,G.ka+(mouth?.35:-1.4))}
   function round(id,P,w0,w1){add(id,{d:Math.abs(w1-w0)*G.rr/5.2,a:'run',free:1,fn:k=>rim(P,lerp(w0,w1,k))})}
