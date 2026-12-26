@@ -32,7 +32,7 @@ export const upgradeSave=o=>o&&o.v===5?o:null; // the game before the long quest
 const SUM=STEPS.reduce((a,n,i)=>(a.push((a[i-1]||0)+n),a),[]);
 export const progress=s=>s.o.reduce((a,o)=>a+(o.tier?SUM[o.tier-1]+o.lv+1+o.thrill*50:0),0); // only ever goes up
 export const good=s=>!!s&&Number.isFinite(s.gold)&&Array.isArray(s.o)&&s.o.length===3&&[0,1,2].includes(s.w)&&s.o[s.w]?.tier>0&&(!s.o[2]?.tier||s.o[1]?.tier>0)&&s.o.every((o,i)=>o&&o.tier>=(i?0:1)&&o.tier<=MAX_TIER&&o.lv>=0&&(o.tier===MAX_TIER?o.lv<1e4:o.lv<=stepsOf(o.tier))&&o.thrill>=0&&o.thrill<=MAX_THRILL(i));
-export const OFF_CAP=10*3600,OFF_RATE=.1,OFF_LATE=.04; // away: a tenth of the usual gold for two hours, then less, so a whole night still counts
+export const OFF_CAP=10*3600,OFF_RATE=.2,OFF_LATE=.08; // away: a fifth of the usual gold for two hours, then less, so a whole night still counts
 export const offline=(s,sec)=>sec<60||!s.rate?0:Math.floor(s.rate*(Math.min(sec,7200)*OFF_RATE+Math.max(0,Math.min(sec,OFF_CAP)-7200)*OFF_LATE));
 const U=['','K','M','B','T','Qa','Qi','Sx'];
 export function fmt(n){n=Math.floor(n);if(n<1e4)return n.toLocaleString('en-US');let i=0;while(n>=1e3&&i<U.length-1){n/=1e3;i++}return(n<10?Math.floor(n*100)/100:n<100?Math.floor(n*10)/10:Math.floor(n))+U[i]}
