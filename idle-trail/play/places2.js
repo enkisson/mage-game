@@ -43,7 +43,7 @@ const bones={id:'bones',name:'Bone Canyon',levels:[1,8,12,18,24],L:11,z0:14,z1:-
     if(!worm){R.jump('r3',S(.76).toArray(),.8,1.2,{a:'jump',free:1});R.sfx(0,'land',.8);R.fx(0,S(.76),'dust',12,1)}
     else{ // the worm comes up beside the hero, takes them on its back and dives
       P.w0=R.now-.9;const wD=3.5,hd=q=>{const t=(q-P.w0)/wD;return clamp(t<0?0:t*1.02,0,1.6)};P.hd=hd;for(let i=0;i<3;i++)R.shake(-.9+i*.3,.6);R.fx(-.8,V(5.6,-2,5.4),'rock',26,2,1.8);R.fx(-.6,V(5.4,0,5),'dust',30,2.2,2.2);R.sfx(-.8,'giant',1.4);
-      const on=q=>WR.getPointAt(clamp(hd(q)-.035)).add(V(0,1.62,0)),t1=R.now+.75;R.cam(-.1,[8.6,1.8,6.4],[-.4,.8,0],70,{low:1,far:1.35});R.slow(.05,.65,.4);R.jump('drop',on(t1).toArray(),.75,2,{a:'skyfall',free:1});R.sfx(0,'boom',.7);R.shake(0,1);
+      const on=q=>WR.getPointAt(clamp(hd(q)-.035)).add(V(0,2.1,0)),t1=R.now+.75;R.cam(-.1,[8.6,1.8,6.4],[-.4,.8,0],70,{low:1,far:1.35});R.slow(.05,.65,.4);R.jump('drop',on(t1).toArray(),.75,2,{a:'skyfall',free:1});R.sfx(0,'boom',.7);R.shake(0,1);
       const te=P.w0+wD*.77;R.cam(.5,[6.2,5,5.2],[0,.5,-.4],72,{far:1.35});R.add('ride',{d:te-R.now,a:'surf',free:1,fn:(k,p,q)=>on(q),name:'Ride the great worm',nt:.7});R.sfx(-.8,'whoosh',1.6);
       R.cam(.3,[6.6,1.6,-5.8],[0,.9,.6],66,{far:1.2});R.jump('off',[0,5.2,-9.6],.95,2.4,{a:'flip',spin:2,free:1});R.shake(0,.7);R.fx(.35,V(-8.4,1,-8.6),'dust',34,2.4,2.3);R.fx(.35,V(-8.4,1,-8.6),'rock',24,1.8,1.6);R.sfx(.35,'crash',1.4);R.shake(.35,1.4);
       const sn=line([[0,5.2,-9.6],[0,4.4,-11],[0,3.5,-12.2],[0,3.2,-12.9]]);R.along('snout',sn,.7,{a:'slide'});P.snap=R.now+.15;R.way('out',[0,0,-14.4],.7,1.2,{quick:1});R.land();R.sfx(-.75,'crash',1);R.shake(-.75,.8)}

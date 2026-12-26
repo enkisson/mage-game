@@ -21,8 +21,9 @@ export const SITE=[0,1,2].map(w=>{const ref=t=>PAY[w]*raw(w,t,STEPS[t]/2,owned(w
   stepCost:(t,l)=>t===MAX_TIER?nice(ref(29)*14*LONG[w]*1.06**l):nice(Math.max(5,ref(t)*SEC(t)*LONG[w]/STEPS[t]*(.82+.36*l/STEPS[t]))),
   thrillCost:n=>{const t=NEEDS[w][n];return nice(ref(Math.min(t,29))*SEC(t)*LONG[w]*(WORLDS[w].thrills[n].opens?.42:.3)*(t===1?.55:1))}};return R});
 // The next world opens for gold once this one stands at tier 20. The one left behind keeps earning a quarter, and all gold is worth half as much again for good.
-export const OPEN=[null,...[1,2].map(w=>({tier:20,cost:nice(PAY[w-1]*raw(w-1,20,0,owned(w-1,20))*300)}))],KEEP=.25,BONUS=.5;
-export const top=s=>s.o[2].tier?2:s.o[1].tier?1:0,crown=s=>1+BONUS*top(s);
+export const OPEN=[null,...[1,2].map(w=>({tier:20,cost:nice(PAY[w-1]*raw(w-1,20,0,owned(w-1,20))*300)}))],KEEP=.25,BONUS=.5,GREAT=.25,SLAIN=.5;
+// A land that is finished pays everywhere: its great rebuild at tier 25 and the fall of its last boss each raise all gold for good, so an old land is worth coming back to.
+export const top=s=>s.o[2].tier?2:s.o[1].tier?1:0,crown=s=>1+BONUS*top(s)+s.o.reduce((n,o,w)=>n+(o.tier>=25?GREAT:0)+(o.thrill>=WORLDS[w].thrills.length?SLAIN:0),0);
 // gold per second of every world together, before bonuses. share: how much of a world's gold counts
 export const share=(s,w)=>w===top(s)?1:KEEP,income=s=>s.o.reduce((n,o,w)=>n+(o.tier?SITE[w].rate(o.tier,o.lv,o.thrill)*share(s,w):0),0);
 export const MAX_THRILL=w=>WORLDS[w].thrills.length;
