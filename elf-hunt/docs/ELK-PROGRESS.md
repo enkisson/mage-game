@@ -205,3 +205,9 @@ Open: solids thinner than the hide in places (up to 0.65 m), antler tines and fl
 Round 11, also: 36 fitted capsules (`src/elk-solids.ts`, found by `tools/fit-solids.ts`, measured by `tools/fit.ts`) carry the solids out to the hide:
 95 % of the hide is now within 0.34 m of a solid (was 0.70), median 0.03; every antler tine can be hit. This exposed a real hitch of the hips
 1.5 s after standing up (a hard corner in `heave`), now rounded off (`above`).
+
+## Round 11 scores (look / style / uniqueness / coolness / polish)
+hunt designer 8.6/8.7/8.8/9.0/8.0 - art director 8.4/8.5/8.8/8.9/7.8 - creature artist 8.5/8.8/9.1/9.0/7.9 - animator 8.3/8.6/8.9/8.7/7.6 - QA 8.3/8.4/8.9/8.7/7.7
+**Average 8.4/8.6/8.9/8.9/7.8.** Blind against round 10: two of three would ship round 11; one prefers round 10 for its fuller crown.
+Round 12 plan: rebuild the sitting haunch (all five), deeper back half, joined round sap, full crown back, white dotted outlines, heavier walk (three feet down),
+call with the whole body, body settles in two drops, wave through blossom and mane, winter legs warmer, ear, far model.

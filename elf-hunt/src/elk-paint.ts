@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { FLEX_GLSL, HEAD_DIR, HEART, J, POLL, onHead } from './elk-rig';
+import { BONE_INDEX, FLEX_GLSL, HEAD_DIR, HEART, J, POLL, onHead } from './elk-rig';
+import { SIT_SPAN } from './elk-skin';
 
 const v3 = (v: THREE.Vector3) => `vec3(${v.toArray().map((x) => x.toFixed(3)).join(',')})`;
 
@@ -46,14 +47,17 @@ const STROKES = `
     return o;
   }`;
 
+/** Its hindquarters have a second shape, for when it sits. */
+const SIT = 'attribute vec4 sitL, sitR, sitLn, sitRn; uniform vec2 uSit;', SIT_MOVE = `transformed += mat3(getBoneMatrix(${BONE_INDEX.pelvis}.)) * (sitL.xyz * uSit.x + sitR.xyz * uSit.y) * ${SIT_SPAN.toFixed(1)};`;
 /** The elk's own coat of paint, for its skin (`fur` false) and for the hair that grows on it. */
 export function hide(uni: Uni, fur: boolean) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: fur ? THREE.DoubleSide : THREE.FrontSide });
   m.customProgramCacheKey = () => (fur ? 'elk-fur' : 'elk-hide');
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uni);
-    s.vertexShader = `attribute vec4 ext; attribute vec4 flow; attribute float ao; ${fur ? 'attribute float tip;' : ''} uniform float uTime; uniform vec3 uLag, uMane; varying vec3 vRest, vRestN; varying vec4 vExt, vFlow; varying float vAo; varying vec3 vBx, vBy, vBz;\n${FLEX_GLSL}\n` + s.vertexShader
+    s.vertexShader = `attribute vec4 ext; attribute vec4 flow; attribute float ao; ${SIT} ${fur ? 'attribute float tip;' : ''} uniform float uTime; uniform vec3 uLag, uMane; varying vec3 vRest, vRestN; varying vec4 vExt, vFlow; varying float vAo; varying vec3 vBx, vBy, vBz;\n${FLEX_GLSL}\n` + s.vertexShader
       .replace('#include <skinning_vertex>', `#include <skinning_vertex>
+        ${SIT_MOVE}
         // when a leg lies along the ground, the feathering on it no longer stands off it but falls down its sides
         if (flow.w < 0. && position.y < 5.) {
           vec3 up = normalize((skinMatrix * vec4(0., 1., 0., 0.)).xyz), rr = vec3(position.x - sign(position.x) * 1.22, 0., position.z - (position.z > 0. ? 2.85 : -4.35)); float R = length(rr.xz), flat_ = smoothstep(.8, .3, up.y);
@@ -61,9 +65,11 @@ export function hide(uni: Uni, fur: boolean) {
           transformed += (-rw * max(R - .3, 0.) * .8 * over + vec3(0., .45 * flow.w, 0.) * (1. - over)) * flat_;
         }`)
       .replace('#include <skinnormal_vertex>', `#include <skinnormal_vertex>
+        { mat3 pm = mat3(getBoneMatrix(${BONE_INDEX.pelvis}.)); objectNormal = mix(objectNormal, pm * sitLn.xyz, sitLn.w * uSit.x); objectNormal = mix(objectNormal, pm * sitRn.xyz, sitRn.w * uSit.y); }
         { mat3 sm = normalMatrix * mat3(skinMatrix); vBx = sm[0]; vBy = sm[1]; vBz = sm[2]; }`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vRest = position; vRestN = normal; vExt = ext; vFlow = flow; vAo = ao;
+        { float bare = step(-2.6, position.z) * step(position.z, -.6) * (sitL.w * uSit.x * step(0., position.x) + sitR.w * uSit.y * step(position.x, 0.)); vColor.rgb = mix(vColor.rgb, vec3(.25, .1, .042), bare * ext.x); vExt.x *= 1. - bare; vExt.w *= 1. - bare; vAo = mix(vAo, max(vAo, .9), bare); }
         transformed = flexed(transformed, uLag);
         // heavy hair swings behind the body, the tips last
         float hang = max(-flow.w, 0.); hang *= hang * (1.6 - .6 * hang); transformed += (uMane + vec3(.07, 0., .05) * sin(uTime * 1.5 + position.y * 1.1 + position.z * .7) + cross(uMane, vec3(0., 1., 0.)) * .35 * sin(uTime * 5. + position.y * 2.)) * hang;
@@ -166,12 +172,12 @@ export function hide(uni: Uni, fur: boolean) {
   return m;
 }
 /** Shadows bend with the crown. */
-export function shade(uni: Uni, instanced = false) {
+export function shade(uni: Uni, instanced = false, skin = false) {
   const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
-  m.customProgramCacheKey = () => 'elk-shade' + instanced;
+  m.customProgramCacheKey = () => 'elk-shade' + instanced + skin;
   m.onBeforeCompile = (s) => {
-    s.uniforms.uLag = uni.uLag;
-    s.vertexShader = `uniform vec3 uLag;\n${FLEX_GLSL}\n` + s.vertexShader.replace(instanced ? '#include <project_vertex>' : '#include <begin_vertex>', instanced ? BENT : '#include <begin_vertex>\ntransformed = flexed(transformed, uLag);');
+    s.uniforms.uLag = uni.uLag; s.uniforms.uSit = uni.uSit;
+    s.vertexShader = `uniform vec3 uLag;\n${skin ? SIT : ''}\n${FLEX_GLSL}\n` + s.vertexShader.replace('#include <skinning_vertex>', '#include <skinning_vertex>\n' + (skin ? SIT_MOVE : '')).replace(instanced ? '#include <project_vertex>' : '#include <begin_vertex>', instanced ? BENT : '#include <begin_vertex>\ntransformed = flexed(transformed, uLag);');
   };
   return m;
 }

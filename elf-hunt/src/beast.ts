@@ -93,6 +93,8 @@ export class Beast {
   readonly lag4 = new Vector3(); private treeAt = new Vector3(1e6); private treeWas = new Vector3(); private treeV = new Vector3(); private lean = 0;
   /** How far the heavy hair on neck and chest swings behind them, in resting space. */
   readonly mane = new Vector3();
+  /** How far the skin has taken its sitting shape: with the left hind leg broken, and with the right. */
+  readonly slump = [0, 0];
   /** How far the ribs over its heart stand open, 0 to 1. */
   wide = 0;
   private wideV = 0;
@@ -408,7 +410,7 @@ export class Beast {
           out.set(lerp(l.from.x, p.x, e), 0, lerp(l.from.z, p.z, e));
           return out.setY(Math.max(lerp(l.from.y, p.y, e), height(out.x, out.z)) + arc * l.high);
         };
-        const pace = dt / (sits ? 0.52 : gathers ? 0.62 : brace > 0 ? (l.front ? 0.62 : 0.7) : cycle * SWING * (moving ? 1 : 0.8)), turned = l.doing && l.doing !== doing;
+        const pace = dt / (sits ? 0.52 : gathers ? (l.front ? 0.62 : 0.85) : brace > 0 ? (l.front ? 0.62 : 0.7) : cycle * SWING * (moving ? 1 : 0.8)), turned = l.doing && l.doing !== doing;
         // already in the air when everything changes: it goes on from where it is, as fast as it was, and reaches for the new place
         if (turned && !stamps) { const k = l.swing = Math.min(l.swing, 0.4), e = k * k * (3 - 2 * k); l.from.set((l.foot.x - p.x * e) / (1 - e), height(l.foot.x, l.foot.z), (l.foot.z - p.z * e) / (1 - e)); }
         if (turned) { l.mix = 1; l.toe[1] = l.toe[0]; l.fold[1] = l.fold[0]; }
@@ -520,6 +522,7 @@ export class Beast {
     this.pos.y = this.bodyY;
 
     const K = this.kneel, S = this.sit;
+    for (const k of [0, 1]) this.slump[k] = lerp(this.slump[k], this.lame === (k ? -1 : 1) ? Math.pow(smooth(0.12, 1, S), 1.3) : 0, dt ? ease(16, dt) : 1);
     if (dt) {
       const push = q.set(0, 0, 0), v = this.giveV, o = 6.2, k = Math.max(this.call, this.inhale, Math.min(1, this.stride / 2.2));
       for (const l of L) if (l.land > 0) { const b = l.land * (1 - l.land) * 4 * k * (1 + l.heavy * 0.7); push.x -= (l.front ? 21 : 13) * b; push.y += (l.front ? 0.72 : -0.56) * b; push.z -= l.side * (l.front ? 2.3 + l.heavy * 1.4 : 1.5) * b; }
@@ -676,8 +679,8 @@ export class Beast {
       F.copy(hoof).addScaledVector(UP, Math.cos(a) * t).addScaledVector(on, Math.sin(a) * t).addScaledVector(side, b);
       // the thigh is raised just far enough for the hock to rest on the ground
       const from = T.clone().sub(H).normalize(), to = new Vector3(), turn = new Quaternion(), low = 0.24 * smooth(0.4, 0.9, k), soon = Math.max(0, 0.97 - Sit), rest = 0.5 + Math.min(4, (9.5 * soon * soon) / (soon + 0.14)), early = smooth(0, 0.62, Sit);
-      for (let n = 0, up = near ? 0.55 : 0.6; n < 6; n++) {
-        to.copy(fwd).addScaledVector(UP, up).addScaledVector(r, s * (near ? 1.25 : 0.55)).normalize();
+      for (let n = 0, up = near ? 0.42 : 0.5; n < 6; n++) {
+        to.copy(fwd).addScaledVector(UP, up).addScaledVector(r, s * (near ? 0.72 : 0.5)).normalize();
         turn.identity().slerp(new Quaternion().setFromUnitVectors(from, to), early);
         T.copy(H).addScaledVector(to.copy(from).applyQuaternion(turn), L1);
         bend(T, F, L2, L3, back, C);

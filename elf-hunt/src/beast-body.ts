@@ -30,7 +30,7 @@ export class BeastBody {
   private tree!: ElkTree;
   private sung = 0;
   private rigid: { bone: number; g: THREE.Object3D }[] = [];
-  private uni: Uni = { uTime: { value: 0 }, uHeat: { value: 0.25 }, uPulse: { value: 0 }, uCall: { value: 0 }, uLag: { value: V() }, uMane: { value: V() }, uOpen: { value: 0 } };
+  private uni: Uni = { uTime: { value: 0 }, uHeat: { value: 0.25 }, uPulse: { value: 0 }, uCall: { value: 0 }, uLag: { value: V() }, uMane: { value: V() }, uOpen: { value: 0 }, uSit: { value: new THREE.Vector2() } };
   private knots: { halo: THREE.Sprite; broke: THREE.IUniform; m: THREE.Mesh; teeth: THREE.Group; drip: THREE.Mesh; out: THREE.Vector3; d: THREE.Vector3; size: THREE.Vector3 }[] = [];
   private heart!: THREE.Mesh;
   private heartHalo!: THREE.Sprite;
@@ -65,7 +65,7 @@ export class BeastBody {
   constructor(readonly scene: THREE.Scene, readonly beast: Beast, readonly leaf: THREE.Texture) {
     this.glowTex = this.halo();
     this.mesh = this.skeleton(new THREE.SkinnedMesh(elkGeometry(), hide(this.uni, false)));
-    this.mesh.customDepthMaterial = shade(this.uni);
+    this.mesh.customDepthMaterial = shade(this.uni, false, true);
     this.coat();
     this.crown();
     this.face();
@@ -111,7 +111,7 @@ export class BeastBody {
   private coat() {
     const g = this.mesh.geometry, r = rng(5), P = g.attributes.position, N = g.attributes.normal, K = g.attributes.color, E = g.attributes.ext, A = g.attributes.ao, F = g.attributes.flow, I = g.index!;
     const SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, tri = I.count / 3;
-    const pos: number[] = [], nor: number[] = [], col: number[] = [], ext: number[] = [], flow: number[] = [], ao: number[] = [], tip: number[] = [], si: number[] = [], sw: number[] = [], idx: number[] = [];
+    const pos: number[] = [], nor: number[] = [], col: number[] = [], ext: number[] = [], flow: number[] = [], ao: number[] = [], tip: number[] = [], si: number[] = [], sw: number[] = [], idx: number[] = [], from: number[] = [];
     const n = V(), t = V(), side = V(), q = V(), c = new THREE.Color();
     for (let i = 0; i < tri; i++) {
       const v = I.getX(i * 3), f = E.getZ(v), shut = A.getX(v);
@@ -131,7 +131,7 @@ export class BeastBody {
         t.addScaledVector(n, -t.dot(n)).normalize();
         const L = lerp(lerp(0.13, 0.3, clamp(f / 0.24, 0, 1)), 0.5, long) * (0.65 + r() * 0.7), W = L * lerp(0.085, 0.052, long) * (0.7 + r() * 0.7);
         side.crossVectors(t, n).normalize();
-        const base = pos.length / 3, tone = (0.86 + r() * 0.28) * (0.84 + noise(x * 2.2 + z, y * 0.8 + z * 1.5) * 0.32), up = lerp(0.2, 0.17, long) * (0.5 + r() * 0.9);
+        from.push(v); const base = pos.length / 3, tone = (0.86 + r() * 0.28) * (0.84 + noise(x * 2.2 + z, y * 0.8 + z * 1.5) * 0.32), up = lerp(0.2, 0.17, long) * (0.5 + r() * 0.9);
         const row = (k: number, w: number, h: number, sh: number, tp: number) => {
           for (const m of w ? [-1, 1] : [0]) {
             q.set(x, y, z).addScaledVector(t, L * k).addScaledVector(n, h * L - 0.012).addScaledVector(side, m * w * W);
@@ -150,6 +150,7 @@ export class BeastBody {
     at('position', pos, 3); at('normal', nor, 3); at('color', col, 3); at('ext', ext, 4); at('flow', flow, 4); at('ao', ao, 1); at('tip', tip, 1); at('skinWeight', sw, 4);
     // the blades lie in the buffer in no order, so that far away any first part of them is an even, thinner coat
     for (let i = idx.length / 9 - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); for (let k = 0; k < 9; k++) { const h = idx[i * 9 + k]; idx[i * 9 + k] = idx[j * 9 + k]; idx[j * 9 + k] = h; } }
+    for (const name of ['sitL', 'sitR', 'sitLn', 'sitRn']) { const src = g.attributes[name], a = src.array as Int16Array | Int8Array, d = a instanceof Int16Array ? new Int16Array(from.length * 20) : new Int8Array(from.length * 20); from.forEach((v, i) => { for (let k = 0; k < 20; k++) d[i * 20 + k] = a[v * 4 + (k & 3)]; }); o.setAttribute(name, new THREE.BufferAttribute(d, 4, true)); }
     o.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); o.setIndex(idx);
     this.fur = this.skeleton(new THREE.SkinnedMesh(o, hide(this.uni, true)));
     this.fur.castShadow = false; // blades shading each other only makes ladders
@@ -668,7 +669,7 @@ export class BeastBody {
   update(dt: number) {
     const b = this.beast; this.time = b.time;
     this.hurt = Math.max(0, this.hurt - dt * 0.8);
-    this.uni.uTime.value = b.time; this.uni.uHeat.value = b.heat + this.hurt; this.uni.uPulse.value = b.pulse; this.uni.uCall.value = b.call; this.uni.uOpen.value = clamp(b.wide, 0, 1.2); (this.uni.uLag.value as THREE.Vector3).copy(b.lag3); (this.uni.uMane.value as THREE.Vector3).copy(b.mane);
+    this.uni.uSit.value.set(b.slump[0], b.slump[1]); this.uni.uTime.value = b.time; this.uni.uHeat.value = b.heat + this.hurt; this.uni.uPulse.value = b.pulse; this.uni.uCall.value = b.call; this.uni.uOpen.value = clamp(b.wide, 0, 1.2); (this.uni.uLag.value as THREE.Vector3).copy(b.lag3); (this.uni.uMane.value as THREE.Vector3).copy(b.mane);
     for (const o of this.rigid) { o.g.matrix.copy(b.bones[o.bone]); o.g.matrixWorldNeedsUpdate = true; }
     // two-part beat: the squeeze, then the smaller echo
     const thump = Math.pow(0.5 + 0.5 * Math.sin(b.pulse), 4) + 0.5 * Math.pow(0.5 + 0.5 * Math.sin(b.pulse - 1.5), 6), strong = b.heat * 0.4 + b.call * 0.8 + this.hurt + clamp(b.wide, 0, 1.2) * 0.75;
