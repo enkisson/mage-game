@@ -69,7 +69,7 @@ export function build(w,id,tier=1,g=tier){
   // ground: fine near the trail, coarser towards the edges
   const xs=[0];{const fine=grand?56:48;while(xs.at(-1)<X)xs.push(Math.min(X+cell,xs.at(-1)+cell*(1+Math.max(0,xs.at(-1)-fine)*.022)));for(const x of xs.slice(1,-1))xs.unshift(-x);xs.unshift(-X)}
   const edge=(x,z)=>pwAt(z)+noise(x*.3,z*.3)*.34+noise(x*.9+5,z*.9)*.1,rim=(x,z)=>.7+noise(x*.4+9,z*.4)*.45,cut=(x,z)=>{const d=pd(x,z)-edge(x,z);return[d,d-rim(x,z)]};
-  {const B=mk(5),col=(x,y,z,n)=>{if(sea){const q=sh(x);if(z>q-8+noise(x*.3,z*.3)*1.6&&y<1.7&&n>.6)return SAND[w][y<-.55?1:0]}const d=pd(x,z)-edge(x,z),p=()=>d<0?1:d<rim(x,z)?.4:0;return def?.tint?.(x/s,y/s,z/s,n,l,p())||e.ground(x,y,z,n,p)};
+  {const B=mk(5),col=(x,y,z,n)=>{if(sea){const q=sh(x);if(z>q-8+noise(x*.3,z*.3)*1.6&&y<1.7&&n>.6)return SAND[w][y<-.55?1:0]}const d=pd(x,z)-edge(x,z),p=()=>d<0?1:d<rim(x,z)?.4:0;if(i===1&&!grand&&t>=5){const m=Math.max(Math.abs(x),Math.abs(z)),S=FORT(t)*s;if(m<S-.5)return d<0?'#e0b27c':['#cf9c68','#c69262','#d6a672'][Math.floor(Math.abs(noise(x*.2,z*.2))*9)%3];if(m<S+7&&d>0)return n>.8?['#6b4540','#5f3d3a','#754c44'][Math.floor(Math.abs(noise(x*.2,z*.2))*9)%3]:'#543634'}return def?.tint?.(x/s,y/s,z/s,n,l,p())||e.ground(x,y,z,n,p)};
     terrain(B,{x0:-X,x1:X+cell,z0:ZE,z1:sea?ZE+Math.ceil((ZT-ZE)/cell+1)*cell:ZT,step:cell,xs,h,col,cut});
     for(const[zs,i]of sea?[[Y.ze,0]]:Y.T?[[Y.zs,1]]:[[Y.zs,1],[Y.ze,0]])for(let n=0;n<xs.length-1;n++){const x=xs[n],x2=xs[n+1],a=V(x,h(x,zs)-.015,zs),b=V(x2,h(x2,zs)-.015,zs),c=col(x,a.y,zs,1);let p=a,q=b;for(const[dy,dz]of[[-.14,.9],[-3,.3]]){const D=V(0,dy,i?dz:-dz),e=p.clone().add(D),f=q.clone().add(D);if(i){B.tri(p,e,q,c);B.tri(q,e,f,c)}else{B.tri(p,q,e,c);B.tri(q,f,e,c)}p=e;q=f}}}
   // the obstacle

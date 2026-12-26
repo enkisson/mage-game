@@ -3,6 +3,7 @@
 // How the gold reaches the player is up to the quest (play/main.js), so a longer route never earns less. Prices are set as time: how long a step should take at what the world earns by then.
 import {WORLDS,PATHS,thrillsOf,partOf} from './worlds.js';
 export {PATHS,partOf};
+export const TIERPAY=5; // seconds of gold that every finished tier hands over at once
 export const MAX_TIER=30,WAIT=.9; // WAIT: gap between adventurers at one place
 // A fully grown first obstacle keeps earning legend levels: 3% more gold each, dearer every time, without end. Every CREST levels calls for a celebration.
 export const CREST=25,HONOR=['A floating crown','A guardian dragon','A ring of lanterns','A golden champion','A golden dragon','Northern lights','A golden wizard','A circle of stars'];
@@ -24,7 +25,7 @@ const SEC=t=>(8+10*t+1.15*t*t)*(.6+.4*Math.min(1,t/12)),LONG=[1.3,2.5,3.1],AT=20
 export const PAY=[4,0,0];for(const w of[1,2])PAY[w]=PAY[w-1]*even(w-1,AT)*.8/even(w,1);
 const ref=(w,e)=>PAY[w]*even(w,e)*SEC(e)*LONG[w];
 // one path: what it adds, and what its next step costs
-export const stepCost=(w,id,t,l)=>{if(t>=MAX_TIER)return nice(PAY[w]*even(w,29)*14*LONG[w]*1.06**l);const e=when(w,id,t),k=l/STEPS[t];return nice(Math.max(4,ref(w,e)*pace(w,id)*(id==='land'?.27:.8/crowd(w,e))/STEPS[t]*(.82+.36*k)*(own(w,id)>1?.3+.7*Math.min(1,(t-1+k)/7):1)))};
+export const stepCost=(w,id,t,l)=>{if(t>=MAX_TIER)return nice(PAY[w]*even(w,29)*14*LONG[w]*1.06**l);const e=when(w,id,t),k=l/STEPS[t];return nice(Math.max(4,ref(w,e)*pace(w,id)*(id==='land'?.27:.8/crowd(w,e))/STEPS[t]*(.82+.36*k)*(1-.24*Math.max(0,1-Math.abs(t+k-7.5)/4))*(own(w,id)>1?.3+.7*Math.min(1,(t-1+k)/7):1)))};
 export const thrillCost=(w,id,n)=>{const at=thrillsOf(w,id)[n].at,e=when(w,id,Math.min(at,29));return nice(Math.max(9,ref(w,e)/crowd(w,e)*(thrillK(w,id)-1)*(id===WORLDS[w].mark?1.5:.8)*(e===1?.6:1)))};
 export const openCost=(w,id)=>nice(ref(w,own(w,id))*.55);
 export const openAt=(w,id)=>WORLDS[w].spots[id]?.at||0,canOpen=(o,w,id)=>!!WORLDS[w].spots[id]&&!o.p[id].tier&&o.tier>=openAt(w,id);
