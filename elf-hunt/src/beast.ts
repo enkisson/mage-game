@@ -1,4 +1,4 @@
-import { BOUGHS, GATE, boughAt, gateAt } from './elk-tree';
+import { BOUGHS, GATE, boughAt, gateAt, swung } from './elk-tree';
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import { UP, clamp, ease, lerp, noise, smooth, toward } from './math';
 import { BONES, BONE_INDEX, BoneName, CROWN, J, JAW_REST, POLL, LOG, RIBS, STUMP, TOES, about, flex, girth, knotOf, low, mirror, onHead, palmAt, segment, spread } from './elk-rig';
@@ -31,7 +31,7 @@ export interface Leg {
   /** How far this leg misses the ground it stands on, in metres. For the tests. */
   miss: number;
 }
-interface Part { s: Solid; ba: BoneName; bb: BoneName; a: Vector3; b: Vector3; bends: boolean }
+interface Part { s: Solid; ba: BoneName; bb: BoneName; a: Vector3; b: Vector3; bends: boolean; sways?: boolean }
 /** Something heavy meeting the ground: a hoof, the root foot, or the whole animal coming down. */
 export interface Blow { at: Vector3; force: number; kind: 'hoof' | 'root' | 'crash' }
 export type Mood = 'walk' | 'stand' | 'bugle';
@@ -83,6 +83,8 @@ export class Beast {
   inhale = 0;
   /** How far the crown trails behind the skull, in the head's own resting space. */
   readonly lag3 = new Vector3();
+  /** How far the tree on its back trails behind, in the stump's own frame. */
+  readonly lag4 = new Vector3(); private treeAt = new Vector3(1e6); private treeWas = new Vector3(); private treeV = new Vector3(); private lean = 0;
   /** How far the heavy hair on neck and chest swings behind them, in resting space. */
   readonly mane = new Vector3();
   /** How far the ribs over its heart stand open, 0 to 1. */
@@ -203,7 +205,8 @@ export class Beast {
     for (const o of this.parts) o.bends = o.s.kind === 'antler';
     // the tree on its back and the stone ring it grew through, all of it to be climbed
     BOUGHS.forEach((b, i) => { const m = b.pts.length - 1; for (let k = 0; k < m; k += 3) part(i ? 'antler' : 'beast', 'stump', b.pts[k], boughAt(b, k / m), b.pts[k + 3], boughAt(b, (k + 3) / m)).tree = -200 - i; });
-    for (let k = 0; k < 12; k++) part('beast', 'stump', gateAt(lerp(GATE.from, GATE.to, k / 12)), 0.36, gateAt(lerp(GATE.from, GATE.to, (k + 1) / 12)), 0.36);
+    for (const o of this.parts) if (o.s.tree !== undefined && o.s.tree <= -200 && o.s.tree > -300) o.sways = true;
+    for (let k = 0; k < 12; k++) part('beast', 'stump', gateAt(lerp(GATE.from, GATE.to, k / 12)), 0.36, gateAt(lerp(GATE.from, GATE.to, (k + 1) / 12)), 0.36).tree = -300;
     this.bodyY = this.legs.reduce((a, l) => a + l.foot.y, 0) / 4;
     this.pose(0);
     this.place();
@@ -274,7 +277,7 @@ export class Beast {
     this.step(dt);
     this.mind(dt, gaze, ridden);
     this.pose(dt);
-    this.whip(dt);
+    this.whip(dt); this.bough(dt);
     this.swing(dt);
     this.gape = clamp(this.neck.jaw / 0.44, 0, 1);
     this.place();
@@ -371,7 +374,7 @@ export class Beast {
       const sits = l.front && Math.max(this.legs[2].down, this.legs[3].down) > RISE, stand = l.heavy ? 4.8 : 4.3;
       if (sits) this.flat(rest.x * l.side * 1.06, stand, p);
       else if (givesWay) this.flat(rest.x * l.side * (near ? 1.6 : 1.9), near ? SITAT - 0.15 : SITAT, p);
-      else this.flat(rest.x * l.side * (0.92 + brace * (l.front ? 0.75 : 0.5)), rest.z + (l.front ? 0.42 : 0.12) * (brace > 0 ? 0 : smooth(0.05, 0.9, this.stride)) + lead * (brace > 0 ? 0 : 0.96) + brace * (l.front ? 6.9 : 3.2), p);
+      else this.flat(rest.x * l.side * (0.92 + brace * (l.front ? 0.75 : 0.5)), rest.z + (brace > 0 ? 0 : l.front ? 0.42 * smooth(0.05, 0.9, this.stride) : 0.85 * smooth(0.8, 2.2, this.stride)) + lead * (brace > 0 ? 0 : 0.96) + brace * (l.front ? 6.9 : 3.2), p);
       p.y = clamp(height(p.x, p.z), this.bodyY - 2.2, this.bodyY + 2.2);
       const off = Math.hypot(p.x - l.foot.x, p.z - l.foot.z);
       // metres this hoof is behind (or already ahead of) where the stride would have it
@@ -452,7 +455,7 @@ export class Beast {
     if (this.mood === 'bugle') {
       const c = this.call, i = this.inhale, wail = Math.sin(t * 5.3) * 0.5 + Math.sin(t * 3.1) * 0.5;
       const spent = smooth(4.9, 5.9, CALL - this.moodT);
-      yaw = 0.5 * Math.sin((CALL - this.moodT - 1.4) * 0.95) * c; lift = 0.26 * i - 0.32 * c + 0.02 * wail * c + 0.13 * spent + 0.15 * c * Math.sin((CALL - this.moodT - 2.5) * 5.2); nose = 0.3 * i - 0.6 * c; pitch = 0; tilt = 0.07 * wail * c; jaw = 0.12 * i + c * (0.42 + 0.07 * wail) + spent * 0.12; rate = lerp(1.8, 1.95, c);
+      yaw = (0.08 + 0.3 * Math.sin((CALL - this.moodT - 1.4) * 0.95)) * c; lift = 0.26 * i - 0.2 * c + 0.02 * wail * c + 0.13 * spent + 0.15 * c * Math.sin((CALL - this.moodT - 2.5) * 5.2); nose = 0.3 * i - 0.3 * c; pitch = 0; tilt = 0.07 * wail * c; jaw = 0.12 * i + c * (0.42 + 0.07 * wail) + spent * 0.12; rate = lerp(1.8, 1.95, c);
     }
     if (this.buckled) {
       const K = Math.min(1, this.kneel), S = Math.min(1, this.sit), pant = Math.sin(this.lungs), effort = this.legs.some((l) => l.down > 0 && l.down < RISE) ? 1 : 0;
@@ -514,7 +517,7 @@ export class Beast {
     if (dt) { const o = this.sore, k = o && this.limp > 0 ? Math.min(1, this.limp / 3) * (0.45 + 0.55 * o.load) : 0; this.spare.lerp(q.set(o ? o.side * 0.055 : 0, o?.front ? -0.02 : 0.02, o?.front ? 0.05 : 0).multiplyScalar(k), ease(5, dt)); }
     const sung = this.mood === 'bugle' ? CALL - this.moodT : -1, spent = smooth(4.9, 5.9, sung) * smooth(7, 6.2, sung), hitch = smooth(0, 0.16, this.ouch) * smooth(0.5, 0.2, this.ouch), gather = Math.max(0, -this.heave), shove = Math.max(0, this.heave);
     this.raised = lerp(this.raised, sung >= 0 && L[0].swing >= 0 ? 1 : 0, dt ? ease(5, dt) : 0);
-    const pitch = this.slope - 0.035 * (1 - Math.min(1, K + S)) + Math.sin(g * 2 + 0.9) * 0.046 * go + this.give.y + K * TILT - S * LEAN + this.flinch.z * 0.05 + (K + S) * Math.sin(this.lungs) * 0.028 - this.inhale * 0.14 - spent * 0.045 + this.heave * (K > S ? 0.05 : -0.04) + hitch * (this.hurt?.front ? -0.05 : 0.05) + this.call * (-0.045 + 0.006 * Math.sin(t * 29) + 0.03 * Math.sin((CALL - this.moodT) * 2.2)) + this.spare.y;
+    const pitch = this.slope - 0.035 * (1 - Math.min(1, K + S)) + Math.sin(g * 2 + 0.9) * 0.046 * go + this.give.y + K * TILT - S * LEAN + this.flinch.z * 0.05 + (K + S) * Math.sin(this.lungs) * 0.028 - this.inhale * 0.14 - spent * 0.045 + this.heave * (K > S ? 0.05 : -0.04) + hitch * (this.hurt?.front ? -0.05 : 0.05) + this.call * (-0.105 + 0.006 * Math.sin(t * 29) + 0.03 * Math.sin((CALL - this.moodT) * 2.2)) + this.spare.y;
     const shake = this.shiver > 0 ? Math.sin(t * 11.5 - 0.8) * 0.04 * smooth(0, 0.7, this.shiver) * smooth(1.5, 0.9, this.shiver) : 0;
     const roll = this.bank + this.give.z + Math.sin(g + 0.5) * 0.095 * go * (1 + Math.min(1, this.limp / 3) * 0.8) - this.lame * Math.max(0.33 * K, 0.17 * S) + this.lame * hitch * 0.06 + this.raised * 0.05 - this.flinch.x * 0.07 + shake + this.call * Math.sin((CALL - this.moodT) * 1.5) * 0.075 + this.spare.x - this.lame * 0.12 * this.haul;
     // a leg that breaks far out in front draws the falling chest after it
@@ -724,6 +727,19 @@ export class Beast {
     M.copy(head).invert(); M.setPosition(0, 0, 0); this.lag3.applyMatrix4(M);
   }
 
+  /** The tree on its back trails the back it stands on, takes every footfall, and leans out of the way when the head is thrown up. */
+  private bough(dt: number) {
+    const bone = this.bone('stump'), at = p.set(0.2, 18.5, -2).applyMatrix4(bone);
+    if (!dt || this.treeAt.distanceTo(at) > 12) { this.treeAt.copy(at); this.treeWas.copy(at); this.treeV.set(0, 0, 0); this.lag4.set(0, 0, 0); return; }
+    this.treeAt.addScaledVector(q.subVectors(at, this.treeWas), 0.6); this.treeWas.copy(at);
+    this.lean = lerp(this.lean, Math.max(this.call, this.inhale * 0.3, smooth(0, 0.05, this.ouch) * smooth(0.95, 0.5, this.ouch) * 0.8), ease(4.5, dt));
+    for (const o of this.blows) { this.treeV.addScaledVector(r, (o.at.x - this.pos.x) * r.x + (o.at.z - this.pos.z) * r.z > 0 ? 1.5 : -1.5); this.treeV.y -= o.kind === 'crash' ? 5 : o.kind === 'root' ? 2.2 : 1.1; }
+    w.subVectors(at, this.treeAt).addScaledVector(f, -2.5 * this.lean).addScaledVector(r, -0.7 * this.lean);
+    this.treeV.addScaledVector(w, 16 * dt).multiplyScalar(Math.exp(-1.7 * dt)); this.treeAt.addScaledVector(this.treeV, dt);
+    this.lag4.subVectors(this.treeAt, at); { const l = this.lag4.length(); if (l > 0.001) this.lag4.multiplyScalar((3.2 * Math.tanh(l / 3.2)) / l); }
+    M.copy(bone).invert(); M.setPosition(0, 0, 0); this.lag4.applyMatrix4(M);
+  }
+
   /** Neck and chest are hung with heavy hair, which comes along late and swings on after they stop. */
   private swing(dt: number) {
     const bone = this.bone('neck1'), at = p.set(0, 8.4, 5.6).applyMatrix4(bone);
@@ -738,7 +754,8 @@ export class Beast {
   /** Carry every solid from its resting place on its bone. */
   private place() {
     for (const o of this.parts) {
-      if (o.bends) { flex(o.a, this.lag3, o.s.a).applyMatrix4(this.bone(o.ba)); flex(o.b, this.lag3, o.s.b).applyMatrix4(this.bone(o.bb)); } else {
+      if (o.sways) { swung(o.a, this.lag4, o.s.a).applyMatrix4(this.bone(o.ba)); swung(o.b, this.lag4, o.s.b).applyMatrix4(this.bone(o.bb)); }
+      else if (o.bends) { flex(o.a, this.lag3, o.s.a).applyMatrix4(this.bone(o.ba)); flex(o.b, this.lag3, o.s.b).applyMatrix4(this.bone(o.bb)); } else {
         o.s.a.copy(o.a).applyMatrix4(this.bone(o.ba));
         o.s.b.copy(o.b).applyMatrix4(this.bone(o.bb));
       }

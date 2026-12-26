@@ -102,7 +102,7 @@ ell('chest', V(0, 6.95, 2.35), 1.52, 2.25, 2.5, 0.5);
 ell('chest', V(-0.05, 8.75, 1.95), 0.85, 1.35, 2.0, 0.8);
 ell('chest', V(0, 5.8, 3.95), 1.06, 1.25, 1.2, 0.6);
 ell('loin', V(0, 7.25, 0.1), 1.58, 1.74, 2.5, 0.6);
-ell('loin', V(0, 7.5, -1.95), 1.34, 1.32, 1.9, 0.6);
+ell('loin', V(0, 7.42, -1.95), 1.42, 1.5, 1.95, 0.6);
 ell('pelvis', V(0, 7.6, -3.5), 1.14, 1.2, 1.56, 0.5);
 cone('loin', V(0, 8.75, 0.6), V(0, 8.42, -2.4), 0.45, 0.38, 0.6);
 cone('pelvis', V(0, 8.44, -2.4), V(0, 8.22, -4.6), 0.34, 0.28, 0.45);
@@ -130,16 +130,16 @@ for (const s of [1, -1]) {
   ell('pelvis', at(0.92, 7.5, -3.75), 0.72, 1.12, 1.28, 0.55, 'hide', spin(0.22)); // the great muscle of the croup, over which the thigh slides
   cone('loin', at(1.2, 6.55, -1.35), at(1.32, 6.0, -2.25), 0.34, 0.24, 0.5); cone(B('fem'), at(1.32, 6.0, -2.25), at(1.2, 6.9, -2.3), 0.24, 0.42, 0.45); // the fold of skin from flank to knee
   // the thigh: a broad fan of muscle in front that narrows to the kneecap, and a long strap behind it, with a furrow between
-  ell(B('fem'), at(1.04, 6.95, -3.2), 0.92, 1.52, 1.42, 0.42, 'hide', spin(0.3));
-  ell(B('fem'), at(1.28, 6.2, -2.76), 0.56, 0.98, 0.72, 0.3, 'hide', spin(-0.32));
+  ell(B('fem'), at(1.08, 6.95, -3.25), 1.04, 1.64, 1.6, 0.42, 'hide', spin(0.3));
+  ell(B('fem'), at(1.32, 6.2, -2.72), 0.62, 1.04, 0.8, 0.3, 'hide', spin(-0.32));
   ell(B('fem'), at(1.38, 7.2, -3.3), 0.3, 0.42, 0.36, 0.26); // the head of the thigh bone
   ell(B('tib'), at(1.43, 5.62, -2.2), 0.27, 0.36, 0.27, 0.14); cone(B('tib'), at(1.43, 5.5, -2.2), at(1.4, 5.05, -2.65), 0.17, 0.12, 0.14); // the kneecap and the cord below it
   cone(B('fem'), at(0.72, 7.95, -4.6), at(0.96, 6.75, -4.38), 0.42, 0.5, 0.42); cone(B('fem'), at(0.96, 6.75, -4.38), at(1.12, 5.7, -3.95), 0.5, 0.33, 0.34); cone(B('tib'), at(1.14, 5.95, -4.05), at(1.24, 4.95, -4.3), 0.31, 0.13, 0.24);
-  cone(B('fem'), at(1.66, 7.35, -4.05), at(1.62, 5.75, -3.45), 0.1, 0.14, 0.24, 'hide', carve);
-  cone(B('fem'), at(1.72, 6.9, -2.75), at(1.7, 5.95, -2.6), 0.07, 0.1, 0.24, 'hide', carve);
+  cone(B('fem'), at(1.76, 7.35, -4.1), at(1.7, 5.75, -3.45), 0.1, 0.14, 0.24, 'hide', carve);
+  cone(B('fem'), at(1.9, 6.9, -2.75), at(1.86, 5.95, -2.6), 0.07, 0.1, 0.24, 'hide', carve);
   // the shank: full below the knee, drawn in to bone and cord above the heel
-  cone(B('tib'), at(1.36, 5.45, -2.85), at(1.23, 4.05, -4.35), 0.62, 0.185, 0.18);
-  ell(B('tib'), at(1.42, 5.12, -3.22), 0.48, 0.8, 0.56, 0.2, 'hide', spin(0.82)); ell(B('tib'), at(1.18, 5.05, -3.55), 0.3, 0.8, 0.36, 0.18, 'hide', spin(0.75));
+  cone(B('tib'), at(1.36, 5.45, -2.85), at(1.23, 4.05, -4.35), 0.72, 0.185, 0.18);
+  ell(B('tib'), at(1.44, 5.12, -3.24), 0.56, 0.86, 0.66, 0.2, 'hide', spin(0.82)); ell(B('tib'), at(1.18, 5.05, -3.55), 0.3, 0.8, 0.36, 0.18, 'hide', spin(0.75));
   cone(B('tib'), at(1.24, 5.45, -4.1), at(1.23, 4.5, -5.04), 0.17, 0.115, 0.14); // the great tendon, standing clear of the bone
   cone(B('tib'), at(1.5, 5.15, -4.0), at(1.46, 4.35, -4.66), 0.14, 0.14, 0.1, 'hide', carve); cone(B('tib'), at(0.97, 5.15, -4.0), at(1.0, 4.35, -4.66), 0.13, 0.13, 0.1, 'hide', carve);
   cone(B('tib'), at(1.235, 5.2, -3.85), at(1.23, 4.3, -4.7), 0.15, 0.13, 0.1); // the skin stretched between them

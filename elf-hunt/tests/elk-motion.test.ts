@@ -151,6 +151,22 @@ describe('the Elderhorn moves without glitches', () => {
     }
   });
 
+  it('never drives its antlers through the tree or the gate on its back', () => {
+    const near = (a: Vector3, b: Vector3, c: Vector3, d: Vector3) => { let m = 9; const p = new Vector3(), e = new Vector3().subVectors(d, c), q = new Vector3(); for (let i = 0; i <= 6; i++) { p.lerpVectors(a, b, i / 6); const t = Math.max(0, Math.min(1, q.subVectors(p, c).dot(e) / e.lengthSq())); m = Math.min(m, q.copy(c).addScaledVector(e, t).distanceTo(p)); } return m; };
+    let worst = 0, where = '';
+    for (const how of ['walk', 'call', 0, 1, 2, 3] as const) for (const u of [0.1, 0.47, 0.8]) {
+      const b = new Beast(new World(), u), horns = b.solids.filter((s) => s.kind === 'antler' && s.tree! > -200), own = b.solids.filter((s) => s.tree !== undefined && s.tree <= -200);
+      for (let k = 0; k < 240; k++) b.update(DT, false);
+      if (how === 'call') b.bugle(); else if (how !== 'walk') { b.strike(b.legs[how]); b.strike(b.legs[how]); }
+      for (let k = 0; k < 60 * 13; k++) {
+        b.update(DT, false); if (k % 6) continue;
+        for (const h of horns) for (const o of own) { const deep = (h.ra + h.rb) / 2 + (o.ra + o.rb) / 2 - near(h.a, h.b, o.a, o.b); if (deep > worst) { worst = deep; where = `${how} at ${(k / 60).toFixed(1)} s, horn ${h.tree}, own ${o.tree}`; } }
+      }
+    }
+    console.log('antlers into its own tree', worst.toFixed(2), where);
+    expect(worst, where).toBeLessThan(0.05);
+  });
+
   it('carries its crown clear of every trunk and bough', () => {
     const w = new World(), b = new Beast(w);
     const horns = b.solids.filter((s) => s.kind === 'antler'), wood = [...w.trees.map((t) => t.trunk), ...w.branches.flat()];

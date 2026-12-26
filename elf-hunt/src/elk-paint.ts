@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FLEX_GLSL, HEAD_DIR, HEART, POLL, onHead } from './elk-rig';
+import { FLEX_GLSL, HEAD_DIR, HEART, J, POLL, onHead } from './elk-rig';
 
 const v3 = (v: THREE.Vector3) => `vec3(${v.toArray().map((x) => x.toFixed(3)).join(',')})`;
 
@@ -117,11 +117,24 @@ export function hide(uni: Uni, fur: boolean) {
             halo = (exp(-cd * 11.) * .75 + exp(-cd * 3.2) * .3) * where * hot * (.35 + uCall);
           }
         }`}
+        // winter has the bare side: the coat goes white from the back down, blue in its depths, with rime on the tips of the long hair; muzzle, belly and legs stay dark
+        float cold = 0.;
+        {
+          vec3 q = vRest; float lum = dot(diffuseColor.rgb, vec3(.35, .5, .15)), n = n31(q * .9 + 5.) - .5, m = n31(q * 3.1 + 2.) - .5;
+          cold = smoothstep(.1, -.75, q.x + n * 1.0 + m * .3) * (1. - smoothstep(.02, .3, vExt.x)) * (1. - max(vFlow.w, 0.));
+          float high = smoothstep(4.6, 7.4, q.y + n * 2.2 + m * .8), nose = smoothstep(1.15, 2.1, dot(q - ${v3(POLL)}, ${v3(HEAD_DIR)})) * step(11., q.y), sock = smoothstep(2.0, 1.5, q.y);
+          float up = inverseTransformDirection(normalize(vNormal) * (gl_FrontFacing ? 1. : -1.), viewMatrix).y;
+          float rime = cold * clamp(high * (1. - nose * .85) + sock * .75 * smoothstep(-.2, .5, up + m), 0., 1.);
+          vec3 snow = mix(vec3(.13, .16, .27), vec3(.5, .55, .68), smoothstep(.015, .11, lum)); snow = mix(snow, vec3(.86, .88, .95), smoothstep(.07, .3, lum) * .8 + smoothstep(.25, .9, up + m * .6) * .3);
+          diffuseColor.rgb = mix(diffuseColor.rgb, snow, rime * .92);
+          cold *= max(rime, .25);
+        }
         // the painter's light: broad planes that face the sky are laid in light, those that face the ground in shadow, on the shaded side too
         { float up = inverseTransformDirection(normalize(vNormal) * (gl_FrontFacing ? 1. : -1.), viewMatrix).y; diffuseColor.rgb *= mix(vec3(.5, .49, .56), vec3(1.24, 1.2, 1.12), smoothstep(-.75, .85, up)); }
         // where the hide runs under the bark: a soft line of shade, broken by the strokes, instead of a cut edge
         { float b = vExt.x + (${fur ? '0.' : '(stroke.x - .5) * .5 + (fine.x - .5) * .25'}); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.085, .045, .03), smoothstep(.04, .3, b) * smoothstep(.96, .55, b) * .72 * (1. - max(vFlow.w, 0.))); }
-        if (vRest.x < -.35) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .74, .55), signs(vRest, ${fur ? '.6' : 'stroke.x'}, -normalize(vRestN).x, ${fur ? '1.' : '0.'}) * (1. - vExt.x) * smoothstep(.2, .5, vAo) * (1. - max(vFlow.w, 0.)));
+        if (vRest.x < -.35) diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.8, .74, .55), vec3(.34, .035, .04), smoothstep(.15, .5, cold)), signs(vRest, ${fur ? '.6' : 'stroke.x'}, -normalize(vRestN).x, ${fur ? '1.' : '0.'}) * (1. - vExt.x) * smoothstep(.2, .5, vAo) * (1. - max(vFlow.w, 0.)));
+        diffuseColor.rgb *= mix(.5, 1., smoothstep(.55, 1.15, distance(vRest, ${v3(J.ear.clone().add(new THREE.Vector3(0.5, 0.1, -0.2)))})));
         vec3 paint = diffuseColor.rgb;`)
       .replace('#include <opaque_fragment>', `
         vec3 wn = (vec4(normal, 0.) * viewMatrix).xyz;
@@ -129,8 +142,8 @@ export function hide(uni: Uni, fur: boolean) {
         outgoingLight *= mix(vec3(.5, .42, .4), vec3(1.), smoothstep(.1, .95, vAo));
         outgoingLight += paint * mix(vec3(.17, .1, .085), vec3(.4, .42, .16), smoothstep(.25, -.85, wn.y)) * (.45 + .55 * vAo);
         vec3 toH = ${v3(HEART)} - vRest; float hd = length(toH), beat = .8 + .2 * sin(uPulse) + uHeat * .7;
-        float lit = pow(max(dot(normalize(vRestN), toH / hd) * .7 + .3, 0.), 1.5) * smoothstep(.12, .75, vExt.y) / (1. + hd * hd * .62);
-        outgoingLight += vec3(1., .36, .06) * (paint * 1.6 + .035) * lit * beat * (1.05 + uOpen * 1.6 + uCall * 5.) * mix(1., .34, smoothstep(.55, .9, vExt.y));
+        float bare = clamp(uOpen, 0., 1.); vec3 hue = mix(vec3(1., .36, .06), vec3(1., .15, .3), bare); float lit = pow(max(dot(normalize(vRestN), toH / hd) * .7 + .3, 0.), 1.5) * smoothstep(.12, .75, vExt.y) / (1. + hd * hd * .62);
+        outgoingLight += hue * (paint * 1.6 + .035) * lit * beat * (.45 + uOpen * 2.6 + uCall * 5.) * mix(1., .34, smoothstep(.55, .9, vExt.y));
         // the low sun finds its edges: a warm line down whichever side is turned toward it
         outgoingLight += (paint * 1.1 + .05) * vec3(1., .56, .24) * pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 2.4) * smoothstep(-.1, .8, dot(wn, normalize(vec3(-.66, .36, .5)))) * 1.5;
         // the open sky draws a cool edge along its back, neck and brow, so it stands clear of the trees
@@ -211,7 +224,7 @@ ${STROKES}
         d = min(d, leafy(p, vec3(.14, .41, .01), normalize(vec3(.75, -.66, .1)), .4)); return min(d, leafy(p, vec3(.12, .41, -.01), normalize(vec3(.12, -1., -.1)), .36));
       }\n` + s.fragmentShader.replace('#include <color_fragment>', `
       vec3 nn = normalize(vN), vd = normalize(-vV), dir = refract(normalize(vE), normalize(vM), .8); float face = clamp(dot(nn, vd), 0., 1.);
-      float beat = pow(.5 + .5 * sin(uPulse), 2.), wake = clamp(uOpen + uCall, 0., 1.), life = ${seed ? '.3 + beat * .14 + uHeat * .1 + wake * .82' : '.78 + beat * .2 + uHeat * .12 + uCall * .3'};
+      float beat = pow(.5 + .5 * sin(uPulse), 2.), wake = clamp(uOpen + uCall, 0., 1.), life = ${seed ? '.2 + beat * .1 + uHeat * .08 + wake * .95' : '(.78 + beat * .2 + uHeat * .12 + uCall * .3) * (1. - .55 * clamp(uOpen, 0., 1.))'};
       // it is painted like the rest of the animal: broad dabs of the brush, each a shade of its own
       vec3 mt = normalize(cross(vM, vec3(.3, .1, 1.)) + 1e-3), dab = strokes(vP * 1.0, mt, normalize(vM), vec3(.34), .2);
       float len = 2. * max(.12, -dot(vP, dir)), mid = max(0., -dot(vP, dir)), near = length(vP + dir * mid);
@@ -241,6 +254,7 @@ ${STROKES}
       c += vec3(.3, .38, .32) * pow(1. - face, 4.) * max(nn.y, 0.) * ${seed ? '.7' : '.3'};
       float rv = ridge(vP * ${(veins * 1.1).toFixed(1)} + 4.), fw = fwidth(rv), crack = smoothstep(.8 - fw, .95, rv) * (1. - .7 * smoothstep(.1, .5, fw));
       c = mix(c, mix(vec3(.045, .018, .01) * (.35 + .5 * dab.x) * (1. - .7 * face), vec3(1., .24, .02) * (.35 + .4 * beat) * (1. - face * .6), crack * .8), uBreak);
+      ${seed ? '// laid bare it burns with the colour of its own blossom, unlike any other light on it\n      c = mix(c, vec3(c.r * 1.05, c.g * .3 + c.r * .05, c.r * .3 + c.g * .25), clamp(uOpen, 0., 1.) * .9);' : ''}
       diffuseColor.rgb = c;`);
   };
   return m;
