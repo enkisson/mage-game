@@ -29,6 +29,7 @@ export function pack(builders,o={}){
           if(x<bx0)bx0=x;if(x>bx1)bx1=x;if(y<by0)by0=y;if(y>by1)by1=y;if(z<bz0)bz0=z;if(z>bz1)bz1=z;
           if(!G)continue;g[0]=g[1]=g[2]=0;
           for(const l of grid.get(Math.floor(x/CS)*4096+Math.floor(z/CS))||[]){const X=l.p.x-x,Y=l.p.y-y,Z=l.p.z-z,r=Math.sqrt(X*X+Y*Y+Z*Z);if(r>l.d)continue;const f=l.i*clamp((X*n.x+Y*n.y+Z*n.z)/(r+.01)*.75+.25)*(1-r/l.d)**2/(1+.35*r*r/(l.k*l.k))*3.2;g[0]+=l.c.r*f;g[1]+=l.c.g*f;g[2]+=l.c.b*f}
+          {const m=Math.max(g[0],g[1],g[2]);if(m>.7){const q=(.7+.5*(1-Math.exp((.7-m)/.5)))/m;g[0]*=q;g[1]*=q;g[2]*=q}} // close to a lamp things get bright, never white
           const lamp=g[0]+g[1]+g[2],sx=x*.72+mx*.28+n.x*.7,sy=y*.72+my*.28+n.y*.7,sz=z*.72+mz*.28+n.z*.7;
           for(const S of SKY){const w=n.x*S.d.x+n.y*S.d.y+n.z*S.d.z;if(w<=0)continue;let vis=1;if(occ)for(let e=0;e<6;e++){const r=REACH[e],k=cell(sx+S.d.x*r,sy+S.d.y*r,sz+S.d.z*r);if(k>=0&&occ[k]){vis=e<1?.2:.3+e*.05;break}}g[0]+=S.c.r*w*vis;g[1]+=S.c.g*w*vis;g[2]+=S.c.b*w*vis}
           for(let e=0;e<3;e++)G[v+e]=byte(g[e],PK_G);G[v+3]=255*(1-lamp/(g[0]+g[1]+g[2]+1e-4))}} // last: how much of it is sky, so lamps can stay lit at night

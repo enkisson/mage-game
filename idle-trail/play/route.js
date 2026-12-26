@@ -7,7 +7,7 @@ export const line=(pts,tight=false)=>{const c=new THREE.CatmullRomCurve3(pts.map
 export const pick=(v,k,n)=>Math.floor(hash(v*3.7+.3,k*1.9)*n)%n;
 export function quest(Y,v=0){const route=[],T={},ev={fx:[],sfx:[],shakes:[],slow:[],waves:[],cam:[]};let t=0,p=V(Y.def.x0||0,0,Y.def.z0),foe=[];const at=q=>q.isVector3?q:V(...q);
   const R={T,ev,P:{},v,get now(){return t},get p(){return p.clone()},
-    add(id,o){const s={id,...o};if(s.name){s.gold=1;s.nt??=s.d*.45}T[id]=t;route.push(s);t+=s.d;if(s.fn)p=s.fn(1,p.clone());else if(s.to)p=at(Array.isArray(s.to[0])?s.to.at(-1):s.to).clone();return T[id]},
+    add(id,o){const s={id,...o};if(s.name){s.gold=1;s.nt??=s.d*.45}T[id]=t;route.push(s);t+=s.d;if(s.fn)p=s.fn(1,p.clone(),t);else if(s.to)p=at(Array.isArray(s.to[0])?s.to.at(-1):s.to).clone();return T[id]},
     // on foot along a few points; y only where it is not the ground
     run(pts,sp=4.9,o={}){const Q=pts.map(q=>q.length===2?[q[0],0,q[1]]:q),c=line([p,...Q]);return R.add(o.id||'r'+t.toFixed(3),{d:Math.max(.12,c.getLength()/sp),a:'run',to:Q,...o})},
     // across a gap the hero's own way, after winding up

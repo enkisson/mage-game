@@ -3,11 +3,12 @@ import * as THREE from 'three';
 import {V,lerp,clamp,ss,hash,noise} from '../src/kit.js';
 import {C} from '../src/nature.js';
 import {goblin} from '../src/chars.js';
-import {skull,tent} from '../src/goblin.js';
+import {skull,tent as tent0} from '../src/goblin.js';
 import {hoodoo,ribs,vent} from './biome.js';
 import {quest,line,aim,now,PI,TAU} from './route.js';
 import {longBody} from './worm.js';
-const BN=['#efe6d0','#e2d7bd','#f6efdf'],RK=['#a4482f','#8a3a2b','#b85c36','#74322a'],W=['#6b4730','#5a3a28','#7d5539'];
+const tent=(B,x,y,z,...o)=>B.at(0,y,0,{},()=>tent0(B,x,z,...o));
+const BN=['#efe6d0','#e2d7bd','#f6efdf'],RK=['#a86248','#8a4c3e','#c08a62','#6e4a48'],W=['#6b4730','#5a3a28','#7d5539'];
 
 // ---------- the bone canyon: a giant lies across the gorge. Along its spine, up over the tips of its ribs, and out through its jaws before they snap.
 // From level 3 a worm as big as a house comes up through the bones.
@@ -42,7 +43,7 @@ const bones={id:'bones',name:'Bone Canyon',levels:[1,8,12,18,24],L:11,z0:14,z1:-
     if(!worm){R.jump('r3',S(.76).toArray(),.8,1.2,{a:'jump',free:1});R.sfx(0,'land',.8);R.fx(0,S(.76),'dust',12,1)}
     else{ // the worm comes up beside the hero, takes them on its back and dives
       P.w0=R.now-.9;const wD=3.5,hd=q=>{const t=(q-P.w0)/wD;return clamp(t<0?0:t*1.02,0,1.6)};P.hd=hd;for(let i=0;i<3;i++)R.shake(-.9+i*.3,.6);R.fx(-.8,V(5.6,-2,5.4),'rock',26,2,1.8);R.fx(-.6,V(5.4,0,5),'dust',30,2.2,2.2);R.sfx(-.8,'giant',1.4);
-      const on=q=>WR.getPointAt(clamp(hd(q)-.035)).add(V(0,1.15,0)),t1=R.now+.75;R.cam(-.1,[8.6,1.8,6.4],[-.4,.8,0],70,{low:1,far:1.35});R.slow(.05,.65,.4);R.jump('drop',on(t1).toArray(),.75,2,{a:'skyfall',free:1});R.sfx(0,'boom',.7);R.shake(0,1);
+      const on=q=>WR.getPointAt(clamp(hd(q)-.035)).add(V(0,1.62,0)),t1=R.now+.75;R.cam(-.1,[8.6,1.8,6.4],[-.4,.8,0],70,{low:1,far:1.35});R.slow(.05,.65,.4);R.jump('drop',on(t1).toArray(),.75,2,{a:'skyfall',free:1});R.sfx(0,'boom',.7);R.shake(0,1);
       const te=P.w0+wD*.77;R.cam(.5,[7.6,2.6,5.4],[0,.6,-.4],72,{far:1.35});R.add('ride',{d:te-R.now,a:'surf',free:1,fn:(k,p,q)=>on(q),name:'Ride the great worm',nt:.7});R.sfx(-.8,'whoosh',1.6);
       R.cam(.3,[6.6,1.6,-5.8],[0,.9,.6],66,{far:1.2});R.jump('off',[0,5.2,-9.6],.95,2.4,{a:'flip',spin:2,free:1});R.shake(0,.7);R.fx(.35,V(-8.4,1,-8.6),'dust',34,2.4,2.3);R.fx(.35,V(-8.4,1,-8.6),'rock',24,1.8,1.6);R.sfx(.35,'crash',1.4);R.shake(.35,1.4);
       const sn=line([[0,5.2,-9.6],[0,4.4,-11],[0,3.5,-12.2],[0,3.2,-12.9]]);R.along('snout',sn,.7,{a:'slide'});P.snap=R.now+.15;R.way('out',[0,0,-14.4],.7,1.2,{quick:1});R.land();R.sfx(-.75,'crash',1);R.shake(-.75,.8)}
@@ -62,13 +63,13 @@ const SURF=line([[-8,LY+.25,-1.5],[-5.4,LY+.25,-2.2],[-2.2,LY+.25,.7],[1.4,LY+.2
 const lava={id:'lava',name:'The Lava River',levels:[1,9,16,21,26],L:11,z0:14,z1:-15,x0:0,x1:0,
   h:(x,z,l)=>{const w=4.1+2.4*ss(6,11,x)*(1-ss(17,22,x)),d=Math.abs(z-lm(x)),e=ss(-21,-17,x)*(1-ss(24,29,x));let y=-1.9*(1-ss(w-.9,w+.7,d))*e;y+=.5*ss(w+3,w+1,d)*ss(w-.2,w+.7,d);y+=7*ss(-16,-20.5,x)*(1-ss(5.5,11,d))*ss(-27,-24,x);return y},
   trail:()=>[[0,14],[-3.4,11.4],[-7.6,8.9],[-9,6],null,[5.4,-7.4],[3.2,-11],[0,-15]],keep:(x,z)=>Math.abs(z-lm(x))<5.6+2.4*ss(6,11,x)||x<-5&&z>0&&z<8&&x>-12||x>2&&x<9&&z<0&&z>-10,
-  build(B,l){const hot=['#ff8a24','#ff6a18','#ffb13c','#f2511a'];for(let x=-18.4;x<27;x+=1.05){const w=4.3+2.4*ss(6,11,x)*(1-ss(17,22,x)),w1=4.3+2.4*ss(6,11,x+1.05)*(1-ss(17,22,x+1.05));for(let j=0;j<7;j++){const P=(x,w,j)=>V(x,LY+.05*Math.sin(x*2+j),lm(x)+lerp(-w,w,j/7)),a=P(x,w,j),b=P(x+1.05,w1,j),c=P(x,w,j+1),d=P(x+1.05,w1,j+1),n=hash(Math.round(x*3),j,3),rim=j===0||j===6,k=rim||n<.13?'#5a2620':hot[Math.floor(n*7)%4],o={layer:'glow',mul:rim||n<.13?1:1.5,jit:.1};B.tri(a,c,d,k,o);B.tri(a,d,b,k,o)}if(Math.round(x*10)%4===0)B.light(x,LY+1.4,lm(x),'#ff7a2c',1.6,8)}
-    for(let j=0;j<9;j++)for(let i=0;i<7;i++){const z=lm(-18)-3+j*.75,y0=6.2-i,y1=5.2-i,X=y=>-18.5+(6.2-y)*.13,n=hash(i,j,8);const a=V(X(y0),y0,z),b=V(X(y0),y0,z+.75),c=V(X(y1),y1,z),d=V(X(y1),y1,z+.75),k=n<.2?'#8a2c18':hot[Math.floor(n*9)%4];B.tri(a,b,c,k,{layer:'glow',mul:1.6});B.tri(b,d,c,k,{layer:'glow',mul:1.6})}for(let k=0;k<16;k++)B.rock(B.r(.6,1.5),B.pick(['#4a3338','#5c3f3f']),-18.7+B.r(-1,1.6),B.r(-.6,5.4),lm(-18)+(k%2?1:-1)*B.r(3.2,5.2));
+  build(B,l){const hot=(x,z,e)=>{const n=noise(x*.22+noise(x*.5,z*.9)*.9,z*.95+3)*1.5+.5*noise(x*.7,z*2.2),k=clamp(.55+n*.8-e*.75);const S=[[0,'#4a2420',1],[.16,'#7a2c1a',1.1],[.32,'#d4481a',1.3],[.55,'#f86c1c',1.4],[.8,'#ff9a30',1.45],[1.01,'#ffc050',1.5]];let i=0;while(S[i+1][0]<k)i++;const f=(k-S[i][0])/(S[i+1][0]-S[i][0]);return[new THREE.Color(S[i][1]).lerp(new THREE.Color(S[i+1][1]),f),lerp(S[i][2],S[i+1][2],f)]};for(let x=-18.4;x<27;x+=.85){const wd=x=>4.3+2.4*ss(6,11,x)*(1-ss(17,22,x)),M=11;for(let j=0;j<M;j++){const P=(x,j)=>V(x+(j%2)*.42,LY+.05*Math.sin(x*2+j),lm(x)+lerp(-wd(x),wd(x),j/M)),a=P(x,j),b=P(x+.85,j),c=P(x,j+1),d=P(x+.85,j+1),T=(p,q,r)=>{const X=(p.x+q.x+r.x)/3,Z=(p.z+q.z+r.z)/3-lm(X),[k,m]=hot(X,Z,ss(.72,1,Math.abs(Z)/wd(X)));B.tri(p,q,r,k,{layer:'glow',mul:m,jit:.03})};T(a,c,d);T(a,d,b)}if(Math.round(x*10)%4===0)B.light(x,LY+1.4,lm(x),'#ff7a2c',1.6,8)}
+    for(let j=0;j<9;j++)for(let i=0;i<7;i++){const z=lm(-18)-3+j*.75,y0=6.2-i,y1=5.2-i,X=y=>-18.5+(6.2-y)*.13,n=hash(i,j,8);const a=V(X(y0),y0,z),b=V(X(y0),y0,z+.75),c=V(X(y1),y1,z),d=V(X(y1),y1,z+.75),k=n<.2?'#b83a14':n<.5?'#f2611a':n<.8?'#ff8a24':'#ffbe4a';B.tri(a,b,c,k,{layer:'glow',mul:1.5});B.tri(b,d,c,k,{layer:'glow',mul:1.6})}for(let k=0;k<16;k++)B.rock(B.r(.6,1.5),B.pick(['#4a3338','#5c3f3f']),-18.7+B.r(-1,1.6),B.r(-.6,5.4),lm(-18)+(k%2?1:-1)*B.r(3.2,5.2));
     // black glass and burnt rock along both banks
     for(let k=0;k<54;k++){const x=-17+k*.78+B.r(-.3,.3),q=k%2?1:-1,w=4.5+2.4*ss(6,11,x)*(1-ss(17,22,x)),z=lm(x)+q*(w+B.r(0,1));if(q>0&&x<-6.6&&x>-11.6||q<0&&x>3&&x<8)continue;const y=lava.h(x,z,l);k%3?B.rock(B.r(.4,1),B.pick(['#3f2c33','#5c3f3f','#74322a']),x,y,z):B.cone(B.r(.3,.6),B.r(1.4,3.2),5,'#33262e',x,y-.3,z,{rx:B.r(-.3,.3),rz:B.r(-.3,.3)})}
     vent(B,-13.6,lava.h(-13.6,8.4,l),8.4,1.3);vent(B,10,lava.h(10,9.6,l),9.6,1.7);if(l>1)vent(B,-3.6,lava.h(-3.6,-8.4,l),-8.4,1.4);
     // an arch of rock over the river
-    B.tube([[-1.2,-1,6.8],[-1.6,3.2,5.6],[-1.2,5.2,1.4],[-1.4,3.8,-3],[-.6,-1,-4.6]],u=>.75+.5*Math.abs(u-.5),7,'#7a3a2c',{seg:16,jit:.12});for(let k=0;k<7;k++)B.cone(.16,.6+.3*(k%3),4,'#5c2c24',-1.3+.2*(k%2),4.5-.1*Math.abs(k-3)**1.4,3.6-k*.9,{rx:PI});
+    B.tube([[-1.2,-1,6.8],[-1.6,3.2,5.6],[-1.2,5.2,1.4],[-1.4,3.8,-3],[-.6,-1,-4.6]],u=>.75+.5*Math.abs(u-.5),7,'#8a5a48',{seg:16,jit:.12});for(let k=0;k<7;k++)B.cone(.16,.6+.3*(k%3),4,'#5c2c24',-1.3+.2*(k%2),4.5-.1*Math.abs(k-3)**1.4,3.6-k*.9,{rx:PI});
     if(l>1){for(const[x,z]of[[-11.6,7],[-6.4,7.4],[7.6,-7.6],[3.2,-8.2]]){B.at(x,lava.h(x,z,l),z,{},()=>{B.cyl(.28,.38,2.2,6,W[0]);skull(B,0,2.2,0,1);B.flame(0,2.9,0,.7)})}goblin(B,-5.8,lava.h(-5.8,6.6,l),6.6,3.6,.95);goblin(B,2,lava.h(2,7.6,l),7.6,3,.95);B.beam([2.4,0,6.9],[4.4,1.6,3.6],.1,W[1]);B.beam([4.4,1.6,3.6],[4.4,-.6,3.6],.04,'#d9bc86')}
     if(l>3){for(const[x,z,ry]of[[-5.2,-7.2,0],[4.6,8.4,PI]])B.at(x,lava.h(x,z,l),z,{ry},()=>{B.box(2.6,2.4,1.8,'#4a3338',0,0,0);B.at(0,2.4,.2,{},()=>skull(B,0,.2,0,2.4));for(const q of[-1,1])B.cone(.5,2.6,5,'#33262e',q*1.7,0,0,{rz:-q*.16})})}
     if(l>4)for(const[x,z]of[[-12.4,-6.8],[10,-9.6],[-1.6,10.6]])B.at(x,lava.h(x,z,l),z,{},()=>{B.cyl(.9,1.5,6.4,6,'#33262e');B.cone(1.2,2.6,6,'#f0b93c',0,6.4,0,{layer:'metal'});for(const y of[2,4])B.cyl(1.55-y*.12,1.6-y*.12,.3,6,'#f0b93c',0,y,0,{layer:'metal'});for(let k=0;k<3;k++)B.box(.24,1.1,.1,'#ff7a2c',Math.sin(k*2.1)*1.1,1.8+k*.9,Math.cos(k*2.1)*1.1,{ry:k*2.1,layer:'glow',mul:2.4})})},
