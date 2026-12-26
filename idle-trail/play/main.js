@@ -52,7 +52,7 @@ let wk=null;const jobs=new Map(),ready=new Map(),spec=new Map();
 try{wk=new Worker(URL.createObjectURL(new Blob([WORKER],{type:'text/javascript'})));wk.onmessage=({data:d})=>{if(d.occ)d.l.occ=d.occ;d.l.gobs=d.gobs;jobs.get(d.id)?.(d.l);jobs.delete(d.id)};wk.onerror=()=>{wk=null;for(const[id,f]of jobs)f(here(spec.get(id)));jobs.clear()}}catch(e){wk=null}
 const here=a=>a[0]==='far'?pack(backdrop(a[1]),{sky:false,chunk:false}):packTier(build(...a),a[1]);
 const keyOf=(...a)=>a.join(':');
-const want=(...a)=>{const id=keyOf(...a);if(!ready.has(id)){spec.set(id,a);ready.set(id,new Promise(f=>{if(wk){jobs.set(id,f);wk.postMessage({id,a});setTimeout(()=>{if(jobs.delete(id))f(here(a))},3e4)}else setTimeout(()=>f(here(a)),30)}))}return ready.get(id)};
+const want=(...a)=>{const id=keyOf(...a);if(!ready.has(id)){spec.set(id,a);ready.set(id,new Promise(f=>{if(wk){jobs.set(id,f);wk.postMessage({id,a});setTimeout(()=>{if(jobs.get(id)===f){jobs.delete(id);f(here(a))}},3e4)}else setTimeout(()=>f(here(a)),30)}))}return ready.get(id)};
 const take=async(...a)=>{const l=await want(...a);ready.delete(keyOf(...a));return l};
 // what the player could build next, prepared early; anything else waiting is thrown away
 function ahead1(){const o=now5(),w=S.w,L=[];if(o.tier<E.MAX_TIER)L.push(...news(legsOf(w,o.tier+1,o.thrill)));const T=WORLDS[w].thrills[o.thrill];if(T?.opens&&o.tier>=T.at-1)L.push(...news(legsOf(w,o.tier,o.thrill+1)));const keep=new Set(L.map(q=>keyOf(w,q.id,q.l)));for(const id of ready.keys())if(!keep.has(id)&&!jobs.has(id))ready.delete(id);L.forEach(q=>want(w,q.id,q.l))}
