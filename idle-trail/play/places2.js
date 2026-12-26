@@ -8,7 +8,7 @@ import {hoodoo,ribs,vent} from './biome.js';
 import {quest,line,aim,now,PI,TAU} from './route.js';
 import {bones} from './bones.js';
 const tent=(B,x,y,z,...o)=>B.at(0,y,0,{},()=>tent0(B,x,z,...o));
-const BN=['#efe6d0','#e2d7bd','#f6efdf'],RK=['#a86248','#8a4c3e','#c08a62','#6e4a48'],W=['#6b4730','#5a3a28','#7d5539'];
+const BN=['#ddceae','#d0bf9c','#e4d8bc'],RK=['#a86248','#8a4c3e','#c08a62','#6e4a48'],W=['#6b4730','#5a3a28','#7d5539'];
 
 // ---------- the lava river: pillars that sink under every step, a stone slab for a board, and a spout of fire at the end.
 // From level 3 a fire giant sits in the river. It gets up, and the only way is along its arm and over its head.

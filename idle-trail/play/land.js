@@ -16,6 +16,7 @@ import {PLACE,MARK,levelOf} from './worlds.js';
 import {soil,grow,litter,PAVE,FARC,FART,SEA,SAND} from './biome.js';
 import {sight,vistas} from './sights.js';
 import {pieces as bits} from './pieces.js';
+import {stages} from './stages.js';
 import {growth} from './growth.js';import {cores,port,cot} from './cores.js';import {crown} from '../src/goblin.js';
 
 const step=(t,a)=>{let v=a[0][1];for(const[k,x]of a)if(t>=k)v=x;return v};
@@ -76,7 +77,7 @@ export function build(w,id,tier=1,g=tier){
   const clear=(x,z)=>grand&&(i===2?filmClear('tree',-24+x/s*2.8,-155+z/s*2.8):i?filmClear('goblin',24+x/s*2.8,-60+z/s*2.8):filmClear('gorge',x/s*2.8,28+z/s*2.8));
   // what this tier has built around it (src/extras.js), kept clear of the way the film route takes
   const skip=p=>grand&&(clear((p.x-p.r)*s,p.z*s)||clear((p.x+p.r)*s,p.z*s)||clear(p.x*s,(p.z-p.r)*s)||clear(p.x*s,(p.z+p.r)*s)||clear(p.x*s,p.z*s))||pd(p.x*s,p.z*s)<p.r*s*.8+pw,spots=mark?pieces(i,t).filter(p=>p.r&&!skip(p)):[];
-  let grown=[];if(def){const B=mk(13);B.drop=true;B.at(0,0,0,{s},()=>{const c=cores(B,Y,l);grown=[...c,...growth(B,Y,l,c)];grown.push(...bits(B,Y,tier,grown))});spots.push(...grown)}
+  let grown=[];if(def){const B=mk(13);B.drop=true;B.at(0,0,0,{s},()=>{const c=cores(B,Y,l);grown=[...c,...growth(B,Y,l,c)];const S=mk(23);S.drop=true;S.at(0,0,0,{s},()=>grown.push(...stages(S,Y,tier)));grown.push(...bits(B,Y,tier,grown))});spots.push(...grown)}
   if(mark){const B=mk(17);B.drop=true;B.at(0,0,0,{s},()=>extras(B,i,t,(x,z)=>h(x*s,z*s)/s,skip))}
   if(Y.zw){spots.push({x:0,z:Y.zw/s,r:(g<10?11:12.5)/s});(i===2?glade:wayside)(mk(19),Y,g)}
   // what the trail winds round, and what stands further off

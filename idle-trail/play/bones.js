@@ -8,7 +8,7 @@ import {skull,tent as tent0,pal,cata} from '../src/goblin.js';
 import {quest,line,aim,now,PI,TAU} from './route.js';
 import {solidGeo} from './actors.js';
 import {longBody} from './worm.js';
-const BN=['#efe6d0','#e0d4b8','#f7efdc','#d6c8a8'],W=['#6b4730','#573a29','#7d5539','#4a3226'],RF=['#7a4a30','#8c5a38','#64402c'],RD=['#ab6248','#945240','#bd7a56','#7e4639'],ROPE='#d9bc86',RED='#b3262e',GO='#f0b93c',IR='#3f3a44';
+const BN=['#ddceae','#cfbd98','#e4d8bc','#c3b08a'],W=['#6b4730','#573a29','#7d5539','#4a3226'],RF=['#7a4a30','#8c5a38','#64402c'],RD=['#ab6248','#945240','#bd7a56','#7e4639'],ROPE='#d9bc86',RED='#b3262e',GO='#f0b93c',IR='#3f3a44';
 const mid=x=>1.5*Math.sin(x*.14+.4),half=(x,z)=>9.5+noise(x*.35,z*.35+4)*.8+noise(x*.12+9,3)*1.1,DEEP=13.4;
 // the spine, and where a runner has their feet: on the shoulder that the bones make along its right side
 const SP=line([[-1.5,-.5,14.6],[-1.35,1.1,11.8],[-1,3.6,8.4],[-.5,6,4.6],[0,7.1,.6],[.3,6.9,-3.2],[.5,5.4,-6.8],[.6,3.2,-10.2],[.5,1.5,-13.2],[.3,.6,-16]]),N=27,GAP=16;

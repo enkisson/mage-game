@@ -7,13 +7,13 @@ import {cap} from './biome.js';
 import {keep,win,spire,ring,ST,GOLD,EL,CY,BO,W} from './growth.js';
 const PI=Math.PI,TAU=PI*2,RED='#b8483a',BLUE='#3f6a9a',PLUM='#5a62b8',BK=['#33262b','#43303a','#2a2028'],EMB='#ff8a2e';
 // a house with a steep roof: x, z, width, depth, height of the walls
-const gable=(B,x,z,w,d,h,wall,roof,o={})=>B.at(x,0,z,{ry:o.ry||0},()=>{B.box(w+.4,.7,d+.4,C.stoneD,0,-.5,0);B.box(w,h,d,wall,0,0,0);if(o.wood)for(const a of[-1,0,1])for(const b of[-1,1])B.box(.2,h,.1,C.woodD,a*w*.47,0,b*(d/2+.02));if(o.wood)for(const b of[-1,1])for(let y=1.9;y<h;y+=2)B.box(w,.18,.1,C.woodD,0,y,b*(d/2+.02));
+export const gable=(B,x,z,w,d,h,wall,roof,o={})=>B.at(x,0,z,{ry:o.ry||0},()=>{B.box(w+.4,.7,d+.4,C.stoneD,0,-.5,0);B.box(w,h,d,wall,0,0,0);if(o.wood)for(const a of[-1,0,1])for(const b of[-1,1])B.box(.2,h,.1,C.woodD,a*w*.47,0,b*(d/2+.02));if(o.wood)for(const b of[-1,1])for(let y=1.9;y<h;y+=2)B.box(w,.18,.1,C.woodD,0,y,b*(d/2+.02));
   const H=d*.62;for(const q of[-1,1])B.box(w+.8,.22,Math.hypot(d/2+.35,H),roof,0,h+H*.5-.1,q*(d/4+.1),{rx:q*Math.atan2(H,d/2+.2),jit:.1});B.box(w+.85,.24,.4,o.wood?C.woodD:GOLD,0,h+H-.05,0);for(const q of[-1,1])for(let k=0;k<4;k++)B.box(.14,H/4,d*(1-k*.25)-.3,wall,q*w*.47,h+k*H/4-.03,0);
   for(let y=1;y<h-.6;y+=2)for(let a=-w/2+.8;a<w/2-.3;a+=1.25)win(B,a,y,d/2+.03,o.win,.55,.8)});
-const block=(B,x,y,z,w,h,d,c,trim)=>{B.box(w,h,d,c,x,y,z);B.box(w+.4,.35,d+.4,trim,x,y+h-.1,z)};
-const merlon=(B,x,y,z,w,d,c)=>{for(let k=0;k<w/.8;k++)if(k%2===0)for(const q of[-1,1])B.box(.5,.5,.3,c,x-w/2+.4+k*.8,y,z+q*d/2)};
+export const block=(B,x,y,z,w,h,d,c,trim)=>{B.box(w,h,d,c,x,y,z);B.box(w+.4,.35,d+.4,trim,x,y+h-.1,z)};
+export const merlon=(B,x,y,z,w,d,c)=>{for(let k=0;k<w/.8;k++)if(k%2===0)for(const q of[-1,1])B.box(.5,.5,.3,c,x-w/2+.4+k*.8,y,z+q*d/2)};
 // a slim tower with a tall cap, for the elves and for gold roofs
-const slim=(B,x,z,r,h,c,roof,w)=>{B.cyl(r*.86,r,h,9,c,x,-.6,z,{jit:.04});B.cyl(r*1.25,r*.9,r*.5,9,EL[2],x,h-.9,z);B.cone(r*1.2,r*3.4,9,roof,x,h-.5,z);B.ball(r*.22,GOLD,x,h+r*2.9,z,{d:0,layer:'metal'});for(let y=1.6;y<h-1.4;y+=2.2)win(B,x+r*.1,y,z+r*.92,w,.42,.9)};
+export const slim=(B,x,z,r,h,c,roof,w)=>{B.cyl(r*.86,r,h,9,c,x,-.6,z,{jit:.04});B.cyl(r*1.25,r*.9,r*.5,9,EL[2],x,h-.9,z);B.cone(r*1.2,r*3.4,9,roof,x,h-.5,z);B.ball(r*.22,GOLD,x,h+r*2.9,z,{d:0,layer:'metal'});for(let y=1.6;y<h-1.4;y+=2.2)win(B,x+r*.1,y,z+r*.92,w,.42,.9)};
 const jaw=(B,x,y,z,s)=>B.at(x,y,z,{s},()=>skull(B,0,0,0,1));
 export const CORE={
   // a mill, a mill house, a merchant's hall, a water castle, a golden water palace
