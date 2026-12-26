@@ -32,7 +32,7 @@ export function litter(B,w,x,y,z,r){if(!w){if(r<.3)bush(B,x,y,z,B.r(1,1.7));else
 export const PAVE=[['#c0b69f','#b1a893','#cbc2ab'],['#8f8478','#6f5f5c','#9b8a7c'],['#d8d2e4','#c0bcd8','#e4dcee']];
 export const FARC=[['#4f8a3e','#6f9c45'],['#7d5a50','#b08660'],['#25564f','#2f6d78']],FART=[['#2c6350','#34705a','#25594c','#3f7d58'],['#80564a','#96684f','#5c464a','#ab8260'],['#245a68','#2f6f7c','#3a4f86','#4a3f7c']],SEA=[['#58c2c2','#1c6488'],['#8a6a58','#2c2f42'],['#4fb8c8','#1c2f6a']],SAND=[['#e6cf9a','#bfa676'],['#4a3f44','#322c33'],['#b9aed6','#7d78a8']];
 // how the light of the day sits on each world (play/weather.js): a look to lean towards, and how much
-export const AIR=[null,{look:'ember',w:.5},{look:'dusk2',w:.86}];
+export const AIR=[null,{look:'ember',w:.5,mist:'#3d222b',from:-15},{look:'dusk2',w:.86}];
 
 // a waterfall of the glowing forest, coming down in long bright threads towards +x, with foam and mist at its foot
 export function moonfall(B,x,z,yT,yB,w,out=1.4){fall(B,x,z,yT,yB,w,[1,0],{out,nofoam:1});const n=Math.round(w*2.6);for(let i=0;i<n;i++){const u=(i+.5)/n-.5,h=hash(i,yT*3|0,5),a=.06+.09*h,S=7,y0=yT-h*1.2,P=k=>V(x+.1+out*(.15+.85*Math.sqrt(k)*.62)+.08,lerp(y0,yB,k),z+u*w+.12*Math.sin(k*5+i));for(let k=0;k<S;k++){const p=P(k/S),q=P((k+1)/S),c=h>.6?'#e8fcff':h>.3?'#9fe9fb':'#6fd0ee',o={layer:'glow',mul:.8+.35*h};const A=p.clone().setZ(p.z-a),D=p.clone().setZ(p.z+a),E=q.clone().setZ(q.z-a),F=q.clone().setZ(q.z+a);B.tri(A,D,E,c,o);B.tri(D,F,E,c,o)}}

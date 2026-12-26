@@ -18,7 +18,7 @@ export const WORLDS=[
     land:[[1,'Dusty track'],[5,'Goblin trading post'],[10,'Obsidian road'],[15,'Iron harbour'],[20,'Road of fire'],[25,'Black port'],[30,'Dragon coast']]},[
     T(1,'Leap the campfire','Leap the fire {n} times'),T(3,'Storm of arrows','Dodge the arrows {n} times'),T(5,'Under the war beast','Slide under the beast {n} times'),T(8,'Goblin bounce','Bounce off goblins {n} times'),T(11,'Catapult launch','Catapult {n} heroes'),
     T(14,'Troll toss','Get tossed by the troll {n} times'),T(17,'Chased by explosions','Outrun the explosions {n} times'),T(20,'Dodge the green fire','Dodge the green fire {n} times'),T(30,'Final boss: Grumgar','Beat Grumgar {n} times')],{
-    bones:[2,[T(3,'Bone drum launch','Launch {n} heroes off the bone drum'),T(7,'Goblin fireworks','Send {n} heroes through the fireworks'),T(12,'The great worm','Outrun the great worm {n} times')]],
+    bones:[2,[T(3,'Slide down a rib','Slide {n} heroes down a rib'),T(6,'Swinging cages','Ride the swinging cages {n} times'),T(10,'The falling bridge','Cross the falling bridge {n} times'),T(14,'The great worm','Ride the great worm {n} times'),T(19,'Goblin rooftops','Run over the rooftops {n} times'),T(26,'The bones wake','Wake the giant’s bones {n} times')]],
     lava:[5,[T(3,'Steam vent','Blow {n} heroes sky high'),T(7,'Shower of sparks','Set off the shower of sparks {n} times'),T(12,'The fire giant','Escape the fire giant {n} times')]],
     wargs:[9,[T(3,'War drum bounce','Bounce {n} heroes off the war drum'),T(7,'Stolen rockets','Set off the stolen rockets {n} times'),T(12,'Powder wagon','Blow up {n} powder wagons')]]}),
   world({name:'Glowing Forest',short:'Forest',mark:'tree',main:'Giant Tree',order:['shore','caps','moon','webs','tree','end'],title:'The forest',

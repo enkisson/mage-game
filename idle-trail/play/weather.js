@@ -12,6 +12,7 @@ Object.assign(LOOK,{ember:{sun:.86,gl:.8,la:1.5,s:[1.3,.56,.34],cl:1.1,rk:1.5,a:
 // nights of their own: indigo over the badlands with the fires burning high, deep blue under the trees with every cap alight
 Object.assign(LOOK,{emberN:{sun:.62,gl:.62,la:2.7,s:[.62,.42,.8],cl:.8,rk:1.9,a:[.42,.17,.3],b:[.03,.015,.1],f:'#4c3560',m:'#5f4672',am:2.3,light:'#a898ff',lo:[.8,.78,1.3],hi:[1.24,1,.78]},dusk2N:{sun:.4,gl:.44,la:2.75,s:[.4,.5,.95],cl:.7,rk:2,a:[.08,.13,.4],b:[.008,.014,.09],f:'#26356e',m:'#3f4f8e',am:2,light:'#8fa8ff',lo:[.7,.84,1.3],hi:[1.16,1.04,.95]}});
 const F=Object.fromEntries(Object.entries(LOOK).map(([k,m])=>[k,flat(m)]));
+const dark=new THREE.Color();
 const mix=(a,b,w,o)=>{for(let i=0;i<a.length;i++)o[i]=lerp(a[i],b[i],w);return o};
 // a day lasts about five minutes; now and then a storm blows through
 const DAY=[['day',70],['sunset',52],['night',70],['dawn',44],['day',50]],LEN=DAY.reduce((a,d)=>a+d[1],0);
@@ -30,5 +31,5 @@ export function makeWeather({U,sun,amb,scene}){const cur=F.day.slice(),tmp=F.day
       if(storm>.7&&(boltIn-=dt)<=0){boltIn=3.5+Math.random()*7;strike(target(),camPos);thunder()}
       if(bolt>0){bolt=Math.max(0,bolt-dt*3.2);bm.visible=true;bm.material.opacity=bolt>.75||bolt<.5?Math.min(1,bolt*1.4):.15}else bm.visible=false;
       U.niK.value=(DAY[i][0]==='night'?1-fade:DAY[(i+1)%DAY.length][0]==='night'?fade:0)*(1-.8*storm)*(ride?1-rideW:1);const a=ride&&rideW>0?mix(cur,F[ride]||F.day,rideW,out):cur,fl=calm?0:bolt*bolt*.9;
-      sun.intensity=5.2*a[0]+fl*2.2;amb.intensity=.24*a[1]+fl*.5;U.glK.value=a[2]*(1+fl*.6);U.laK.value=a[5];U.clK.value=a[3];U.rimK.value=a[4];U.sA.value.fromArray(a,6);U.sB.value.fromArray(a,9);U.sC.value.fromArray(a,12);U.fogC.value.fromArray(a,15);U.mC.value.fromArray(a,18);sun.color.fromArray(a,21);if(this.tone){this.tone.lo.value.fromArray(a,24);this.tone.hi.value.fromArray(a,27)}
+      sun.intensity=5.2*a[0]+fl*2.2;amb.intensity=.24*a[1]+fl*.5;U.glK.value=a[2]*(1+fl*.6);U.laK.value=a[5];U.clK.value=a[3];U.rimK.value=a[4];U.sA.value.fromArray(a,6);U.sB.value.fromArray(a,9);U.sC.value.fromArray(a,12);U.fogC.value.fromArray(a,15);U.mC.value.fromArray(a,18);if(o.air?.mist){U.mC.value.lerp(dark.set(o.air.mist),.9);U.mP.value.x=o.air.from;U.mP.value.z=.9}else{U.mP.value.x=-9;U.mP.value.z=.75}sun.color.fromArray(a,21);if(this.tone){this.tone.lo.value.fromArray(a,24);this.tone.hi.value.fromArray(a,27)}
       rain.visible=storm>.02&&!(ride==='black'&&rideW>.5);m.uniforms.k.value=storm;m.uniforms.t.value+=dt;const c=m.uniforms.c.value;if(o.near)c.copy(o.look).sub(camPos).normalize().multiplyScalar(12).add(camPos);else c.copy(o.look);m.uniforms.b.value=o.near?30:120;g.setDrawRange(0,o.near?1400:N*2)}}}

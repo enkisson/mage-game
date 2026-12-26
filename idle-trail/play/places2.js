@@ -1,4 +1,4 @@
-// The places on the way through the Volcanic Badlands: the bone canyon, the lava river and the warg camp.
+// The places on the way through the Volcanic Badlands: the bone bridge (bones.js), the lava river and the warg camp.
 import * as THREE from 'three';
 import {V,lerp,clamp,ss,hash,noise} from '../src/kit.js';
 import {C} from '../src/nature.js';
@@ -6,55 +6,9 @@ import {goblin} from '../src/chars.js';
 import {skull,tent as tent0} from '../src/goblin.js';
 import {hoodoo,ribs,vent} from './biome.js';
 import {quest,line,aim,now,PI,TAU} from './route.js';
-import {longBody} from './worm.js';
+import {bones} from './bones.js';
 const tent=(B,x,y,z,...o)=>B.at(0,y,0,{},()=>tent0(B,x,z,...o));
 const BN=['#efe6d0','#e2d7bd','#f6efdf'],RK=['#a86248','#8a4c3e','#c08a62','#6e4a48'],W=['#6b4730','#5a3a28','#7d5539'];
-
-// ---------- the bone canyon: a giant lies across the gorge. Along its spine, up over the tips of its ribs, and out through its jaws before they snap.
-// From level 3 a worm as big as a house comes up through the bones.
-const SP=line([[.7,.4,11.2],[-.9,1.9,8.7],[-.5,3.3,5.4],[.3,3.9,1.6],[.1,3.8,-2.4],[-.3,3.3,-5.6],[0,2.2,-8]]),RIB=[[5.3,2.5],[3.4,3.2],[1.4,3.7],[-.7,3.7],[-2.7,3.2],[-4.5,2.6]];
-const ribP=(i,q,k)=>{const[z,r]=RIB[i],u=SP.getPointAt(clamp((11.2-z)/19.4));const a=-.35+k*2.05;return V(u.x+q*Math.cos(a)*r*1.02,u.y+.9+Math.sin(a)*r*1.18+ .2*k,z-.5*k)};
-const WR=line([[6.2,-6,7],[5.6,-1.6,5.4],[4,4.4,3],[.4,8.2,.4],[-4.2,7.6,-3],[-7.4,3.4,-6.4],[-8.4,-2,-8.6],[-8.6,-6,-9.4]]);
-const bones={id:'bones',name:'Bone Canyon',levels:[1,6,12,18,25],looks:['Old bones', 'Goblin crossing', 'Bone village', 'Bone fortress', 'Bone palace'],L:11,z0:14,z1:-15.5,x0:0,x1:0,
-  h:(x,z,l)=>{const c=z-1.2-1.4*Math.sin(x*.16),d=Math.abs(c),n=noise(x*.4,z*.4)*.6;const wide=6.2+n,step1=ss(wide+1.1,wide,d),step2=ss(wide-1.1,wide-2.1,d);return-(2.3*step1+2.6*step2)*(1-ss(24,32,Math.abs(x)))+(l>2?1.3*(1-ss(.8,3,Math.hypot(x+8.4,z+8.6))):0)},
-  trail:()=>[[0,14],[1.4,12.8],[.9,11.6],null,[0,-12],[0,-15.5]],keep:(x,z)=>Math.abs(z-1.2-1.4*Math.sin(x*.16))<7.6||Math.abs(x)<4&&z<-4,
-  build(B,l){const n=30;for(let i=0;i<n;i++){const k=i/(n-1);if(k>.335&&k<.41)continue;const p=SP.getPointAt(k),d=SP.getTangentAt(k),s=lerp(.6,1.15,Math.sin(PI*Math.min(1,k*1.25+.1)));B.at(p.x,p.y-(l>1&&k<.36?.42:0),p.z,{ry:Math.atan2(d.x,d.z),rx:-Math.asin(d.y)},()=>{B.cyl(.62*s,.7*s,.56,8,BN[i%3],0,-.1,-.28,{rx:PI/2,jit:.05});for(const q of[-1,1]){B.beam([q*.45*s,-.1,0],[q*1.35*s,-.05,-.12],.3*s,BN[(i+1)%3],{n:5,t2:.14*s});}B.cone(.3*s,1.1*s,5,BN[(i+2)%3],0,-.5*s,0,{rx:PI})})}
-    RIB.forEach((_,i)=>{for(const q of[-1,1]){const broken=i===2&&q>0||i===4&&q<0;B.tube([0,.25,.5,.75,1].filter(k=>!broken||k<.7).map(k=>ribP(i,q,k)),u=>lerp(.42,.2,u),6,BN[i%3],{seg:9})}});
-    // the skull at the end of the neck, its lower jaw is a moving part
-    B.at(0,0,-9.6,{ry:PI},()=>{const g=l>4;B.ball(2.3,BN[0],0,2.9,-.4,{sq:[1,.86,1.15],rough:.05,d:2});B.box(2.5,1.2,2.5,BN[1],0,1.75,1.5,{rx:.06});B.box(1.9,.9,1.2,BN[0],0,2.55,1.4,{rx:.3});for(const q of[-1,1]){B.ball(.72,'#2a1a1c',q*.95,2.95,1.35,{d:1,rough:0,sq:[1,1,.8]});B.ball(.3,'#ff6a1c',q*.95,2.9,1.8,{layer:'glow',mul:3,d:0});B.tube([[q*1.6,3.9,-.6],[q*3.2,5,-.3],[q*3.9,6.6,1.2]],u=>lerp(.55,.1,u),6,g?'#f0b93c':'#cbb999',{seg:8});for(let k=0;k<4;k++)B.cone(.2,.62,4,'#fffaf0',q*1.12,1.85,.7+k*.6,{rx:PI})}for(let k=-1;k<=1;k++)B.cone(.2,.6,4,'#fffaf0',k*.55,1.85,2.65,{rx:PI});B.box(.3,.5,.2,'#2a1a1c',-.25,2.2,2.72);B.box(.3,.5,.2,'#2a1a1c',.25,2.2,2.72);if(g){B.cyl(2.05,2.2,.5,10,'#f0b93c',0,3.9,-.5,{layer:'metal'});for(let k=0;k<8;k++){const a=k/8*TAU;B.cone(.3,.9,4,'#f0b93c',Math.cos(a)*2,4.4,-.5+Math.sin(a)*2)}}});
-    // the arms reach out over the rim, claws dug into the rock
-    for(const q of[-1,1]){B.tube([[q*1.2,3.6,-4.6],[q*4.6,3.2,-4.2],[q*7.2,1,-6.6]],.4,6,BN[1],{seg:8});B.tube([[q*7.2,1,-6.6],[q*7.6,1.2,-9.4],[q*6.2,.3,-11.2]],.34,6,BN[0],{seg:8});for(let k=0;k<4;k++)B.tube([[q*6.2,.35,-11.2],[q*(5.4+k*.6),.7,-12.4],[q*(5.2+k*.75),0,-13.3]],u=>lerp(.2,.06,u),5,BN[k%3],{seg:5})}
-    // the canyon: banded spires, a thread of fire at the bottom, small bones
-    for(const[x,z,s]of[[-11,8.6,1.3],[10.6,9.2,1.5],[12.6,-6.4,1.2],[-13,-3,1.4],[15,3,1.6]])hoodoo(B,x,bones.h(x,z,l),z,s);
-    for(let i=0;i<34;i++){const x=-22+i*1.35,cz=x=>1.2+1.4*Math.sin(x*.16)+.6*Math.sin(x*.7),wd=x=>.75+.4*Math.sin(x*1.3)*Math.sin(x*.5+1),z=cz(x);for(let j=0;j<4;j++){const Q=(x,j)=>V(x,-4.84+(j===0||j===4?-.06:0),cz(x)+(j/2-1)*wd(x)),a=Q(x,j),b=Q(x+1.35,j),c=Q(x,j+1),d=Q(x+1.35,j+1),o=j===0||j===3,q=['#f0641c','#d8481a'][i%2],h=['#ffa23a','#ff8428'][(i+j)%2];B.tri(a,c,d,o?q:h,{layer:'glow',mul:o?1.2:1.5});B.tri(a,d,b,o?q:h,{layer:'glow',mul:o?1.2:1.5})}if(i%6===0)B.light(x,-4,z,'#ff7a2c',1.7,9)}
-    for(let k=0;k<26;k++){const x=B.r(-18,18),q=k%2?1:-1,z=1.2+1.4*Math.sin(x*.16)+q*B.r(5.2,7.4);B.rock(B.r(.4,1.2),B.pick(RK),x,bones.h(x,z,l),z)}
-    for(const[x,z,ry]of[[-14,3.4,.4],[9.4,-.4,1.2],[-6.8,2.2,.9]])ribs(B,x,-4.8,z,.7,ry,4);for(let k=0;k<4+l;k++){const x=B.r(-9,9),z=k%2?10.5+B.r(0,2):-10-B.r(0,3);if(Math.abs(x)<4)continue;B.at(x,bones.h(x,z,l),z,{ry:B.r(0,6)},()=>skull(B,0,0,0,.9))}
-    if(l>1){ // the goblins have made a road of it: planks, ropes, a lift, lanterns between the ribs
-      for(let k=0;k<16;k++){const u=.02+k*.02,p=SP.getPointAt(u),d=SP.getTangentAt(u);B.at(p.x,p.y+.5,p.z,{ry:Math.atan2(d.x,d.z),rx:-Math.asin(d.y)},()=>B.box(1.7,.1,.34,W[k%3]))}for(let i=0;i<5;i++)for(const q of[-1,1]){const a=ribP(i,q,.55),b=ribP(i+1,q,.55);B.beam(a,b,.06,'#d9bc86');B.lantern(lerp(a.x,b.x,.5),a.y-.45,lerp(a.z,b.z,.5),1)}
-      B.at(6.4,bones.h(6.4,9.8,l),9.8,{},()=>{for(const q of[-1,1]){B.beam([q*1,0,0],[q*1,4.4,-.6],.24,W[0]);}B.beam([-1.2,4.3,-.6],[1.2,4.3,-.6],.24,W[1]);B.beam([0,4.3,-.6],[0,-1.6,-2.6],.06,'#d9bc86');B.box(1.4,.14,1.4,W[2],0,-1.8,-2.6)});goblin(B,5,bones.h(5,10.4,l),10.4,2.6,.9);goblin(B,-4.6,bones.h(-4.6,10,l),10,.4,.9)}
-    if(l>3){for(const[x,z]of[[-4.6,12],[4.8,-13.4],[-4.8,-13.6]])B.at(x,0,z,{},()=>{B.cyl(.3,.4,3.6,6,W[0]);B.at(0,3.6,.2,{ry:z<0?PI:0},()=>skull(B,0,0,0,1.3));B.banner(.7,1.4,0,'#c2263a',2.6)});for(const x of[-13,13])tent(B,x,bones.h(x,-9.6,l),-9.6,x>0?-1:1,1.5,'#8a3a2b')}
-    if(l>4)for(let i=0;i<6;i++)for(const q of[-1,1]){const p=ribP(i,q,1);B.ball(.34,'#f0b93c',p.x,p.y,p.z,{layer:'metal',d:1});B.flame(p.x,p.y+.3,p.z,.8)}},
-  clip(l,th,Y,v){const R=quest(Y,v),{T,P}=R,worm=th>=2&&l>2,S=k=>SP.getPointAt(k).add(V(0,.6,0));
-    R.run([[1.5,12.7],[1,11.9]]);R.cam(-.1,[4.4,2,5.4],[-.3,.9,-.6],58);R.way('tail',S(.02).toArray(),.6,1,{c:.3});
-    R.cam(.6,[5.4,1.6,1.2],[-.4,.9,0],62,{far:1.1});R.add('spine',{d:1.9,a:'run',free:1,fn:k=>S(lerp(.02,.335,k)),name:"Run the giant's spine",nt:.8});for(let i=0;i<4;i++)R.sfx(-1.6+i*.42,'knock',.5);
-    R.jump('gap',S(.43).toArray(),.8,1.5,{a:v===1?'flip':'jump',free:1});R.fx(0,S(.42),'dust',12,.9);R.sfx(0,'land',.7);
-    // up over the tips of the ribs, from one side to the other
-    const tip=(i,q)=>ribP(i,q,1).add(V(0,.25,0));R.cam(.1,[6,2.8,5.6],[0,.5,0],64);R.way('r1',tip(2,-1).toArray(),.85,2.2,{c:.3,name:'Climb the ribs'});R.fx(0,tip(2,-1),'dust',8,.7);R.jump('r2',tip(3,1).toArray(),.7,1.5,{a:'flip',free:1});R.fx(0,tip(3,1),'dust',8,.7);R.sfx(0,'land',.6);
-    if(!worm){R.jump('r3',S(.76).toArray(),.8,1.2,{a:'jump',free:1});R.sfx(0,'land',.8);R.fx(0,S(.76),'dust',12,1)}
-    else{ // the worm comes up beside the hero, takes them on its back and dives
-      P.w0=R.now-.9;const wD=3.5,hd=q=>{const t=(q-P.w0)/wD;return clamp(t<0?0:t*1.02,0,1.6)};P.hd=hd;for(let i=0;i<3;i++)R.shake(-.9+i*.3,.6);R.fx(-.8,V(5.6,-2,5.4),'rock',26,2,1.8);R.fx(-.6,V(5.4,0,5),'dust',30,2.2,2.2);R.sfx(-.8,'giant',1.4);
-      const on=q=>WR.getPointAt(clamp(hd(q)-.035)).add(V(0,2.1,0)),t1=R.now+.75;R.cam(-.1,[8.6,1.8,6.4],[-.4,.8,0],70,{low:1,far:1.35});R.slow(.05,.65,.4);R.jump('drop',on(t1).toArray(),.75,2,{a:'skyfall',free:1});R.sfx(0,'boom',.7);R.shake(0,1);
-      const te=P.w0+wD*.77;R.cam(.5,[6.2,5,5.2],[0,.5,-.4],72,{far:1.35});R.add('ride',{d:te-R.now,a:'surf',free:1,fn:(k,p,q)=>on(q),name:'Ride the great worm',nt:.7});R.sfx(-.8,'whoosh',1.6);
-      R.cam(.3,[6.6,1.6,-5.8],[0,.9,.6],66,{far:1.2});R.jump('off',[0,5.2,-9.6],.95,2.4,{a:'flip',spin:2,free:1});R.shake(0,.7);R.fx(.35,V(-8.4,1,-8.6),'dust',34,2.4,2.3);R.fx(.35,V(-8.4,1,-8.6),'rock',24,1.8,1.6);R.sfx(.35,'crash',1.4);R.shake(.35,1.4);
-      const sn=line([[0,5.2,-9.6],[0,4.4,-11],[0,3.5,-12.2],[0,3.2,-12.9]]);R.along('snout',sn,.7,{a:'slide'});P.snap=R.now+.15;R.way('out',[0,0,-14.4],.7,1.2,{quick:1});R.land();R.sfx(-.75,'crash',1);R.shake(-.75,.8)}
-    if(!worm){ // down the neck, in at the back of the skull and out through the jaws
-      R.cam(-.1,[7.6,2,-1.6],[-.2,.8,-.6],62,{far:1.15,big:1});R.cam(.6,[7.6,1.4,-4],[0,.6,-.8],64,{big:1,far:1.3,hold:4});const nk=line([S(.76),S(.9),V(0,2.5,-8.6),V(0,1.75,-10),V(0,1.55,-11.6)]);R.along('neck',nk,1.35,{a:'slide',pace:k=>k*k*.4+k*.6,name:'Out through the jaws',nt:.95});R.sfx(-1.3,'whoosh',1);P.snap=R.now+.22;R.cam(-.12,[4,.8,-8.4],[0,.7,.6],62,{big:1,hold:4,far:1.35});R.cam(.6,[2.6,1,-6.6],[0,1.1,1.4],62,{low:1,far:1.1,hold:4});R.jump('out',[0,0,-13.9],.62,.9,{a:'flip'});R.sfx(-.4,'crash',1.1);R.shake(-.4,.9);R.fx(-.4,V(0,1.2,-12.4),'dust',16,1.1);R.land()}
-    return R.done(A=>bonesAct(A,R,worm))},
-  props(l,mk,mats,Y,grp){const A={},put=(k,g)=>{grp.add(g);return A[k]=g};put('jaw',mk(B=>B.at(0,0,0,{ry:PI},()=>{B.box(2.3,.42,.6,BN[1],0,0,0);for(const q of[-1,1]){B.box(.45,.42,3.4,BN[0],q*1,0,1.7);for(let k=0;k<5;k++)B.cone(.19,.55,4,'#fffaf0',q*1,.4,.5+k*.62)}B.box(2.3,.42,.6,BN[0],0,0,3.3);for(let k=-1;k<=1;k++)B.cone(.2,.6,4,'#fffaf0',k*.55,.4,3.4)}))).position.set(0,.75,-9.4);
-    if(l>2)A.worm=longBody({n:26,gap:.026,mats,mk,grp,r:k=>1.45*(1-.6*k*k),ring:B=>{B.cyl(.92,1,.62,9,'#a8623c',0,0,-.31,{rx:PI/2,jit:.05});B.cyl(1.06,1.06,.18,9,'#7a3c28',0,0,-.09,{rx:PI/2});B.ball(.5,'#e8c39a',0,-.62,0,{sq:[1.3,.6,.7],d:1,rough:.02});for(const a of[.5,1.2,1.94,2.64])B.cone(.13,.5,4,'#f0dcb4',Math.cos(a)*.96,Math.sin(a)*.96,0,{rz:a-PI/2,rx:-.4})},
-      head:B=>{const c='#a8623c';B.ball(1.5,c,0,0,-.3,{sq:[1,1,1.1],d:2,rough:.05});B.cyl(1.5,1.35,1,10,'#8a4a2e',0,0,.2,{rx:PI/2});B.cyl(1.28,1.28,.1,10,'#5a1420',0,0,1.16,{rx:PI/2});B.cyl(.7,.7,.12,8,'#22080e',0,0,1.2,{rx:PI/2});for(let k=0;k<10;k++){const a=k/10*TAU;B.at(Math.cos(a)*1.2,Math.sin(a)*1.2,1.15,{},()=>B.cone(.22,.95,4,'#fff3dc',0,0,0,{rx:PI/2-.35*Math.sin(a),rz:.35*Math.cos(a)}))}for(let k=0;k<6;k++){const a=k/6*TAU+.3;B.cone(.14,.5,4,'#fff3dc',Math.cos(a)*.75,Math.sin(a)*.75,1.2,{rx:PI/2})}for(const q of[-1,1])for(const y of[.75,1.1])B.ball(.17,'#ffd34d',q*(1.75-y*.75),y,.35,{layer:'glow',mul:3,d:0})}});return A}};
-function bonesAct(A,{P},worm){return(q,p,idle)=>{const off=!!idle,c=now(),d=off?9:q-(P.snap??99),open=.34+.06*Math.sin(c*1.3);A.jaw.rotation.x=off||d<-1?-open:d<0?-open-.08:d<.12?-open*(1-d/.12):d<2?0:-open*ss(2,3.4,d);
-  if(A.worm){if(worm&&!off&&q>P.w0-.1&&q<P.w0+6)A.worm.set(WR,P.hd(q)*1,.0);else if(off&&(c%17)<5)A.worm.set(WR,(c%17)/5*1.68,0,.8);else A.worm.hide()}}}
 
 // ---------- the lava river: pillars that sink under every step, a stone slab for a board, and a spout of fire at the end.
 // From level 3 a fire giant sits in the river. It gets up, and the only way is along its arm and over its head.
