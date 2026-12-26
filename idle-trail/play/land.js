@@ -15,7 +15,7 @@ import {CLIPS} from '../src/clips.js';
 import {PLACE,MARK} from './worlds.js';
 import {soil,grow,litter,PAVE,FARC,FART,SEA,SAND} from './biome.js';
 import {sight,vistas} from './sights.js';
-import {growth} from './growth.js';import {cores,port} from './cores.js';import {crown} from '../src/goblin.js';
+import {growth} from './growth.js';import {cores,port,cot} from './cores.js';import {crown} from '../src/goblin.js';
 
 const step=(t,a)=>{let v=a[0][1];for(const[k,x]of a)if(t>=k)v=x;return v};
 const curve=pts=>new THREE.CatmullRomCurve3(pts.map(([x,z])=>V(x,0,z)),false,'centripetal');
@@ -92,6 +92,11 @@ export function build(w,id,l=1){
       if(j%14===7&&!(grand&&!i&&Math.abs(d-Y.z1)<7))for(const q of[-1,1]){const x=p.x+nx*(pw+1.1)*q,z=d+nz*(pw+1.1)*q,y=h(x,z);if(pd(x,z)<pw+.8)continue;B.box(.6,.4,.6,C.stoneD,x,y,z);B.box(.3,2.4,.3,w===1?'#5c4a48':C.stone,x,y,z);B.lantern(x,y+2.4,z,2,w===2?'#8ff0ff':w?'#ff7a3a':undefined)}})}
   // where the film flies low, only small things grow: flowers and grass by the gorge, bones and broken spears by the citadel
   if(grand){const B=mk(43);for(let j=0;j<(i?900:1700);j++){B.R=rng(j*157+11+i*3e5);const x=B.r(-70,70),z=B.r(ZE+4,ZT-1);if(!clear(x,z)||pd(x,z)<=pwAt(z)+1||!i&&Math.abs(z)<s*Y.hw+2||i&&Math.hypot(x/s,z/s+1.8)<11||e.b(x,z)>.5&&!i)continue;litter(B,w,x,h(x,z),z,B.R())}}
+  // the edge of a young trail: wheel ruts, pebbles and tufts, until the paving comes
+  {const B=mk(37),peb=[['#cdb98f','#a8a294','#8f8a80'],['#d9b48c','#8a6250','#5c4a4c'],['#d8cfe8','#8f88b4','#6a739c']][w],gr=[['#8dbb55','#6fa347','#a9cc62'],['#c98a4c','#a8703e','#d9a868'],['#4fae96','#3a8f86','#74c8b4']][w],rut=['#c09a63','#cfa878','#978bb0'][w];
+    for(const C2 of[Y.inn,Y.out])C2.getSpacedPoints(150).forEach((p,j,P)=>{B.R=rng(j*53+19+salt*3+(C2===Y.out?9e3:0));if(j===P.length-1||sea&&p.z>Y.shore-9||Y.T&&Math.hypot(p.x-cx,p.z-cz)<Y.plat)return;const b=P[j+1],a=p,ry=Math.atan2(b.x-a.x,b.z-a.z),nx=Math.cos(ry),nz=-Math.sin(ry),L=Math.hypot(b.x-a.x,b.z-a.z);
+      if(t<10&&j%5!==3)for(const q of[-1,1]){const x=(a.x+b.x)/2+nx*q*.62,z=(a.z+b.z)/2+nz*q*.62;B.box(.2,.05,L*.92,rut,x,h(x,z)+.03,z,{ry})}
+      for(let k=0;k<(t<10&&j%2?3:2);k++){const q=B.R()<.5?-1:1,o=pw*B.r(.72,1.02)+.5*B.R(),x=p.x+nx*q*o+B.r(-.6,.6),z=p.z+nz*q*o+B.r(-.6,.6);if(pd(x,z)<pwAt(z)*.6)continue;const y=h(x,z);if(B.R()<.45)for(let i=0;i<2;i++)B.ball(B.r(.12,.3),peb[(j+i+k)%3],x+B.r(-.5,.5),y+.04,z+B.r(-.5,.5),{d:0,sq:[1.2,.6,1]});else for(let i=0;i<4;i++)B.cone(.08,B.r(.35,.75),3,gr[(i+j)%3],x+B.r(-.3,.3),y,z+B.r(-.3,.3),{rx:B.r(-.35,.35),rz:B.r(-.35,.35)})}})}
   // plants keep their places from tier to tier
   {const B=mk(41);B.far=(x,z)=>pd(x,z)>20;const n=(ZT-ZE)*[2.7,1.5,1.9][w]*(X/114)*(t<15?1:t<20?[.95,.82,.85][w]:[.85,.62,.66][w]);for(let j=0,c=0;j<7500&&c<n;j++){B.R=rng(j*97+13+salt*7);const x=B.r(-142,142),z=B.r(ZE,ZT);if(Math.abs(x)>X-2||!ok(x,z,mark&&i&&grand?4:1.4)||pd(x,z)>13&&noise(x*.036+3,z*.036-7+salt%50)>(w===1?.05:.2)||i===1&&!grand&&Math.max(Math.abs(x),Math.abs(z))<s*(Y.L+4.6))continue;grow(B,w,e,x,h(x,z)-.15,z,B.r(1.3,2.25)*(pd(x,z)<8?.75:1));c++}
     for(let j=0,m=t<15?560:t<20?460:330;j<m;j++){B.R=rng(j*131+7+salt*5);const x=B.r(-62,62),z=B.r(ZE+3,sea?Y.shore-9:ZT-1);if(!ok(x,z,0)||e.b(x,z)>.5)continue;litter(B,w,x,h(x,z),z,B.R())}}
@@ -153,7 +158,7 @@ function harbour(B,Y,t,H){const{h,sh,shore,X}=Y;
   for(let i=0;i<24;i++){const x=B.r(-70,70);if(Math.abs(x-4)<13)continue;B.rock(B.r(.9,2.6),C.rock,x,-.5,sh(x)+B.r(-3,4))}
   const dk=(x,a,b,w)=>{for(let z=a;z<b;z+=.62)B.box(w,.2,.55,B.pick([C.plank,'#94663e','#b98a58']),x,.85,z,{ry:B.r(-.03,.03)});for(let z=a+2;z<b+.1;z+=3.6)for(const q of[-1,1]){B.cyl(.24,.27,4.6,6,C.woodD,x+q*w/2,-2.8,z);if(t>=10)B.lantern(x+q*w/2,1.8,z,1.8)}};
   dk(2.5,shore-4,shore+(t<5?12:18),t<5?3:4.4);if(t<5)ship(B,6.6,-1.35,shore+9,-.5,1.9,1);else ship(B,9.4,-2.6,shore+12.5,-2.85,2,10);if(t>=20){dk(-16,shore-3,shore+14,3.6);ship(B,-22,-2.4,shore+9,2.95,1.7,10)}
-  for(const[x,z,r]of H){house(B,x,Math.max(.1,h(x,z)),z,r,1.55)}
+  H.forEach(([x,z,r],i)=>Y.w?cot(B,Y.w,x,Math.max(.1,h(x,z)),z,r,1.55,i):house(B,x,Math.max(.1,h(x,z)),z,r,1.55));
   if(t>=15)B.at(41,h(41,shore-4)-.3,shore-4,{s:1.7},()=>{B.cyl(2.2,2.6,1,8,C.stoneD);B.cyl(1,1.6,8,9,'#eee8dc',0,1,0);for(const y of[2.6,5.4])B.cyl(1.36-y*.05,1.46-y*.05,1.1,9,'#b8433a',0,y,0);B.cyl(1.4,1.2,.3,9,C.stoneD,0,9,0);B.cyl(.7,.7,1.2,8,'#ffe28a',0,9.3,0,{layer:'glow',mul:4});B.cone(1.2,1.3,8,'#b8433a',0,10.5,0);B.light(0,10,0,'#ffd98a',4,16)})}
 
 // every land keeps its treasure in its own way: a king's crown over the gold, a dragon's hoard between its claws, a fallen star held by roots

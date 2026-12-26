@@ -9,11 +9,13 @@ const LOOK={...MOOD,day:{...MOOD.day,a:[.8,.66,.56],b:[.075,.27,.68],f:'#b3c3da'
   dawn:{sun:.88,gl:.8,la:1.25,s:[1.1,.6,.45],cl:1,rk:1.3,a:[.8,.5,.5],b:[.12,.2,.45],f:'#b99aa8',m:'#c6b8c6',am:1.2,light:'#ffcaa6',lo:[.92,.9,1.14],hi:[1.1,1,.9]},
   rain:{sun:.2,gl:.62,la:1.7,s:[.34,.4,.54],cl:1,rk:1.5,a:[.22,.29,.42],b:[.07,.11,.22],f:'#5b6a84',m:'#76869e',am:1.45,light:'#b9c8e6'}};
 Object.assign(LOOK,{ember:{sun:.82,gl:.8,la:1.5,s:[1.3,.52,.26],cl:1.1,rk:1.5,a:[.9,.52,.36],b:[.2,.14,.26],f:'#b48c80',m:'#b89488',am:1.35,light:'#ffb880',lo:[.93,.87,1.08],hi:[1.12,1,.86]},dusk2:{sun:.62,gl:.62,la:2,s:[.6,.6,1],cl:.85,rk:1.7,a:[.24,.28,.62],b:[.04,.05,.2],f:'#4a5a96',m:'#6a78b4',am:2.1,light:'#b0b4ff',lo:[.82,.86,1.24],hi:[1.1,1,1]}});
+// nights of their own: indigo over the badlands with the fires burning high, deep blue under the trees with every cap alight
+Object.assign(LOOK,{emberN:{sun:.62,gl:.62,la:2.7,s:[.62,.42,.8],cl:.8,rk:1.9,a:[.42,.17,.3],b:[.03,.015,.1],f:'#4c3560',m:'#5f4672',am:2.3,light:'#a898ff',lo:[.8,.78,1.3],hi:[1.24,1,.78]},dusk2N:{sun:.4,gl:.44,la:2.75,s:[.4,.5,.95],cl:.7,rk:2,a:[.08,.13,.4],b:[.008,.014,.09],f:'#26356e',m:'#3f4f8e',am:2,light:'#8fa8ff',lo:[.7,.84,1.3],hi:[1.16,1.04,.95]}});
 const F=Object.fromEntries(Object.entries(LOOK).map(([k,m])=>[k,flat(m)]));
 const mix=(a,b,w,o)=>{for(let i=0;i<a.length;i++)o[i]=lerp(a[i],b[i],w);return o};
 // a day lasts about five minutes; now and then a storm blows through
 const DAY=[['day',70],['sunset',52],['night',70],['dawn',44],['day',50]],LEN=DAY.reduce((a,d)=>a+d[1],0);
-export function makeWeather({U,sun,amb,scene}){const cur=F.day.slice(),tmp=F.day.slice(),out=F.day.slice();let clock=12,storm=0,want=0,next=150,left=0,bolt=0,boltIn=5;
+export function makeWeather({U,sun,amb,scene}){const cur=F.day.slice(),tmp=F.day.slice(),out=F.day.slice(),air=F.day.slice();let clock=12,storm=0,want=0,next=150,left=0,bolt=0,boltIn=5;
   // rain: short streaks in a box that follows the camera
   const N=1800,g=new THREE.BufferGeometry(),p=new Float32Array(N*6),e=new Float32Array(N*2);for(let i=0;i<N;i++){const x=Math.random(),y=Math.random(),z=Math.random();p.set([x,y,z,x,y,z],i*6);e[i*2+1]=1}g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('e',new THREE.BufferAttribute(e,1));
   const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{t:{value:0},k:{value:0},c:{value:V()},b:{value:60}},vertexShader:'attribute float e;uniform float t,b;uniform vec3 c;varying float f;void main(){vec3 q=position;q.y-=t*1.15;q.x-=t*.12;q=fract(q-c/b)-.5;f=(1.-e*.7)*smoothstep(.5,.3,length(q));vec3 w=q*b+c;w.y+=e*b*.05;w.x+=e*b*.005;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',fragmentShader:'varying float f;uniform float k;void main(){gl_FragColor=vec4(vec3(.72,.82,1.),f*k*.7);}'}),rain=new THREE.LineSegments(g,m);rain.frustumCulled=false;rain.visible=false;scene.add(rain);
@@ -24,7 +26,7 @@ export function makeWeather({U,sun,amb,scene}){const cur=F.day.slice(),tmp=F.day
     // ride: a look the ride asks for, and how much of it
     update(dt,o){const{camPos,ride,rideW,calm,target,thunder}=o;clock=(clock+dt)%LEN;if(o.fresh&&clock>55&&clock<120)clock=55;let t=clock,i=0;while(t>DAY[i][1])t-=DAY[i++][1];const fade=ss(DAY[i][1]-14,DAY[i][1],t);mix(F[DAY[i][0]],F[DAY[(i+1)%DAY.length][0]],fade,cur);
       if(left>0){left-=dt;if(left<=0){want=0;next=140+Math.random()*160}}else if((next=o.young?Math.max(next,40):next-dt)<=0){want=1;left=34+Math.random()*16}
-      if(o.air)mix(cur,F[o.air.look],o.air.w,cur);storm+=clamp(want-storm,-dt/6,dt/6);if(storm>0){mix(cur,F.rain,storm*(DAY[i][0]==='night'?.35:.9),cur)}
+      const nk=DAY[i][0]==='night'?1-fade:DAY[(i+1)%DAY.length][0]==='night'?fade:0;if(o.air){mix(F[o.air.look],F[o.air.look+'N']||F[o.air.look],nk,air);mix(cur,air,lerp(o.air.w,.85,nk),cur)}storm+=clamp(want-storm,-dt/6,dt/6);if(storm>0){mix(cur,F.rain,storm*(DAY[i][0]==='night'?.35:.9),cur)}
       if(storm>.7&&(boltIn-=dt)<=0){boltIn=3.5+Math.random()*7;strike(target(),camPos);thunder()}
       if(bolt>0){bolt=Math.max(0,bolt-dt*3.2);bm.visible=true;bm.material.opacity=bolt>.75||bolt<.5?Math.min(1,bolt*1.4):.15}else bm.visible=false;
       U.niK.value=(DAY[i][0]==='night'?1-fade:DAY[(i+1)%DAY.length][0]==='night'?fade:0)*(1-.8*storm)*(ride?1-rideW:1);const a=ride&&rideW>0?mix(cur,F[ride]||F.day,rideW,out):cur,fl=calm?0:bolt*bolt*.9;

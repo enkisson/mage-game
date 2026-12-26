@@ -57,7 +57,7 @@ export class Builder{
     this.cone(.34*s,1.1*s,5,col,x,y,z,{...g,mul:2.2});this.cone(.2*s,.8*s,5,core,x+.05*s,y,z+.08*s,{...g,mul:4});
     this.cone(.2*s,.7*s,4,col,x+.25*s,y,z,{...g,mul:2,rz:-.25});this.cone(.18*s,.65*s,4,col,x-.22*s,y,z+.1*s,{...g,mul:2,rz:.25});this.light(x,y+.7*s,z,col,(col==='#5dff2c'?.7:1.6)*s,5+4*s)}
   torch(x,y,z,h=1.4,col){this.cyl(.07,.06,h,5,'#5a3c26',x,y,z);this.cyl(.13,.08,.18,5,'#3a3330',x,y+h-.1,z);this.flame(x,y+h,z,.42,col,col?'#eaffc0':undefined)}
-  lantern(x,y,z,s=1,col='#ffb545'){this.box(.22*s,.28*s,.22*s,col,x,y,z,{layer:'glow',mul:3.4});this.cone(.22*s,.16*s,4,'#3a2f2a',x,y+.28*s,z,{ry:.78});this.light(x,y+.15*s,z,col,.8*s,4.5*s)}
+  lantern(x,y,z,s=1,col='#ffb545'){this.box(.22*s,.28*s,.22*s,col,x,y,z,{layer:'glow',mul:3.4});this.cone(.25*s,.2*s,4,'#8a5a30',x,y+.28*s,z,{ry:.78});this.box(.3*s,.04*s,.3*s,'#d9a040',x,y+.26*s,z,{jit:.02});this.light(x,y+.15*s,z,col,.8*s,4.5*s)}
   banner(x,y,z,col,h=2.6,o={}){this.at(x,y,z,{ry:o.ry||0},()=>{this.cyl(.05,.06,h,5,'#4a3524');this.ball(.1,'#e8b84a',0,h,0,{d:0,rough:0});
     const w=o.w||.75,l=o.l||h*.55,a=V(.05,h-.1,0),b=V(.05+w,h-.18,.06),c=V(.05,h-.1-l*.5,.09),d=V(.05+w,h-.2-l*.5,.16),e=V(.05,h-.1-l,0),f=V(.05+w,h-.2-l,.05),m=V(.05+w/2,h-.1-l*.72,.05);
     for(const s of[0,.02]){for(const t of[[a,b,d],[a,d,c],[c,m,e],[c,d,m],[d,f,m]]){const q=t.map(v=>v.clone().add(V(0,0,-s)));if(s)q.reverse();this.tri(...q,col)}}
