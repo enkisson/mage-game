@@ -15,7 +15,7 @@ const BN=['#efe6d0','#e2d7bd','#f6efdf'],RK=['#a86248','#8a4c3e','#c08a62','#6e4
 const SP=line([[.7,.4,11.2],[-.9,1.9,8.7],[-.5,3.3,5.4],[.3,3.9,1.6],[.1,3.8,-2.4],[-.3,3.3,-5.6],[0,2.2,-8]]),RIB=[[5.3,2.5],[3.4,3.2],[1.4,3.7],[-.7,3.7],[-2.7,3.2],[-4.5,2.6]];
 const ribP=(i,q,k)=>{const[z,r]=RIB[i],u=SP.getPointAt(clamp((11.2-z)/19.4));const a=-.35+k*2.05;return V(u.x+q*Math.cos(a)*r*1.02,u.y+.9+Math.sin(a)*r*1.18+ .2*k,z-.5*k)};
 const WR=line([[6.2,-6,7],[5.6,-1.6,5.4],[4,4.4,3],[.4,8.2,.4],[-4.2,7.6,-3],[-7.4,3.4,-6.4],[-8.4,-2,-8.6],[-8.6,-6,-9.4]]);
-const bones={id:'bones',name:'Bone Canyon',levels:[1,8,12,18,24],L:11,z0:14,z1:-15.5,x0:0,x1:0,
+const bones={id:'bones',name:'Bone Canyon',levels:[1,6,12,18,25],looks:['Old bones', 'Goblin crossing', 'Bone village', 'Bone fortress', 'Bone palace'],L:11,z0:14,z1:-15.5,x0:0,x1:0,
   h:(x,z,l)=>{const c=z-1.2-1.4*Math.sin(x*.16),d=Math.abs(c),n=noise(x*.4,z*.4)*.6;const wide=6.2+n,step1=ss(wide+1.1,wide,d),step2=ss(wide-1.1,wide-2.1,d);return-(2.3*step1+2.6*step2)*(1-ss(24,32,Math.abs(x)))+(l>2?1.3*(1-ss(.8,3,Math.hypot(x+8.4,z+8.6))):0)},
   trail:()=>[[0,14],[1.4,12.8],[.9,11.6],null,[0,-12],[0,-15.5]],keep:(x,z)=>Math.abs(z-1.2-1.4*Math.sin(x*.16))<7.6||Math.abs(x)<4&&z<-4,
   build(B,l){const n=30;for(let i=0;i<n;i++){const k=i/(n-1);if(k>.335&&k<.41)continue;const p=SP.getPointAt(k),d=SP.getTangentAt(k),s=lerp(.6,1.15,Math.sin(PI*Math.min(1,k*1.25+.1)));B.at(p.x,p.y-(l>1&&k<.36?.42:0),p.z,{ry:Math.atan2(d.x,d.z),rx:-Math.asin(d.y)},()=>{B.cyl(.62*s,.7*s,.56,8,BN[i%3],0,-.1,-.28,{rx:PI/2,jit:.05});for(const q of[-1,1]){B.beam([q*.45*s,-.1,0],[q*1.35*s,-.05,-.12],.3*s,BN[(i+1)%3],{n:5,t2:.14*s});}B.cone(.3*s,1.1*s,5,BN[(i+2)%3],0,-.5*s,0,{rx:PI})})}
@@ -60,7 +60,7 @@ function bonesAct(A,{P},worm){return(q,p,idle)=>{const off=!!idle,c=now(),d=off?
 // From level 3 a fire giant sits in the river. It gets up, and the only way is along its arm and over its head.
 const lm=x=>1.5*Math.sin(x*.27),PIL=[[-9.9,.35,3.3],[-7.4,.65,1.7],[-10,.45,-.2]],GF=V(13.2,-2.2,-.4),LY=-.75;
 const SURF=line([[-8,LY+.25,-1.5],[-5.4,LY+.25,-2.2],[-2.2,LY+.25,.7],[1.4,LY+.25,1.9],[4.6,LY+.25,.2],[7.4,LY+.25,-.4]]);
-const lava={id:'lava',name:'The Lava River',levels:[1,9,16,21,26],L:11,z0:14,z1:-15,x0:0,x1:0,
+const lava={id:'lava',name:'The Lava River',levels:[1,6,12,18,25],looks:['Lava stream', 'Lava river', 'Burning temple', 'Temple of fire', 'Halls of the fire giant'],L:11,z0:14,z1:-15,x0:0,x1:0,
   h:(x,z,l)=>{const w=4.1+2.4*ss(6,11,x)*(1-ss(17,22,x)),d=Math.abs(z-lm(x)),e=ss(-21,-17,x)*(1-ss(24,29,x));let y=-1.9*(1-ss(w-.9,w+.7,d))*e;y+=.5*ss(w+3,w+1,d)*ss(w-.2,w+.7,d);y+=7*ss(-16,-20.5,x)*(1-ss(5.5,11,d))*ss(-27,-24,x);return y},
   trail:()=>[[0,14],[-3.4,11.4],[-7.6,8.9],[-9,6],null,[5.4,-7.4],[3.2,-11],[0,-15]],keep:(x,z)=>Math.abs(z-lm(x))<5.6+2.4*ss(6,11,x)||x<-5&&z>0&&z<8&&x>-12||x>2&&x<9&&z<0&&z>-10,
   build(B,l){const hot=(x,z,e)=>{const k=clamp(.8+.16*noise(x*.25,z*.5)-e*.62-.3*ss(.2,.75,e));const S=[[0,'#5a2018',1],[.3,'#b8380f',1.25],[.6,'#ee5f16',1.4],[1.01,'#ff7a22',1.42]];let i=0;while(S[i+1][0]<k)i++;const f=(k-S[i][0])/(S[i+1][0]-S[i][0]);return[new THREE.Color(S[i][1]).lerp(new THREE.Color(S[i+1][1]),f),lerp(S[i][2],S[i+1][2],f)]};
@@ -111,7 +111,7 @@ function lavaAct(A,{T,P},giant){const a=V(),b=V();const arm=(u,f,S,E,o)=>{const 
 // ---------- the warg camp: over the spiked fence, on to the back of a giant wolf, round the camp, over the bonfire and out through the gate.
 // From level 3 the way out is a wagon full of black powder with its fuse lit.
 const GAL=line([[-5.2,0,3.4],[-7.2,0,.4],[-5.6,0,-3.6],[-1,0,-5.4],[4,0,-4],[6.2,0,-.2],[4.6,0,3.4],[1.6,0,3.2],[0,0,0],[-.6,0,-3.4],[0,0,-7],[0,0,-11.6]]),HOP=[[.17,.24,1.3],[.4,.47,1.2],[.665,.765,2.1]],WGN=line([[8.4,2.5,3],[7.4,2.4,.4],[5,1.3,-2.2],[2.2,.35,-4.6],[.4,0,-6.8],[0,0,-9.3]]);
-const wargs={id:'wargs',name:'The Warg Camp',levels:[1,13,19,24,28],L:11,z0:14.5,z1:-16,x0:0,x1:0,
+const wargs={id:'wargs',name:'The Warg Camp',levels:[1,6,12,18,25],looks:['Warg pen', 'Warg camp', 'Warg fort', 'Warg arena', 'Warg king’s hall'],L:11,z0:14.5,z1:-16,x0:0,x1:0,
   h:(x,z,l)=>{const d=Math.hypot(x*.9,z),n=noise(x*.3,z*.3)*.4;let y=1.1*ss(9.6,11.6,d+n)*(1-ss(13,18,d))*ss(2.4,5,Math.abs(x));if(l>2)y+=2.4*(1-ss(1.5,5,Math.hypot((x-8.6)*.9,z-2.6)));return y},
   trail:()=>[[0,14.5],[1.8,12.6],[2,11],null,[0,-11.6],[0,-16]],keep:(x,z)=>Math.hypot(x*.92,z)<10.6||Math.abs(x)<2.6,
   build(B,l){const spike=(x,z,h=2.6,rx=0,rz=0)=>{const y=wargs.h(x,z,l)-.3;B.cyl(.24,.28,h,6,B.pick(W),x,y,z,{rx,rz});B.cone(.24,.7,6,'#c9a878',x+(-Math.sin(rz))*h,y+h*Math.cos(rx)*Math.cos(rz),z+Math.sin(rx)*h,{rx,rz})};

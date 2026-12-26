@@ -12,9 +12,10 @@ import {sc,BIG,makeEnv,dress,plant,house} from '../src/env.js';
 import {filmClear} from '../src/film.js';
 import {extras,pieces} from '../src/extras.js';
 import {CLIPS} from '../src/clips.js';
-import {PLACE,MARK} from './worlds.js';
+import {PLACE,MARK,levelOf} from './worlds.js';
 import {soil,grow,litter,PAVE,FARC,FART,SEA,SAND} from './biome.js';
 import {sight,vistas} from './sights.js';
+import {pieces as bits} from './pieces.js';
 import {growth} from './growth.js';import {cores,port,cot} from './cores.js';import {crown} from '../src/goblin.js';
 
 const step=(t,a)=>{let v=a[0][1];for(const[k,x]of a)if(t>=k)v=x;return v};
@@ -31,8 +32,8 @@ const grandAt=t=>t>=25,GAP=50; // open country between the gorge and the strongh
 // Where everything is. Used by the builder and by the running game, so it stays cheap and repeatable.
 // w: the world. id: which stretch (shore, end, one of the places, or the great obstacle). l: how far grown: the tier for an obstacle, the shore and the end, a level from 1 to 5 for a place.
 const NEAR=46; // open country on either side of a place, where the trail wanders
-export function layout(w,id,l=1){
-  const def=PLACE[id],i=MARK[id]??3,mark=i<3,t=def?def.levels[l-1]:l,s=mark?sc(t):2.3*BIG,grand=mark&&t>=25,X=grand?142:mark?t>=10?120:110:114,cell=grand?2.4:2,a=TURN[id]||1,Y={w,id,def,i,l,t,k:l,s,u:s/BIG,X,cell,grand,T:id==='end',L:0,hw:0,x0:0,x1:0,cx:0,cz:0,trail:[],sights:[]}; // u: the size people are drawn at
+export function layout(w,id,tier=1,g=tier){
+  const def=PLACE[id],l=levelOf(id,tier),i=MARK[id]??3,mark=i<3,t=def?g:l,s=mark?sc(t):2.3*BIG,grand=mark&&t>=25,X=grand?142:mark?t>=10?120:110:114,cell=grand?2.4:2,a=TURN[id]||1,Y={w,id,def,i,l,t,g,tier,k:l,s,u:s/BIG,X,cell,grand,T:id==='end',L:0,hw:0,x0:0,x1:0,cx:0,cz:0,trail:[],sights:[]}; // u: the size people are drawn at
   // the trail swings wide round something worth seeing on its way in, and again on its way out
   const come=(x0,z0,zs)=>{Y.sights.push({x:a*9,z:zs-24,r:10.5,k:0,a});return curve([[0,zs],[0,zs-4],[a*13,zs-7],[a*25,zs-16],[a*27,zs-28],[a*16+x0*.4,zs-38],[x0,z0+3],[x0,z0]])},go=(x1,z1,ze)=>{Y.sights.push({x:-a*8,z:ze+24,r:10.5,k:1,a:-a});return curve([[x1,z1],[x1,z1-3],[-a*15+x1*.4,ze+38],[-a*26,ze+28],[-a*24,ze+15],[-a*12,ze+7],[0,ze+4],[0,ze]])};
   const down=(z0,z)=>z0-Math.ceil((z0-z)/cell)*cell;
@@ -58,11 +59,11 @@ export function layout(w,id,l=1){
   let floor=h;if(Y.T&&t>=5){const cy=h(Y.cx,Y.cz),q=t<15?1.5:2;floor=(x,z)=>{const y=h(x,z),d=Math.hypot(x-Y.cx,z-Y.cz)/q;return Math.max(y,d<6?cy+q*(t<15?.4*clamp((4.75-d)/.4):1.5*clamp((5.95-d)/1.75)):-99)}}
   // the strip of ground the ride camera looks across while a hero walks: from the trail to where the camera hangs
   {const P=[...Y.inn.getSpacedPoints(46),...Y.out.getSpacedPoints(46)],ex=4.9*Y.u,ez=9.2*Y.u,l=ex*ex+ez*ez;Y.seen=(x,z)=>P.some(p=>{const dx=x-p.x,dz=z-p.z,k=clamp((dx*ex+dz*ez)/l);return Math.hypot(dx-ex*k,dz-ez*k)<1.6+1.6*k})}
-  const pw=t<5?1.3:t<15?1.9:2.5;return Object.assign(Y,{all,pd,e,h,floor,pw,pwAt:z=>lerp(1.7,pw,ss(0,12,edge(z))),plat:!Y.T?-1:t<5?0:t<15?7.2:12.4})}
+  const pw=g<5?1.3:g<15?1.9:2.5;return Object.assign(Y,{all,pd,e,h,floor,pw,pwAt:z=>lerp(1.7,pw,ss(0,12,edge(z))),plat:!Y.T?-1:t<5?0:t<15?7.2:12.4})}
 
 // Returns finished builders; pack.js turns them into compact buffers.
-export function build(w,id,l=1){
-  const Y=layout(w,id,l),{s,h,e,pd,pw,pwAt,sh,cx,cz,X,ZE,ZT,zs,grand,cell,def,i,t}=Y,mark=i<3,sea=id==='shore',out=[],gobs=out.gobs=[],salt=[...id].reduce((n,c)=>n*31+c.charCodeAt(0)|0,7)%9e4;
+export function build(w,id,tier=1,g=tier){
+  const Y=layout(w,id,tier,g),{l,s,h,e,pd,pw,pwAt,sh,cx,cz,X,ZE,ZT,zs,grand,cell,def,i,t}=Y,mark=i<3,sea=id==='shore',out=[],gobs=out.gobs=[],salt=[...id].reduce((n,c)=>n*31+c.charCodeAt(0)|0,7)%9e4;
   const mk=seed=>{const B=new Builder(seed+(mark?0:salt%997));B.lite=B.nh=B.play=true;B.film=i===0?t>=20?'gorge':undefined:grand?i===2?'tree':'goblin':undefined;B.gobs=gobs;B.gs=.72;out.push(B);return B};
   // ground: fine near the trail, coarser towards the edges
   const xs=[0];{const fine=grand?56:48;while(xs.at(-1)<X)xs.push(Math.min(X+cell,xs.at(-1)+cell*(1+Math.max(0,xs.at(-1)-fine)*.022)));for(const x of xs.slice(1,-1))xs.unshift(-x);xs.unshift(-X)}
@@ -71,35 +72,35 @@ export function build(w,id,l=1){
     terrain(B,{x0:-X,x1:X+cell,z0:ZE,z1:sea?ZE+Math.ceil((ZT-ZE)/cell+1)*cell:ZT,step:cell,xs,h,col,cut});
     for(const[zs,i]of sea?[[Y.ze,0]]:Y.T?[[Y.zs,1]]:[[Y.zs,1],[Y.ze,0]])for(let n=0;n<xs.length-1;n++){const x=xs[n],x2=xs[n+1],a=V(x,h(x,zs)-.015,zs),b=V(x2,h(x2,zs)-.015,zs),c=col(x,a.y,zs,1);let p=a,q=b;for(const[dy,dz]of[[-.14,.9],[-3,.3]]){const D=V(0,dy,i?dz:-dz),e=p.clone().add(D),f=q.clone().add(D);if(i){B.tri(p,e,q,c);B.tri(q,e,f,c)}else{B.tri(p,q,e,c);B.tri(q,f,e,c)}p=e;q=f}}}
   // the obstacle
-  {const B=mk(11);B.drop=true;if(def)B.at(0,0,0,{s},()=>def.build(B,l));else if(i===0){B.at(0,0,0,{s},()=>gorge(B,t,{X:X/s,face:true}));if(grand)CLIPS.gorge.set(B,{G:[0,0],s})}else if(i===2)B.at(0,0,0,{s},()=>elder(B,t));else if(i===1)B.at(0,0,0,{s},()=>{gob(B,t===24?23:t);if(!grand)yard(B,t)})}
+  {const B=mk(11);B.drop=true;if(def)B.at(0,0,0,{s},()=>{def.build(B,def.own?tier:l);if(!def.own)pads(B,Y)});else if(i===0){B.at(0,0,0,{s},()=>gorge(B,t,{X:X/s,face:true}));if(grand)CLIPS.gorge.set(B,{G:[0,0],s})}else if(i===2)B.at(0,0,0,{s},()=>elder(B,t));else if(i===1)B.at(0,0,0,{s},()=>{gob(B,t===24?23:t);if(!grand)yard(B,t)})}
   const clear=(x,z)=>grand&&(i===2?filmClear('tree',-24+x/s*2.8,-155+z/s*2.8):i?filmClear('goblin',24+x/s*2.8,-60+z/s*2.8):filmClear('gorge',x/s*2.8,28+z/s*2.8));
   // what this tier has built around it (src/extras.js), kept clear of the way the film route takes
   const skip=p=>grand&&(clear((p.x-p.r)*s,p.z*s)||clear((p.x+p.r)*s,p.z*s)||clear(p.x*s,(p.z-p.r)*s)||clear(p.x*s,(p.z+p.r)*s)||clear(p.x*s,p.z*s))||pd(p.x*s,p.z*s)<p.r*s*.8+pw,spots=mark?pieces(i,t).filter(p=>p.r&&!skip(p)):[];
-  let grown=[];if(def){const B=mk(13);B.drop=true;B.at(0,0,0,{s},()=>{const c=cores(B,Y,l);grown=[...c,...growth(B,Y,l,c)]});spots.push(...grown)}
+  let grown=[];if(def){const B=mk(13);B.drop=true;B.at(0,0,0,{s},()=>{const c=cores(B,Y,l);grown=[...c,...growth(B,Y,l,c)];grown.push(...bits(B,Y,tier,grown))});spots.push(...grown)}
   if(mark){const B=mk(17);B.drop=true;B.at(0,0,0,{s},()=>extras(B,i,t,(x,z)=>h(x*s,z*s)/s,skip))}
-  if(Y.zw){spots.push({x:0,z:Y.zw/s,r:(t<10?11:12.5)/s});(i===2?glade:wayside)(mk(19),Y,t)}
+  if(Y.zw){spots.push({x:0,z:Y.zw/s,r:(g<10?11:12.5)/s});(i===2?glade:wayside)(mk(19),Y,g)}
   // what the trail winds round, and what stands further off
   {const B=mk(21);B.drop=true;for(const q of Y.sights){spots.push({x:q.x/s,z:q.z/s,r:q.r/s});if(!(sea&&port(B,Y,q)))sight(B,Y,q)}const V=vistas(B,Y,(x,z,r)=>pd(x,z)>r+6&&!grown.some(q=>Math.hypot(x-q.x*s,z-q.z*s)<r+q.r*s)&&!Y.sights.some(q=>Math.hypot(x-q.x,z-q.z)<r+q.r)&&!(def&&Math.hypot(x*.8,z)<s*(def.z0+1)+r)&&!(mark&&(i?Math.hypot(x,z)<s*(Y.L+6)+r:Math.abs(z)<s*(Y.hw+4)+r))&&!clear(x,z));for(const q of V)spots.push({x:q.x/s,z:q.z/s,r:q.r/s})}
   // houses first, so nothing grows through their roofs
-  const H=!sea?[]:[[10,-9,-.4],[-10,-9.5,.5],[17,-11,-.5],[-17.5,-10.5,.4],[24.5,-11,-.4],[-25.5,-11.5,.3],[32,-12.5,-.5],[-33,-12,.4]].slice(0,t<5?1:t<10?3:t<20?6:8).map(([x,d,r])=>[x,Y.shore+d,r]).filter(([x,z])=>pd(x,z)>5.4);
+  const H=!sea?[]:[[10,-9,-.4],[-10,-9.5,.5],[17,-11,-.5],[-17.5,-10.5,.4],[24.5,-11,-.4],[-25.5,-11.5,.3],[32,-12.5,-.5],[-33,-12,.4]].slice(0,1+Math.floor(g/3.6)).map(([x,d,r])=>[x,Y.shore+d,r]).filter(([x,z])=>pd(x,z)>5.4);
   const ok=(x,z,m=0)=>{if(z<ZE+1||z>ZT-1)return false;if(spots.some(p=>Math.hypot(x-p.x*s,z-p.z*s)<p.r*s+Math.max(0,m)))return false;if(m>-5&&H.some(a=>Math.hypot(x-a[0],z-a[1])<4.4+Math.max(0,m)))return false;if(clear(x,z)||i===0&&t>=20&&!grand&&Math.abs(x)<s*3.8&&z<-s*7&&z>-s*19.5)return false;if(def&&def.keep(x/s,z/s,l))return false;if(m<-5)return true;if(pd(x,z)<=pwAt(z)+1+m||m>.4&&Y.seen(x,z))return false; // no trees between the ride camera and the trail
     if(sea)return z<sh(x)-10;if(i===0)return Math.abs(z)>s*Y.hw+2&&!(Math.abs(x)<s*5&&Math.abs(z)<s*(t>=20?9:Y.L+2.2));if(def)return!(m>.4&&Math.hypot(x*.85,z)<s*(def.z0-2.5));
     if(i===2&&Math.hypot(x,z)<s*(Y.L+(t<5?2:grand?3:3.4)))return false;if(i===1&&!grand&&(Math.max(Math.abs(x),Math.abs(z))<s*(Y.L+2.6)||Math.abs(x)<s*(t<5?2.4:5.4)&&z<s*(Y.L+14)&&z>-s*(Y.L+16)))return false;return!Y.T||Math.hypot(x-cx,z-cz)>10};
   if(mark){const B=mk(23);dress(B,e,h,ok,{half:X,cz:0,xr:i?0:X-4,norain:true,pd})}
   // paving and lamps
   {const B=mk(31),P=[...Y.inn.getSpacedPoints(76),...Y.out.getSpacedPoints(76)];
-    P.forEach((p,j)=>{const d=p.z;if(t<10||sea&&p.z>Y.shore-9||Y.T&&Math.hypot(p.x-cx,p.z-cz)<Y.plat)return;const a=P[Math.max(0,j-1)],b=P[Math.min(P.length-1,j+1)],ry=Math.atan2(b.x-a.x,b.z-a.z),nx=Math.cos(ry),nz=-Math.sin(ry);for(let q=-2;q<=2;q++)if(B.R()<.72){const x=p.x+nx*(q*.95+B.r(-.15,.15)),z=d+nz*q*.95;B.box(B.r(.7,1.15),.1,B.r(.5,.85),B.pick(PAVE[w]),x,h(x,z)+.02,z,{ry:ry+B.r(-.4,.4)})}
+    P.forEach((p,j)=>{const d=p.z;if(g<10||sea&&p.z>Y.shore-9||Y.T&&Math.hypot(p.x-cx,p.z-cz)<Y.plat)return;const a=P[Math.max(0,j-1)],b=P[Math.min(P.length-1,j+1)],ry=Math.atan2(b.x-a.x,b.z-a.z),nx=Math.cos(ry),nz=-Math.sin(ry);for(let q=-2;q<=2;q++)if(B.R()<.72){const x=p.x+nx*(q*.95+B.r(-.15,.15)),z=d+nz*q*.95;B.box(B.r(.7,1.15),.1,B.r(.5,.85),B.pick(PAVE[w]),x,h(x,z)+.02,z,{ry:ry+B.r(-.4,.4)})}
       if(j%14===7&&!(grand&&!i&&Math.abs(d-Y.z1)<7))for(const q of[-1,1]){const x=p.x+nx*(pw+1.1)*q,z=d+nz*(pw+1.1)*q,y=h(x,z);if(pd(x,z)<pw+.8)continue;B.box(.6,.4,.6,C.stoneD,x,y,z);B.box(.3,2.4,.3,w===1?'#5c4a48':C.stone,x,y,z);B.lantern(x,y+2.4,z,2,w===2?'#8ff0ff':w?'#ff7a3a':undefined)}})}
   // where the film flies low, only small things grow: flowers and grass by the gorge, bones and broken spears by the citadel
   if(grand){const B=mk(43);for(let j=0;j<(i?900:1700);j++){B.R=rng(j*157+11+i*3e5);const x=B.r(-70,70),z=B.r(ZE+4,ZT-1);if(!clear(x,z)||pd(x,z)<=pwAt(z)+1||!i&&Math.abs(z)<s*Y.hw+2||i&&Math.hypot(x/s,z/s+1.8)<11||e.b(x,z)>.5&&!i)continue;litter(B,w,x,h(x,z),z,B.R())}}
   // the edge of a young trail: wheel ruts, pebbles and tufts, until the paving comes
   {const B=mk(37),peb=[['#cdb98f','#a8a294','#8f8a80'],['#d9b48c','#8a6250','#5c4a4c'],['#d8cfe8','#8f88b4','#6a739c']][w],gr=[['#8dbb55','#6fa347','#a9cc62'],['#c98a4c','#a8703e','#d9a868'],['#4fae96','#3a8f86','#74c8b4']][w],rut=['#c09a63','#cfa878','#978bb0'][w];
     for(const C2 of[Y.inn,Y.out])C2.getSpacedPoints(150).forEach((p,j,P)=>{B.R=rng(j*53+19+salt*3+(C2===Y.out?9e3:0));if(j===P.length-1||sea&&p.z>Y.shore-9||Y.T&&Math.hypot(p.x-cx,p.z-cz)<Y.plat)return;const b=P[j+1],a=p,ry=Math.atan2(b.x-a.x,b.z-a.z),nx=Math.cos(ry),nz=-Math.sin(ry),L=Math.hypot(b.x-a.x,b.z-a.z);
-      if(t<10&&j%5!==3)for(const q of[-1,1]){const x=(a.x+b.x)/2+nx*q*.62,z=(a.z+b.z)/2+nz*q*.62;B.box(.2,.05,L*.92,rut,x,h(x,z)+.03,z,{ry})}
-      for(let k=0;k<(t<10?2:j%2);k++){const q=B.R()<.5?-1:1,o=pw*B.r(.72,1.02)+.5*B.R(),x=p.x+nx*q*o+B.r(-.6,.6),z=p.z+nz*q*o+B.r(-.6,.6);if(pd(x,z)<pwAt(z)*.6)continue;const y=h(x,z);if(B.R()<.45)for(let i=0;i<(t<10?2:1);i++)B.ball(B.r(.13,.32),peb[(j+i+k)%3],x+B.r(-.5,.5),y+.04,z+B.r(-.5,.5),{d:0,sq:[1.2,.6,1]});else for(let i=0;i<3;i++)B.cone(.09,B.r(.35,.75),3,gr[(i+j)%3],x+B.r(-.3,.3),y,z+B.r(-.3,.3),{rx:B.r(-.35,.35),rz:B.r(-.35,.35)})}})}
+      if(g<10&&j%5!==3)for(const q of[-1,1]){const x=(a.x+b.x)/2+nx*q*.62,z=(a.z+b.z)/2+nz*q*.62;B.box(.2,.05,L*.92,rut,x,h(x,z)+.03,z,{ry})}
+      for(let k=0;k<(g<10?2:j%2);k++){const q=B.R()<.5?-1:1,o=pw*B.r(.72,1.02)+.5*B.R(),x=p.x+nx*q*o+B.r(-.6,.6),z=p.z+nz*q*o+B.r(-.6,.6);if(pd(x,z)<pwAt(z)*.6)continue;const y=h(x,z);if(B.R()<.45)for(let i=0;i<(g<10?2:1);i++)B.ball(B.r(.13,.32),peb[(j+i+k)%3],x+B.r(-.5,.5),y+.04,z+B.r(-.5,.5),{d:0,sq:[1.2,.6,1]});else for(let i=0;i<3;i++)B.cone(.09,B.r(.35,.75),3,gr[(i+j)%3],x+B.r(-.3,.3),y,z+B.r(-.3,.3),{rx:B.r(-.35,.35),rz:B.r(-.35,.35)})}})}
   // plants keep their places from tier to tier
-  {const B=mk(41);B.far=(x,z)=>pd(x,z)>20;const n=(ZT-ZE)*[2.7,1.5,1.9][w]*(X/114)*(t<15?1:t<20?[.95,.82,.85][w]:[.85,.62,.66][w]);for(let j=0,c=0;j<7500&&c<n;j++){B.R=rng(j*97+13+salt*7);const x=B.r(-142,142),z=B.r(ZE,ZT);if(Math.abs(x)>X-2||!ok(x,z,mark&&i&&grand?4:1.4)||pd(x,z)>13&&noise(x*.036+3,z*.036-7+salt%50)>(w===1?.05:.2)||i===1&&!grand&&Math.max(Math.abs(x),Math.abs(z))<s*(Y.L+4.6))continue;grow(B,w,e,x,h(x,z)-.15,z,B.r(1.3,2.25)*(pd(x,z)<8?.75:1));c++}
-    for(let j=0,m=t<15?560:t<20?460:330;j<m;j++){B.R=rng(j*131+7+salt*5);const x=B.r(-62,62),z=B.r(ZE+3,sea?Y.shore-9:ZT-1);if(!ok(x,z,0)||e.b(x,z)>.5)continue;litter(B,w,x,h(x,z),z,B.R())}}
+  {const B=mk(41);B.far=(x,z)=>pd(x,z)>20;const d5=Math.max(t,g),n=(ZT-ZE)*[2.7,1.5,1.9][w]*(X/114)*(d5<15?1:d5<20?[.95,.82,.85][w]:[.85,.62,.66][w]);for(let j=0,c=0;j<7500&&c<n;j++){B.R=rng(j*97+13+salt*7);const x=B.r(-142,142),z=B.r(ZE,ZT);if(Math.abs(x)>X-2||!ok(x,z,mark&&i&&grand?4:1.4)||pd(x,z)>13&&noise(x*.036+3,z*.036-7+salt%50)>(w===1?.05:.2)||i===1&&!grand&&Math.max(Math.abs(x),Math.abs(z))<s*(Y.L+4.6))continue;grow(B,w,e,x,h(x,z)-.15,z,B.r(1.3,2.25)*(pd(x,z)<8?.75:1));c++}
+    for(let j=0,m=Math.max(t,g)<15?560:Math.max(t,g)<20?460:330;j<m;j++){B.R=rng(j*131+7+salt*5);const x=B.r(-62,62),z=B.r(ZE+3,sea?Y.shore-9:ZT-1);if(!ok(x,z,0)||e.b(x,z)>.5)continue;litter(B,w,x,h(x,z),z,B.R())}}
   // what goblins leave around their camp: stumps, felled trunks, torches, skull poles, bones and scorched earth, more of it with every tier
   if(i===1&&!grand){const B=mk(47);B.drop=true;const n=34+t*4,R0=s*(Y.L+(t<5?1.5:3));const put=[];for(let j=0,c=0;j<1400&&c<n;j++){B.R=rng(j*173+29);const a=B.r(0,6.283),d=R0*B.r(.8,1.05)+B.R()**1.8*26,x=Math.cos(a)*d,z=Math.sin(a)*d;if(!ok(x,z,.4)||put.some(p=>Math.hypot(p[0]-x,p[1]-z)<6.5))continue;put.push([x,z]);c++;const y=h(x,z),q=B.R(),w=B.r(2.3,3.2);
       if(q<.3){B.cyl(.42*w,.6*w,.7*w,7,'#6b4a30',x,y-.1,z,{jit:.08});B.cyl(.4*w,.4*w,.06,7,'#d9b27c',x,y+.6*w,z);if(B.R()<.4){B.beam([x,y+.75*w,z],[x+.75*w,y+1.35*w,z+.2],.12,C.woodD);B.box(.12,.5*w,.4*w,'#c9cdd6',x+.05,y+.5*w,z,{layer:'metal'})}}
@@ -111,6 +112,9 @@ export function build(w,id,l=1){
   if(sea)harbour(mk(53),Y,t,H);if(Y.T)treasure(mk(61),Y,t);
   bury(out);out.far=far(Y,i,t);return out}
 
+// where a place throws its heroes into the air, and the rockets that see them off
+const pads=(B,{def,w,t})=>{const c=['#c25a3f','#7a3c28','#ff6fa8'][w],d=['#f0b93c','#ff8a2e','#8ff0ff'][w],z=def.z0,x=def.x0||0,z1=def.z1+1.4,x1=def.x1||0;B.cyl(1.05,1.2,.16,12,['#8a5d38','#4b3a40','#c9c4e0'][w],x,-.06,z);B.cyl(.86,.92,.1,12,c,x,.1,z);B.cyl(.5,.5,.05,12,d,x,.2,z,{layer:'glow',mul:1.2});for(let k=0;k<8;k++){const a=k/8*6.283;B.ball(.09,d,x+Math.cos(a)*1.02,.14,z+Math.sin(a)*1.02,{d:0})}
+  for(const q of[-1,1])for(let k=0;k<3;k++){const X=x1+q*(1.55+k*.34),Z=z1+(k%2)*.4;B.cyl(.05,.05,.5,4,'#6b4730',X,0,Z);B.cyl(.11,.11,.5,6,[c,'#fff3dc',d][k],X,.42,Z);B.cone(.15,.26,6,d,X,.92,Z)}};
 // Throws away what can never be seen: anything wholly under the ground, and undersides that rest on it.
 function bury(out){const N=340,O=170,low=new Float32Array(N*N).fill(-1e9),g=out[0].L.solid.p,at=(x,z)=>{const i=Math.floor(x)+O,j=Math.floor(z)+O+20;return i<0||j<0||i>=N||j>=N?-1:j*N+i};
   for(let i=0;i<g.length;i+=9){const y=Math.min(g[i+1],g[i+4],g[i+7]),x0=Math.floor(Math.min(g[i],g[i+3],g[i+6])),x1=Math.floor(Math.max(g[i],g[i+3],g[i+6])),z0=Math.floor(Math.min(g[i+2],g[i+5],g[i+8])),z1=Math.floor(Math.max(g[i+2],g[i+5],g[i+8]));for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){const k=at(x,z);if(k>=0)low[k]=low[k]<-1e8?y:Math.min(low[k],y)}}

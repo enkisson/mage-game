@@ -155,3 +155,4 @@ function treeList(t){const D=dims(t),L=t<5?4:D.R*1.75+(t<10?4:4.5),A=[],add=(fro
 export const pieces=(i,t)=>!t?[]:i===2?treeList(t):i?holdList(t):gorgeList(t);
 // g: ground height in obstacle units
 export function extras(B,i,t,g,skip){for(const p of pieces(i,t)){if(skip&&p.r&&skip(p))continue;B.at(p.x,p.y??g(p.x,p.z)-.05,p.z,{ry:p.ry||0,s:p.s||1},()=>p.fn(B))}}
+export const KIT={hut,blocks,planks,logs,crane,lampPost,rtower,obelisk,crystals,fountain,barricade,cage,pen,siege,circle,crag,tusk,gazebo,capHut,stones,nest};

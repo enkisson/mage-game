@@ -32,7 +32,7 @@ const SIGHT=[[ // the green valley
   (B,t)=>{wisp(B,0,0,0,3.1);for(let k=0;k<10;k++){const a=k/10*TAU;B.lantern(Math.cos(a)*4.4,1.4+.9*(k%3),Math.sin(a)*4.4,1.5,k%2?'#8ff0ff':'#ffd0f4');B.beam([Math.cos(a)*4.4,1.6+.9*(k%3),Math.sin(a)*4.4],[Math.cos(a)*1.4,8.6,Math.sin(a)*1.4],.04,'#7f86b8',{n:3})}},
 ]];
 const SALT={shore:0,mill:0,tower:2,mine:4,gorge:3,end:1,bones:1,lava:3,wargs:2,hold:0,caps:2,moon:1,webs:3,tree:4};
-export function sight(B,Y,q){const L=SIGHT[Y.w],f=L[(SALT[Y.id]+q.k*(Y.id==='shore'?1:2)+(q.k&&Y.id==='gorge'?1:0))%L.length];B.at(q.x,Y.h(q.x,q.z),q.z,{s:q.r/8.6,ry:q.a>0?.35:-.35},()=>f(B,Y.t))}
+export function sight(B,Y,q){const L=SIGHT[Y.w],f=L[(SALT[Y.id]+q.k*(Y.id==='shore'?1:2)+(q.k&&Y.id==='gorge'?1:0))%L.length];B.at(q.x,Y.h(q.x,q.z),q.z,{s:q.r/8.6,ry:q.a>0?.35:-.35},()=>f(B,Y.g))}
 // ---- far off to the sides: r is how much room it takes
 const VISTA=[[
   [15,(B,s)=>{const c=ST;B.rock(9,C.rock,0,-3,0);B.rock(6.5,C.rockD,6,-2,3);B.rock(6,C.rock,-6,-2,-2);for(const[x,z,h,r]of[[-4,-2,11,2.3],[4.5,1,8,2],[1,-4,15,2.7]]){B.cyl(r*.92,r,h,10,c[0],x,2,z,{jit:.05});B.cone(r*1.25,r*1.7,10,x>4?'#3f6a9a':'#a8453a',x,2+h,z);for(const y of[.4,.7])B.box(.6,1,.2,'#ffcf6b',x,2+h*y,z+r*.97,{layer:'glow',mul:1.8})}B.box(7,5,1.4,c[1],0,2,1.6);B.banner(1,18.5,-4,'#2f6fd8',4)}], // a castle on a crag
@@ -51,4 +51,4 @@ const VISTA=[[
   [13,(B,s)=>{for(const[x,z,h,r]of[[0,-3,19,8],[-7,-1,13,6],[7,-2,15,6]])B.cone(r,h,7,'#4a5684',x,-1.5,z,{jit:.1});B.at(1.2,0,1.2,{ry:-PI/2},()=>moonfall(B,0,0,12.6,.2,3,4.4));B.at(1.2,0,8,{},()=>{pool(B,4.4,'#4fd8e8','#a8f4ff',.12,.8);edgeRocks(B,4.6,['#56608a','#6a739c'],14)});B.light(1,4,7,'#8ff4ff',2.4,18)}],
 ]];
 // finds room for up to four of them, two to a side, and gives back where they stand
-export function vistas(B,Y,free){const L=VISTA[Y.w],out=[],n0=SALT[Y.id]*3,z0=Y.ZE+16,z1=(Y.id==='shore'?0:Y.ZT)-14;let n=0;for(let k=0;k<4;k++){const side=k%2?1:-1;for(let j=0;j<18;j++){const[r,f]=L[(n0+n+j%2)%L.length],x=side*lerp(42,Y.X-r-4,hash(k,j,n0+3)),z=lerp(z0,z1,(k<2?.25:.75)+(hash(j,k,n0+9)-.5)*.5);if(Math.abs(x)+r>Y.X-1||!free(x,z,r)||out.some(q=>Math.hypot(q.x-x,q.z-z)<r+q.r+4))continue;out.push({x,z,r});B.at(x,Y.h(x,z)-.4,z,{ry:side>0?-.35:.35},()=>f(B));n++;break}}return out}
+export function vistas(B,Y,free){const L=VISTA[Y.w],out=[],n0=SALT[Y.id]*3,z0=Y.ZE+16,z1=(Y.id==='shore'?0:Y.ZT)-14;let n=0;for(let k=0;k<Math.min(6,2+Math.floor(Y.g/5));k++){const side=k%2?1:-1;for(let j=0;j<18;j++){const[r,f]=L[(n0+n+j%2)%L.length],x=side*lerp(42,Y.X-r-4,hash(k,j,n0+3)),z=lerp(z0,z1,(k%4<2?.25:.75)+(hash(j,k,n0+9)-.5)*.5);if(Math.abs(x)+r>Y.X-1||!free(x,z,r)||out.some(q=>Math.hypot(q.x-x,q.z-z)<r+q.r+4))continue;out.push({x,z,r});B.at(x,Y.h(x,z)-.4,z,{ry:side>0?-.35:.35},()=>f(B));n++;break}}return out}

@@ -1,29 +1,43 @@
-// The three worlds: which places lie along the trail, which thrills there are and at which tier each can be bought.
-// A thrill belongs to a place (leg). A place that is not the great obstacle appears once its first thrill is owned.
+// The three worlds. Each has five paths to upgrade: the land itself (road, harbour, scenery, treasure) and four obstacles, each with tiers and thrills of its own.
+// One obstacle is there from the start; the other three open for gold once it has reached a certain tier.
 import {PLACES1} from './places1.js';import {PLACES2} from './places2.js';import {PLACES3} from './places3.js';
 export const PLACE=Object.fromEntries([...PLACES1,...PLACES2,...PLACES3].map(p=>[p.id,p]));
 export const MARK={gorge:0,hold:1,tree:2};
-const T=(at,leg,name,does,opens=0)=>({at,leg,name,does,opens});
+const T=(at,name,does)=>({at,name,does}),G=(leg,L)=>L.map(q=>({...q,leg}));
+const world=(o,great,spots)=>({...o,thrills:G(o.mark,great),spots:Object.fromEntries(Object.entries(spots).map(([id,[at,thrills]])=>[id,{at,thrills:G(id,thrills)}]))});
+// spots: the tier the first obstacle has to reach before this one can open, and its thrills
 export const WORLDS=[
-  {name:'River Gorge',short:'Gorge',mark:'gorge',order:['shore','mill','tower','mine','gorge','end'],title:'The gorge',thrills:[
-    T(1,'gorge','Running leap','See {n} running leaps'),T(2,'mill','The Old Mill','Send {n} heroes down the log flume',1),T(3,'gorge','Big splash','Splash {n} adventurers'),T(5,'gorge','Outrun the collapse','Outrun the collapse {n} times'),
-    T(6,'tower','The Fallen Watchtower','Ride the falling tower {n} times',1),T(8,'gorge','Eagle lift','Fly {n} heroes by eagle'),T(9,'mine','The Crystal Mine','Send {n} runaway mine carts',1),T(11,'gorge','Geyser launch','Launch {n} heroes off the geyser'),
-    T(12,'mill','Over the falls','Send {n} barrels over the falls'),T(14,'gorge','Under the serpent','Ride the serpent {n} times'),T(16,'tower','The stone giant wakes','Have {n} heroes thrown by the giant'),T(17,'gorge','Scale the gate','Scale the gate {n} times'),
-    T(19,'mine','Troll on the tracks','Smash through the troll {n} times'),T(20,'gorge','Leap of faith','Send {n} heroes down the zip line'),T(30,'gorge','Final boss: Old Fathom','Beat Old Fathom {n} times')]},
-  {name:'Volcanic Badlands',short:'Badlands',mark:'hold',order:['shore','bones','lava','wargs','hold','end'],title:'The badlands',thrills:[
-    T(1,'hold','Leap the campfire','Leap the fire {n} times'),T(2,'bones','Bone Canyon','Send {n} heroes through Bone Canyon',1),T(3,'hold','Storm of arrows','Dodge the arrows {n} times'),T(5,'hold','Under the war beast','Slide under the beast {n} times'),
-    T(6,'lava','The Lava River','Surf the lava {n} times',1),T(8,'hold','Goblin bounce','Bounce off goblins {n} times'),T(9,'wargs','The Warg Camp','Ride {n} wargs out of camp',1),T(11,'hold','Catapult launch','Catapult {n} heroes'),
-    T(12,'bones','The great worm','Outrun the great worm {n} times'),T(14,'hold','Troll toss','Get tossed by the troll {n} times'),T(16,'lava','The fire giant','Escape the fire giant {n} times'),T(17,'hold','Chased by explosions','Outrun the explosions {n} times'),
-    T(19,'wargs','Powder wagon','Blow up {n} powder wagons'),T(20,'hold','Dodge the green fire','Dodge the green fire {n} times'),T(30,'hold','Final boss: Grumgar','Beat Grumgar {n} times')]},
-  {name:'Glowing Forest',short:'Forest',mark:'tree',order:['shore','caps','moon','webs','tree','end'],title:'The forest',thrills:[
-    T(1,'tree','Vine swing','Swing {n} heroes on the vine'),T(2,'caps','Mushroom Heights','Send {n} heroes up the mushrooms',1),T(3,'tree','Mushroom bounce','Bounce off the toadstools {n} times'),T(5,'tree','Race up the stair','Race up the stair {n} times'),
-    T(6,'moon','The Moonwater','Cross the Moonwater {n} times',1),T(8,'tree','Treehouse leap','Leap through the treehouses {n} times'),T(9,'webs','The Spider Ruins','Get {n} heroes past the spiders',1),T(11,'tree','Carried by fireflies','Send {n} heroes up with the fireflies'),
-    T(12,'caps','Ride the great moth','Ride the great moth {n} times'),T(14,'tree','Dive into the glowing pool','Dive into the pool {n} times'),T(16,'moon','The river dragon','Ride the river dragon {n} times'),T(17,'tree','Blown sky high','Blow {n} heroes sky high'),
-    T(19,'webs','The spider queen','Slip past the spider queen {n} times'),T(20,'tree','Floating islands','Hop the floating islands {n} times'),T(30,'tree','Final boss: Umbra','Beat Umbra {n} times')]}];
-export const BAND=[1,5,10,15,20,25],band=t=>BAND.filter(b=>b<=t).at(-1)||1;
-// how far a place has grown when its world stands at tier t: the tier itself for the great obstacle, a level from 1 to 5 for the others
-export const levelOf=(id,t)=>id in MARK?t:PLACE[id]?Math.max(1,PLACE[id].levels.filter(b=>b<=t).length):band(t);
-// how many of a place's own thrills are owned
-export const ownOf=(w,id,n)=>{let c=0;for(const q of WORLDS[w].thrills.slice(0,n))if(q.leg===id)c++;return c};
-export const legsOf=(w,t,n)=>WORLDS[w].order.filter(id=>!PLACE[id]||ownOf(w,id,n)>0).map(id=>({id,l:levelOf(id,t),n:ownOf(w,id,n)}));
-export const NEEDS=WORLDS.map(w=>w.thrills.map(t=>t.at));
+  world({name:'River Gorge',short:'Gorge',mark:'gorge',main:'Gorge Bridge',order:['shore','mill','tower','mine','gorge','end'],title:'The gorge',
+    land:[[1,'Footpath'],[5,'Fishing village'],[10,'Paved road'],[15,'Market harbour'],[20,'Royal road'],[25,'Harbour city'],[30,'Golden coast']]},[
+    T(1,'Running leap','See {n} running leaps'),T(3,'Big splash','Splash {n} adventurers'),T(5,'Outrun the collapse','Outrun the collapse {n} times'),T(8,'Eagle lift','Fly {n} heroes by eagle'),T(11,'Geyser launch','Launch {n} heroes off the geyser'),
+    T(14,'Under the serpent','Ride the serpent {n} times'),T(17,'Scale the gate','Scale the gate {n} times'),T(20,'Leap of faith','Send {n} heroes down the zip line'),T(30,'Final boss: Old Fathom','Beat Old Fathom {n} times')],{
+    mill:[2,[T(3,'Haystack launch','Launch {n} heroes off the haystack'),T(7,'Harvest fireworks','Send {n} heroes through the fireworks'),T(12,'Over the falls','Send {n} barrels over the falls')]],
+    tower:[5,[T(3,'Catapult start','Fire {n} heroes from the catapult'),T(7,'Signal rockets','Set off the signal rockets {n} times'),T(12,'The stone giant wakes','Have {n} heroes thrown by the giant')]],
+    mine:[9,[T(3,'Blasting powder','Blast {n} heroes into the air'),T(7,'Crystal burst','Burst the crystals {n} times'),T(12,'Troll on the tracks','Smash through the troll {n} times')]]}),
+  world({name:'Volcanic Badlands',short:'Badlands',mark:'hold',main:'Goblin Stronghold',order:['shore','bones','lava','wargs','hold','end'],title:'The badlands',
+    land:[[1,'Dusty track'],[5,'Goblin trading post'],[10,'Obsidian road'],[15,'Iron harbour'],[20,'Road of fire'],[25,'Black port'],[30,'Dragon coast']]},[
+    T(1,'Leap the campfire','Leap the fire {n} times'),T(3,'Storm of arrows','Dodge the arrows {n} times'),T(5,'Under the war beast','Slide under the beast {n} times'),T(8,'Goblin bounce','Bounce off goblins {n} times'),T(11,'Catapult launch','Catapult {n} heroes'),
+    T(14,'Troll toss','Get tossed by the troll {n} times'),T(17,'Chased by explosions','Outrun the explosions {n} times'),T(20,'Dodge the green fire','Dodge the green fire {n} times'),T(30,'Final boss: Grumgar','Beat Grumgar {n} times')],{
+    bones:[2,[T(3,'Bone drum launch','Launch {n} heroes off the bone drum'),T(7,'Goblin fireworks','Send {n} heroes through the fireworks'),T(12,'The great worm','Outrun the great worm {n} times')]],
+    lava:[5,[T(3,'Steam vent','Blow {n} heroes sky high'),T(7,'Shower of sparks','Set off the shower of sparks {n} times'),T(12,'The fire giant','Escape the fire giant {n} times')]],
+    wargs:[9,[T(3,'War drum bounce','Bounce {n} heroes off the war drum'),T(7,'Stolen rockets','Set off the stolen rockets {n} times'),T(12,'Powder wagon','Blow up {n} powder wagons')]]}),
+  world({name:'Glowing Forest',short:'Forest',mark:'tree',main:'Giant Tree',order:['shore','caps','moon','webs','tree','end'],title:'The forest',
+    land:[[1,'Mossy path'],[5,'Lantern village'],[10,'Elven road'],[15,'Moonlit harbour'],[20,'Crystal road'],[25,'Elven haven'],[30,'Shore of stars']]},[
+    T(1,'Vine swing','Swing {n} heroes on the vine'),T(3,'Mushroom bounce','Bounce off the toadstools {n} times'),T(5,'Race up the stair','Race up the stair {n} times'),T(8,'Treehouse leap','Leap through the treehouses {n} times'),T(11,'Carried by fireflies','Send {n} heroes up with the fireflies'),
+    T(14,'Dive into the glowing pool','Dive into the pool {n} times'),T(17,'Blown sky high','Blow {n} heroes sky high'),T(20,'Floating islands','Hop the floating islands {n} times'),T(30,'Final boss: Umbra','Beat Umbra {n} times')],{
+    caps:[2,[T(3,'Toadstool launch','Launch {n} heroes off the toadstool'),T(7,'Burst of spores','Set off the spores {n} times'),T(12,'Ride the great moth','Ride the great moth {n} times')]],
+    moon:[5,[T(3,'Water jet','Send {n} heroes up the water jet'),T(7,'Dance of lights','Set off the lights {n} times'),T(12,'The river dragon','Ride the river dragon {n} times')]],
+    webs:[9,[T(3,'Silk slingshot','Sling {n} heroes into the air'),T(7,'Firefly fireworks','Set off the fireflies {n} times'),T(12,'The spider queen','Slip past the spider queen {n} times')]]})];
+export const BAND=[1,5,10,15,20,25,30],band=t=>BAND.filter(b=>b<=t).at(-1)||1;
+// the five paths of a world in the order they lie along the trail, the land first
+export const PATHS=WORLDS.map(W=>['land',...W.order.slice(1,-1)]);
+export const thrillsOf=(w,id)=>id==='land'?[]:id===WORLDS[w].mark?WORLDS[w].thrills:WORLDS[w].spots[id].thrills;
+export const nameOf=(w,id)=>id==='land'?WORLDS[w].name:id===WORLDS[w].mark?WORLDS[w].main:PLACE[id].name;
+// how one path stands in a save. o: the save of its world. The first obstacle's own tier sits on o itself.
+export const partOf=(o,w,id)=>id===WORLDS[w].mark?o:o.p[id];
+// how far a place has grown at its tier t: a look from 1 to 5. The great obstacles go by the tier itself
+export const levelOf=(id,t)=>PLACE[id]?Math.max(1,PLACE[id].levels.filter(b=>b<=t).length):t;
+// what stands along the trail. l: how far that stretch has grown, g: how far the land around it has
+export const legsOf=(w,o)=>{const L=o.p.land.tier,g=band(L);return WORLDS[w].order.map(id=>id==='shore'||id==='end'?{id,l:L,g:L}:{id,l:partOf(o,w,id).tier,g}).filter(q=>q.l>0)};
+// the way through a place with n of its thrills. Those with no route of their own share one: a launch on the way in, fireworks on the way out, and then the big one
+export const clipOf=(id,t,n,Y,v)=>{const p=PLACE[id],l=levelOf(id,t);if(p.own)return p.clip(t,n,Y,v);Y.ex={in:n>0&&thrillsOf(Y.w,id)[0].name,out:n>1&&thrillsOf(Y.w,id)[1].name};const c=p.clip(l,n>2?2:1,Y,v);Y.ex=null;return c};

@@ -11,7 +11,7 @@ const W=['#8a5d38','#79502f','#97683f'],ST=['#a3a4a8','#949aa3','#b1b3b8'];
 // From level 3 a barrel can go over the falls, and a giant frog spits its rider back up.
 const mid=x=>1.1*Math.sin(x*.21),WH=l=>({x:-2.4,y:l>1?1.9:1.55,z:2.75,r:l>1?3:2.5,w:.95}),FL=l=>line([[.4,l>1?5.6:4.7,5.6],[4.4,l>1?5.1:4.3,5.9],[8.4,l>1?4.4:3.7,4.2],[9.6,3.3,.6],[6.6,2.5,-2.1],[2.2,1.8,-1.9],[-1.8,1.15,-.6]]);
 const POOL=[17.5,-5.1,.4],LOGS=[[-5,-.45,-.9],[-7.6,-.45,-.1],[-9.6,-.45,-2]];
-const mill={id:'mill',name:'The Old Mill',levels:[1,7,12,18,23],L:9,z0:13.5,z1:-13.5,x0:0,x1:0,
+const mill={id:'mill',name:'The Old Mill',levels:[1,6,12,18,25],looks:['Old mill', 'River mill', 'Mill village', 'Mill bridge', 'Golden mills'],L:9,z0:13.5,z1:-13.5,x0:0,x1:0,
   h:(x,z,l)=>{const d=Math.abs(z-mid(x)),k=1-ss(2.5,4.1,d),e=ss(-21,-17,x)*(1-ss(l>2?26:15.5,l>2?30:19,x));let y=-1.95*k*e;y+=6.5*ss(-15,-20.5,x)*(1-ss(5,11,d))*ss(-27,-24,x);if(l>2)y-=4.6*ss(11.4,12.8,x)*(1-ss(7.4,10.4,d))*(1-ss(23,27,x));return y},
   trail:()=>[[0,13.5],[3.5,10.5],[4.4,6.8],[2.4,3.9],null,[-7,-4.4],[-5,-8.6],[-1,-11],[0,-13.5],null,[9,-6.6],[5,-10],[0,-13.5]],
   keep:(x,z)=>Math.abs(z-mid(x))<4.4||x>-7&&x<11.5&&z>0&&z<9,wet:()=>true,
@@ -73,7 +73,7 @@ function millAct(A,{T,P},l,falls){const x=V();return(q,p,idle)=>{const off=!!idl
 // From level 3 a stone giant sleeps in the hillside. It wakes, catches the hero and throws them over the hill.
 const TH=l=>[6.2,7.6,8.8,10.2,11.6][l-1],TB=[0,0],GI=V(-8.6,0,-7.4);
 const stairAt=(l,a)=>{const H=TH(l)*.62;return V(Math.cos(a)*2.75,2.1+H*(a+.2)/(TAU*1.25+.2),Math.sin(a)*2.75)};
-const tower={id:'tower',name:'The Fallen Watchtower',levels:[1,11,16,21,26],L:10,z0:14,z1:-15,x0:0,x1:0,
+const tower={id:'tower',name:'The Fallen Watchtower',levels:[1,6,12,18,25],looks:['Leaning watchtower', 'Manned watchtower', 'Border castle', 'Beacon castle', 'Keep of light'],L:10,z0:14,z1:-15,x0:0,x1:0,
   h:(x,z,l)=>{const d=Math.hypot(x*.92,z),n=noise(x*.35,z*.35)*.35;let y=2.1*(1-ss(4.4,9.2,d+n));if(l>2)y+=2.9*(1-ss(1.6,5.6,Math.hypot(x+13,(z+9.6)*.8)));return y},
   trail:()=>[[0,14],[5.4,11.2],[8.6,6.5],[7.2,1.6],[3.2,0],null,[.4,-10.4],[-1,-12.6],[0,-15]],keep:(x,z,l)=>Math.hypot(x,z)<5.4||Math.abs(x)<2.6&&z<0&&z>-13||l>2&&Math.hypot(x-GI.x-1,z-GI.z)<6,
   build(B,l){const H=TH(l),low=H*.62,n=12,wall=(r,y0,y1,skip)=>{for(let i=0;i<n;i++){const a=i/n*TAU,w=TAU*r/n*1.04;for(let y=y0,j=0;y<y1-.01;y+=.85,j++){const e=Math.min(.85,y1-y);if(skip?.(i,j,y))continue;B.at(Math.cos(a+(j%2)*.0)*r,y,Math.sin(a)*r,{ry:-a+PI/2},()=>B.box(w,e,.5,B.pick(ST),0,0,0,{layer:'stone'}))}}};
@@ -120,7 +120,7 @@ const TR=(l,loop)=>{const p=[[1.6,1.7,9.6],[-2,1.9,8.8],[-6.4,2.5,7],[-9.2,2.2,2
   if(loop)p.push([1.8,-1.1,2.1],[4.7,-.4,2.6],[7,2.1,2.3],[6.3,4.9,1.5],[4,5.7,.9],[1.8,4.5,.3],[1.5,2,-.3],[3.8,-.3,-.9],[7.2,-.2,-1.2]);else p.push([3,.6,2.6],[6.6,1.6,2.6]);
   p.push([10.2,1.2,-2.2],[9,2.6,-6.2],[5.4,3.3,-8.2],[1.4,2.6,-8.4],[-3,1.2,-8],[-5.4,.8,-9.6]);return line(p)};
 const upAt=(c,u,loop)=>{const D=c.getTangentAt(u),up=V(0,1,0);if(loop){const p=c.getPointAt(u),o=V(4.2,2.6,.8),w=u>loop[0]&&u<loop[1]?ss(loop[0],loop[0]+.05,u)*(1-ss(loop[1]-.05,loop[1],u)):0;up.lerp(o.sub(p).setZ(0).normalize(),w).normalize()}return up.addScaledVector(D,-up.dot(D)).normalize()},LOOP=[.335,.56];
-const mine={id:'mine',name:'The Crystal Mine',levels:[1,13,19,24,28],L:11,z0:14.5,z1:-15,x0:0,x1:0,
+const mine={id:'mine',name:'The Crystal Mine',levels:[1,6,12,18,25],looks:['Old mine', 'Working mine', 'Crystal mine', 'Deep mine', 'Heart of crystal'],L:11,z0:14.5,z1:-15,x0:0,x1:0,
   h:(x,z,l)=>{const d=Math.hypot(x*.86,z*1.02)+noise(x*.4,z*.4)*.7,rim=1.5*ss(9.2,10.6,d)*(1-ss(12.6,17,d))*(.5+.8*Math.abs(noise(x*.2+3,z*.2)))*ss(3.4,6.5,Math.abs(x)+(Math.abs(z)<9?9:0));return-3.3*(1-ss(6.6,10,d))+rim},
   trail:()=>[[0,14.5],[1.2,14.3],[2.4,14],null,[-5.6,-11.2],[-3,-13],[0,-15]],keep:(x,z)=>Math.hypot(x*.86,z)<11.5||x>-1&&x<5&&z>8&&z<13,
   build(B,l){const loop=l>2,c=TR(l,loop),N=loop?150:104,cols=['#7fe3ff','#b48cff','#5fb8ff','#ff9ce0','#8dffd8'];

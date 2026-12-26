@@ -14,7 +14,7 @@ const ring=(B,r,y,c,n=18,t=.09)=>{for(let i=0;i<n;i++){const a=i/n*TAU,b=(i+1)/n
 const CP=l=>{const g=1+.09*(l-1);return[[3.6,1.3,8.6,1.5],[-1.6,2.6,7.2,1.8],[-6,4.1,3.6,2],[-4.6,5.8*g,-1.8,2.1],[2,8*g,-.6,3.9]]};
 const DF=l=>{const y=CP(l)[4][1];return line([[4.6,y+.9,-2.6],[7.6,y*.8,-4.8],[6.6,y*.56,-8.6],[2.2,y*.32,-10.4],[-1.6,y*.14,-10.6],[-.6,.3,-12.4]])},MF=l=>{const y=CP(l)[4][1];return line([[2,y+2.6,-.6],[6,y+4,2.6],[10.4,y+3.4,-1],[8.4,y+1.6,-7],[1,y+1.4,-9],[-6.4,y+.4,-7],[-8.6,y-2.4,-10],[-4.2,3.9,-12.4]])};
 const PUFF=[-1.2,1.15,-12.2];
-const caps={id:'caps',name:'Mushroom Heights',levels:[1,8,12,18,24],L:10,z0:14,z1:-16.5,x0:0,x1:0,
+const caps={id:'caps',name:'Mushroom Heights',levels:[1,6,12,18,25],looks:['Mushroom patch', 'Mushroom grove', 'Mushroom village', 'Mushroom towers', 'Mushroom city'],L:10,z0:14,z1:-16.5,x0:0,x1:0,
   h:(x,z)=>{const d=Math.hypot(x-1,z-.5)+noise(x*.35,z*.35)*.8;return-1.1*(1-ss(4.6,7.4,d))+.9*(1-ss(1,4.5,Math.hypot(x+9,z+5)))},
   trail:()=>[[0,14],[2.6,12.4],[4,10.9],null,[-1.2,-12.4],[0,-16.5]],keep:(x,z)=>Math.hypot(x-1,z-.5)<7.6||Math.hypot(x+6,z-3.6)<3||Math.abs(x+1)<2.8&&z<-9,
   build(B,l){const C=CP(l);C.forEach(([x,y,z,r],i)=>{const g=caps.h(x,z),big=i===4;B.tube([[x+(big?.8:.5),g-.4,z+.3],[x-(big?.7:.25),lerp(g,y,.5),z-.2],[x,y-.25,z]],u=>r*(big?.34:.26)*(1.15-.4*u),9,STEM,{seg:8});B.cyl(r*.42,r*.36,.18,9,'#cfc4e6',x,y-r*.42,z);if(big){
@@ -55,7 +55,7 @@ function capsAct(A,{T,P},l,moth){const f=V(),C=CP(l);return(q,p,idle)=>{const of
 const WY=-.6,PAD=[[2.4,WY+.1,9.2],[4.8,WY+.1,7],[7.2,WY+.1,4.4]],EYE=V(-.4,WY,-.4);
 const BOAT=line([[8,WY+.2,1.6],[7.2,WY+.2,-3.4],[2.6,WY+.2,-6.6],[-3.6,WY+.2,-5.8],[-6.8,WY+.2,-1.2],[-5.6,WY+.2,3.4],[-1,WY+.2,4.8],[2.8,WY+.2,2.6],[3,WY+.1,-1.2],[.8,WY,-2.8],[-1.8,WY-.15,-1.8],[-1.8,WY-.3,.2],[-.7,WY-.5,.5],[-.3,WY-.7,-.3]]);
 const DR=line([[-.4,-5,-.4],[-.4,.4,-.4],[1.4,5.4,1],[5.4,7.4,1.4],[8.2,5.4,-2],[6,3.4,-6.6],[.6,5.4,-7.4],[-4.6,7,-4.4],[-6.4,4.6,.6],[-3.4,2,4.4],[1,-2,4.2],[2,-6,3]]);
-const moon={id:'moon',name:'The Moonwater',levels:[1,9,16,21,26],L:11,z0:14.5,z1:-15.5,x0:0,x1:0,
+const moon={id:'moon',name:'The Moonwater',levels:[1,6,12,18,25],looks:['Moonlit pond', 'Lily lake', 'Moon garden', 'Moon temple', 'Palace of the moon'],L:11,z0:14.5,z1:-15.5,x0:0,x1:0,
   h:(x,z)=>{const d=Math.hypot(x*.98,z)+noise(x*.3,z*.3)*.9;return-2.3*(1-ss(8.2,10.4,d))+.55*ss(9.8,10.8,d)*(1-ss(11.4,14,d))*ss(1.8,4,Math.abs(x))+6.5*ss(-12.6,-17,x)*(1-ss(6,11,Math.abs(z+1)))*ss(-25,-21,x)},
   trail:()=>[[0,14.5],[.8,12.4],[1.2,10.8],null,[0,-11.4],[0,-15.5]],keep:(x,z)=>Math.hypot(x,z)<11.2||x<-9&&Math.abs(z+1)<5||Math.abs(x)<2.4&&z<-9,
   build(B,l){const M=36,wv=(a,r)=>V(Math.cos(a)*r,WY+.03*Math.sin(a*5+r)-(1.1*(1-ss(.2,2.7,Math.hypot(Math.cos(a)*r-EYE.x,Math.sin(a)*r-EYE.z)))),Math.sin(a)*r);
@@ -92,7 +92,7 @@ function moonAct(A,{P},dr){const f=V();return(q,p,idle)=>{const off=!!idle,c=now
 // ---------- the spider ruins: up a fallen column, off a web like a trampoline, across on a thread, along the broken wall with small spiders behind.
 // From level 3 the queen lets herself down on to the wall. Under her, and then her own thread does the rest.
 const TW=[2.3,2.2,4.4,2.7],WL=5.2,HK=V(-2.4,10.6,.6);
-const webs={id:'webs',name:'The Spider Ruins',levels:[1,13,19,24,28],L:11,z0:14.5,z1:-15.5,x0:0,x1:0,
+const webs={id:'webs',name:'The Spider Ruins',levels:[1,6,12,18,25],looks:['Webbed ruins', 'Spider gate', 'Silk halls', 'Silk castle', 'Castle of the queen'],L:11,z0:14.5,z1:-15.5,x0:0,x1:0,
   h:(x,z)=>{const d=Math.hypot(x,z)+noise(x*.4,z*.4)*.6;return.5*(1-ss(9.4,10.6,d))},
   trail:()=>[[0,14.5],[3.4,12.8],[5.4,11.4],null,[0,-11.4],[0,-15.5]],keep:(x,z)=>Math.hypot(x,z)<10.6||Math.hypot(x-4.6,z-13)<6,
   build(B,l){const web=(r,rings,spokes,c='#e8f4ff',t=.045,sag=.35)=>{const P=(a,k)=>V(Math.cos(a)*r*k,-sag*(1-k*k),Math.sin(a)*r*k);for(let i=0;i<spokes;i++){const a=i/spokes*TAU,b=(i+1)/spokes*TAU;B.beam(P(a,0),P(a,1.12),t,c,{n:3,layer:'glow',mul:.8});for(let j=1;j<=rings;j++){const k=j/rings;B.beam(P(a,k),P(b,k),t*.8,c,{n:3,layer:'glow',mul:.75})}}for(let k=0;k<7;k++){const q=P(k*2.4,.3+.1*k);B.ball(.08,CY,q.x,q.y-.05,q.z,{layer:'glow',mul:3,d:0})}};
