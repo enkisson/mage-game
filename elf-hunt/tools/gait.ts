@@ -2,7 +2,7 @@
 import { World } from '../src/world';
 import { Beast } from '../src/beast';
 const b = new Beast(new World()), rows = ['', '', '', ''], n = [0, 0, 0, 0, 0]; const was = [false, false, false, false], starts: string[] = []; let last = 0, four = 0, most = 0, speed = 0, m = 0;
-for (let k = 0; k < 60 * 34; k++) {
+for (let k = 0; k < 60 * 40; k++) {
   b.update(1 / 60, false); if (k < 60 * 14) continue;
   const up = b.legs.filter((l) => l.swing >= 0).length; n[up]++; m++; speed += (b as any).speed; four = up ? 0 : four + 1 / 60; most = Math.max(most, four);
   b.legs.forEach((l, i) => { const u = l.swing >= 0; if (u && !was[i]) { starts.push(['FL', 'FR', 'HL', 'HR'][i] + ' +' + (k / 60 - last).toFixed(2)); last = k / 60; } was[i] = u; });

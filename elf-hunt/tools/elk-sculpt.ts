@@ -140,29 +140,29 @@ for (const s of [1, -1]) {
   // the shank: full below the knee, drawn in to bone and cord above the heel
   cone(B('tib'), at(1.36, 5.45, -2.85), at(1.23, 4.05, -4.35), 0.72, 0.185, 0.18);
   ell(B('tib'), at(1.44, 5.12, -3.24), 0.56, 0.86, 0.66, 0.2, 'hide', spin(0.82)); ell(B('tib'), at(1.18, 5.05, -3.55), 0.3, 0.8, 0.36, 0.18, 'hide', spin(0.75));
-  cone(B('tib'), at(1.24, 5.45, -4.1), at(1.23, 4.5, -5.04), 0.17, 0.115, 0.14); // the great tendon, standing clear of the bone
+  cone(B('tib'), at(1.24, 5.5, -4.12), at(1.23, 4.6, -5.2), 0.2, 0.14, 0.12); // the great tendon, standing clear of the bone
   cone(B('tib'), at(1.5, 5.15, -4.0), at(1.46, 4.35, -4.66), 0.14, 0.14, 0.1, 'hide', carve); cone(B('tib'), at(0.97, 5.15, -4.0), at(1.0, 4.35, -4.66), 0.13, 0.13, 0.1, 'hide', carve);
   cone(B('tib'), at(1.235, 5.2, -3.85), at(1.23, 4.3, -4.7), 0.15, 0.13, 0.1); // the skin stretched between them
   // the hock and the point of the heel, then a long clean cannon with its cords behind
   ell(B('met'), at(1.23, 3.84, -4.53), 0.29, 0.44, 0.35, 0.14);
-  cone(B('met'), at(1.23, 3.75, -4.7), at(1.23, 4.5, -5.08), 0.24, 0.13, 0.2);
-  cone(B('met'), at(1.24, 3.6, -4.46), at(1.24, 2.2, -4.3), 0.26, 0.19, 0.14); cone(B('met'), at(1.24, 2.2, -4.3), at(1.24, 1.1, -4.2), 0.19, 0.22, 0.14);
-  cone(B('met'), at(1.24, 3.9, -4.98), at(1.24, 2.2, -4.66), 0.14, 0.12, 0.05); cone(B('met'), at(1.24, 2.2, -4.66), at(1.24, 1.15, -4.53), 0.12, 0.15, 0.05); cone(B('met'), at(1.24, 3.7, -4.72), at(1.24, 1.3, -4.4), 0.13, 0.12, 0.06);
+  cone(B('met'), at(1.23, 3.75, -4.74), at(1.23, 4.62, -5.26), 0.27, 0.16, 0.2);
+  cone(B('met'), at(1.24, 3.6, -4.46), at(1.24, 2.2, -4.3), 0.34, 0.25, 0.14); cone(B('met'), at(1.24, 2.2, -4.3), at(1.24, 1.1, -4.2), 0.25, 0.28, 0.14);
+  cone(B('met'), at(1.24, 3.9, -5.04), at(1.24, 2.2, -4.76), 0.17, 0.15, 0.05); cone(B('met'), at(1.24, 2.2, -4.76), at(1.24, 1.15, -4.6), 0.15, 0.18, 0.05); cone(B('met'), at(1.24, 3.7, -4.72), at(1.24, 1.3, -4.4), 0.13, 0.12, 0.06);
   for (const g of [0.24, -0.24]) cone(B('met'), at(1.24 + g, 3.4, -4.74), at(1.24 + g, 1.6, -4.5), 0.09, 0.07, 0.1, 'hide', carve);
   if (s > 0) for (const [pts, r0] of [[[[0.9, 8.75, -2.3], [1.75, 7.75, -3.05], [1.86, 6.75, -3.2], [1.72, 5.9, -2.75]], 0.17], [[[0.7, 8.6, -3.3], [1.5, 7.9, -4.15], [1.62, 6.9, -4.2], [1.42, 6.0, -4.1]], 0.13]] as [number[][], number][]) pts.slice(1).forEach((q, i) => { const p = pts[i]; cone(i ? B('fem') : 'pelvis', at(p[0], p[1], p[2]), at(q[0], q[1], q[2]), r0 * (1 - i * 0.27), r0 * (0.73 - i * 0.29), 0.09, 'root'); }); // the tree is still growing: two roots feel their way down the near thigh
   for (const [bone, f, can, x] of [[B('hoofF'), 2.85, B('can'), 1.36], [B('hoofH'), -4.25, B('met'), 1.24]] as [BoneName, number, BoneName, number][]) {
     if (s > 0 && f > 0) continue; // that leg stands on roots
-    ell(can, at(x, 1.02, f - 0.04), 0.31, 0.31, 0.37, 0.12);
-    cone(bone, at(x, 0.95, f + 0.02), at(x, 0.5, f + 0.2), 0.25, 0.3, 0.14);
+    ell(can, at(x, 1.06, f - 0.06), 0.33, 0.31, 0.38, 0.12);
+    cone(bone, at(x, 0.98, f + 0.02), at(x, 0.62, f + 0.2), 0.27, 0.36, 0.14);
     for (const t of [1, -1]) {
-      // each toe: a steep front wall, a flat worn sole, a cushion of a heel, and a rim of skin where the horn begins
-      const wall = cone(bone, at(x + t * 0.19, 0.5, f + 0.2), at(x + t * 0.24, 0.1, f + 0.8), 0.27, 0.1, 0.05, 'hoof'); wall.flat = [s * 0.96, 0.1, 0.12, 1.12];
-      cone(bone, at(x + t * 0.21, 0.13, f + 0.0), at(x + t * 0.25, 0.08, f + 0.84), 0.25, 0.09, 0.05, 'hoof');
-      cone(bone, at(x + t * 0.18, 0.36, f - 0.02), at(x + t * 0.2, 0.12, f - 0.08), 0.22, 0.2, 0.08, 'hoof');
-      cone(bone, at(x + t * 0.12, 0.66, f + 0.36), at(x + t * 0.36, 0.6, f + 0.1), 0.1, 0.1, 0.07);
-      cone(can, at(x + t * 0.17, 0.85, f - 0.3), at(x + t * 0.2, 0.6, f - 0.42), 0.1, 0.06, 0.06, 'hoof');
+      // each toe: a tall steep wall with a hard worn edge, a flat sole, a cushion of a heel, and a rim of skin where the horn begins
+      const wall = cone(bone, at(x + t * 0.25, 0.6, f + 0.16), at(x + t * 0.33, 0.13, f + 1.06), 0.37, 0.13, 0.05, 'hoof'); wall.flat = [s * 0.96, 0.1, 0.12, 1.1];
+      cone(bone, at(x + t * 0.27, 0.16, f - 0.06), at(x + t * 0.34, 0.1, f + 1.1), 0.33, 0.12, 0.05, 'hoof');
+      cone(bone, at(x + t * 0.23, 0.44, f - 0.06), at(x + t * 0.26, 0.14, f - 0.16), 0.28, 0.25, 0.08, 'hoof');
+      cone(bone, at(x + t * 0.14, 0.86, f + 0.44), at(x + t * 0.46, 0.78, f + 0.08), 0.11, 0.11, 0.07);
+      cone(can, at(x + t * 0.2, 0.95, f - 0.34), at(x + t * 0.26, 0.62, f - 0.52), 0.14, 0.08, 0.05, 'hoof');
     }
-    cone(bone, at(x, -0.02, f + 1.0), at(x, 0.52, f + 0.5), 0.12, 0.045, 0.04, 'hoof', carve); cone(bone, at(x, -0.06, f - 0.3), at(x, 0.02, f + 0.9), 0.07, 0.09, 0.03, 'hoof', carve);
+    cone(bone, at(x, -0.02, f + 1.3), at(x, 0.68, f + 0.6), 0.15, 0.05, 0.04, 'hoof', carve); cone(bone, at(x, -0.06, f - 0.3), at(x, 0.02, f + 1.2), 0.08, 0.1, 0.03, 'hoof', carve);
   }
 }
 // neck: deep and wide where it leaves the chest, drawn in under the jaw
@@ -510,7 +510,7 @@ function lock(p0: Vector3, dir: Vector3, len: number, fat: number, o: { bone?: B
   };
   // in tiers, each lying over the one below; laid from the bottom up
   const row = (t: number, n: number, from: number, to: number, len: number, fat: number) => ruff(t, n, from, to, len, fat);
-  row(-0.5, 9, -2.0, 0.55, 1.35, 0.36); row(-0.18, 11, -2.3, 1.4, 1.7, 0.36); row(0.08, 12, -2.6, 1.4, 1.9, 0.36); row(0.24, 12, -2.7, 1.35, 1.8, 0.34);
+  row(-0.5, 9, -2.2, -0.55, 1.2, 0.3); row(-0.34, 10, -2.3, -0.35, 1.4, 0.3); row(-0.18, 11, -2.3, -0.05, 1.6, 0.32); row(-0.05, 11, -2.5, 0.4, 1.7, 0.32); row(0.08, 12, -2.6, 1.05, 1.8, 0.34); row(0.24, 12, -2.7, 1.35, 1.8, 0.34);
   row(0.4, 12, -2.8, 1.35, 1.7, 0.32); row(0.55, 13, -2.9, 1.3, 1.55, 0.29); row(0.7, 12, -2.9, 1.3, 1.35, 0.26); row(0.84, 11, -2.9, 1.25, 1.1, 0.22); row(0.96, 8, -2.4, 1.2, 0.85, 0.18);
   // the crest, swept back over the withers on the side the tree has left bare
   for (let i = 0; i < 9; i++) { const t = i / 8, c = neckAt.getPointAt(1 - t * 0.95); lock(onSkin(c.clone().add(V(-0.32 - t * 0.35, 1.2, -1.2))), V(-0.42, -0.42, -0.8), lerp(0.9, 1.8, t), lerp(0.2, 0.36, t), { out: 0.34, tone: r() }); }
@@ -530,7 +530,7 @@ function lock(p0: Vector3, dir: Vector3, len: number, fat: number, o: { bone?: B
   for (let i = 0; i < 15; i++) { const u = Math.floor(i / 3) / 4, q = (i % 3) - 1; lock(onSkin(V(q * 0.2, lerp(7.4, 8.3, u), lerp(-5.8, -5.5, u))), V(q * 0.22, -0.86, -0.46), lerp(0.85, 1.3, r()), lerp(0.2, 0.13, u), { bone: 'tail', out: 0.16, tone: 0.55 + r() * 0.4, sag: 0.12, thin: true }); }
   for (let i = 0; i < 9; i++) lock(onSkin(V(-1.4 + (r() - 0.5) * 0.4, lerp(5.9, 4.5, i / 8), 2.05 + (i / 8) * 0.25)), V((r() - 0.5) * 0.2, -1, -0.25), lerp(0.95, 0.6, i / 8) * lerp(0.8, 1.2, r()), 0.2, { bone: 'radR', out: 0.18, tone: 0.35 + r() * 0.4, thin: true });
   // feathering over the hooves: it starts high and thin down the back of the leg, and spills over the hoof
-  for (const [x, z, bone, thick] of [[-1.36, 2.85, 'canR', 0.8], [1.24, -4.25, 'metL', 1.1], [-1.24, -4.25, 'metR', 0.95]] as [number, number, BoneName, number][]) for (const [y, n, len] of [[2.7, 7, 1.15], [2.35, 11, 1.15], [2.0, 15, 1.1], [1.62, 18, 1.0], [1.28, 18, 0.85]]) for (let i = 0; i < n; i++) {
+  for (const [x, z, bone, thick] of [[-1.36, 2.85, 'canR', 0.8], [1.24, -4.25, 'metL', 1.1], [-1.24, -4.25, 'metR', 0.95]] as [number, number, BoneName, number][]) for (const [y, n, len] of [[2.7, 7, 1.15], [2.35, 11, 1.1], [2.0, 15, 0.95], [1.72, 18, 0.78], [1.45, 18, 0.55]]) for (let i = 0; i < n; i++) {
     const spread = y > 2.5 ? 0.9 : y > 2 ? 1.5 : 3.14, a = -Math.PI / 2 + ((i + 0.5 + (r() - 0.5) * 0.7) / n - 0.5) * 2 * spread, back = 0.5 - 0.5 * Math.sin(a);
     lock(onSkin(V(x + Math.cos(a) * 0.5, y + (r() - 0.5) * 0.3, z + Math.sin(a) * 0.5)), V(Math.cos(a) * 0.14, -1, Math.sin(a) * 0.14 - 0.08), len * thick * lerp(0.55, 1.2, back) * lerp(0.65, 1.25, r()), lerp(0.08, 0.15, r()) * (y > 2.4 ? 0.8 : 1), { bone, out: (y > 2 ? 0.0 : 0.02) + r() * (y > 2 ? 0.03 : 0.08), tone: 0.6 + r() * 0.4, sag: 0.22, thin: true });
   }

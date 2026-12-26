@@ -22,7 +22,7 @@ interface Cloud { points: THREE.Points; list: Mote[]; next: number }
 /** Solid scraps that fly, bounce and lie: splinters and drops of amber, clods of earth. */
 interface Bit { p: THREE.Vector3; v: THREE.Vector3; axis: THREE.Vector3; turn: number; spin: number; age: number; life: number; s: number; sap: boolean; down: boolean }
 interface Bits { im: THREE.InstancedMesh; list: Bit[]; next: number }
-const ROSE = C('#ecc9d2'), WHITE = C('#ffffff'), BLOOM = C('#ff5f8e'), SNOW = C('#bfe0ff'), c2 = new THREE.Color(), EMBER = C('#ff9a3c'), FIRE = C('#ffae5c'), MIST = C('#d9d4c0'), GOLD = C('#ffcf7a');
+const ROSE = C('#ecc9d2'), WHITE = C('#ffffff'), BLOOM = C('#ff8a78'), SNOW = C('#bfe0ff'), c2 = new THREE.Color(), EMBER = C('#ff9a3c'), FIRE = C('#ffae5c'), MIST = C('#d9d4c0'), GOLD = C('#ffcf7a');
 
 export class BeastBody {
   private mesh: THREE.SkinnedMesh;
@@ -76,7 +76,7 @@ export class BeastBody {
       const g = this.mesh.geometry, P = g.attributes.position, N = g.attributes.normal, F = g.attributes.flow, list: number[] = [];
       for (let i = 0; i < P.count; i++) if (P.getY(i) > 7 && P.getY(i) < 13.5 && P.getZ(i) > -4 && P.getZ(i) < 5 && F.getW(i) >= 0) list.push(i);
       this.tree = new ElkTree((p) => { let best = 1.6, at = -1; for (const i of list) { const d = a3.fromBufferAttribute(P, i).distanceTo(p); if (d < best) { best = d; at = i; } } return at < 0 ? null : { p: V().fromBufferAttribute(P, at), n: V().fromBufferAttribute(N, at) }; });
-    } this.scene.add(this.tree.group);
+    } this.scene.add(this.tree.group, this.tree.ring);
     this.air();
     this.shadow();
     this.scene.add(this.light);
@@ -188,11 +188,11 @@ export class BeastBody {
     // leaves: crimson within, gold at the light
     for (const o of tips.slice()) if (o.p.y > 13.4) for (let i = 0; i < 2; i++) { const a = r() * 6.283; tips.push({ p: o.p.clone().add(V(Math.cos(a) * o.s * 0.7, (r() - 0.6) * o.s * 0.6, Math.sin(a) * o.s * 0.7)), s: o.s * (0.6 + r() * 0.35) }); }
     const mat = rides(sway(new THREE.MeshLambertMaterial({ map: this.leaf, alphaTest: 0.5, side: THREE.DoubleSide, emissive: '#5a1c05', emissiveIntensity: 0.75 }), 0.05, false, [2.2, 4]), this.uni);
-    const im = new THREE.InstancedMesh(clumpGeometry(9, 12), mat, tips.length), tones = ['#7a1420', '#b3241a', '#de4e1b', '#f28a24', '#ffc04a'].map(C), sun = V(-0.52, 0.62, 0.42).normalize();
+    const im = new THREE.InstancedMesh(clumpGeometry(9, 12), mat, tips.length), tones = ['#50122a', '#982420', '#cf4d20', '#ee8a2c', '#ffc65c'].map(C), sun = V(-0.52, 0.62, 0.42).normalize();
     // painted as a few great masses: gold where the sun strikes the crown, wine-dark beneath and within
     const mass = tips.map((t) => { let n = 0; const c = V(); for (const o of tips) if (o.p.distanceTo(t.p) < 1.9) { c.add(o.p); n++; } return c.divideScalar(n); }), heart = V(); for (const t of tips) heart.addScaledVector(t.p, 1 / tips.length);
     tips.forEach((t, i) => {
-      const s = t.s * 1.22, high = clamp(0.56 + a3.subVectors(t.p, heart).dot(sun) * 0.13 + b3.subVectors(t.p, mass[i]).dot(sun) * 0.34 + (r() - 0.5) * 0.12, 0, 0.999), at = high * 4, i0 = Math.floor(at);
+      const hole = noise(t.p.x * 0.62 + 3, t.p.y * 0.62 + t.p.z * 0.5), s = t.s * lerp(0.35, 1.2, smooth(0.32, 0.5, hole)), high = clamp(0.56 + a3.subVectors(t.p, heart).dot(sun) * 0.13 + b3.subVectors(t.p, mass[i]).dot(sun) * 0.34 + (r() - 0.5) * 0.12, 0, 0.999), at = high * 4, i0 = Math.floor(at);
       im.setMatrixAt(i, M.compose(t.p, Q.setFromEuler(new THREE.Euler(r() * 0.8, r() * 6.3, r() * 0.8)), V(s, s * 0.8, s)));
       im.setColorAt(i, tones[i0].clone().lerp(tones[Math.min(4, i0 + 1)], smooth(0.25, 0.75, at - i0)).multiplyScalar(0.94 + r() * 0.12));
     });
@@ -461,7 +461,7 @@ export class BeastBody {
       by.set(bone, [...(by.get(bone) ?? []), g]);
     };
     const teeth = (bone: BoneName, at: THREE.Vector3, L: number) => { for (let i = 0; i < 3; i++) drip(bone, at.clone().add(V((r() - 0.5) * 0.34, 0.05, (r() - 0.5) * 0.34)), L * (i ? 0.3 + r() * 0.35 : 1), 0.045 + L * (i ? 0.02 : 0.05)); };
-    for (const b of [9, 10, 11, 12, 13, 14, 15, 16, 17]) if (CROWN[b]) for (const t of [0.22, 0.42, 0.68, 0.86]) { const c = CROWN[b], p = c.curve.getPointAt(t); if (p.x > -0.6 || r() < 0.2) continue; teeth('head', p.add(V(0, -girth(c, t) * 0.75, 0)), 0.45 + r() * 0.85); }
+    for (const b of [9, 10, 11, 12, 13, 14, 15, 16, 17]) if (CROWN[b]) for (const t of [0.2, 0.36, 0.52, 0.68]) { const c = CROWN[b], p = c.curve.getPointAt(t); if (p.x > -0.6 || r() < 0.2 || Math.abs(c.curve.getTangentAt(t).y) > 0.86) continue; teeth('head', p.add(V(0, -girth(c, t) * 0.75, 0)), 0.45 + r() * 0.85); }
     // under the animal: the lowest skin at each place
     const P = this.mesh.geometry.attributes.position, S = this.mesh.geometry.attributes.skinIndex, W = this.mesh.geometry.attributes.skinWeight;
     const under = (x: number, z: number, from: number, to: number, bone: BoneName, L: number) => {
@@ -471,7 +471,7 @@ export class BeastBody {
     };
     for (let i = 0; i < 9; i++) under(-1.05 - 0.35 * r(), 1.4 - i * 0.42, 5, 9.5, i < 2 ? 'chest' : 'loin', 0.5 + r() * 0.8);
     const jaw = [0.7, 1.05, 1.4, 1.75, 2.1].map((a) => onHead(a, -0.56, -0.2)); for (const p of jaw) teeth('jaw', p, 0.3 + r() * 0.35);
-    for (const [bone, list] of by) { const m = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 90, specular: '#cfe8ff', emissive: '#4f7391', emissiveIntensity: 0.45, transparent: true, opacity: 0.9 }), g = new THREE.Mesh(mergeGeometries(list), bone === 'head' ? bends(m, this.uni) : m); this.pin(bone).add(g); }
+    for (const [bone, list] of by) { const m = unlamped(new THREE.MeshLambertMaterial({ vertexColors: true, color: '#8fa6c4', emissive: '#40618a', emissiveIntensity: 0.55, transparent: true, opacity: 0.86 })), g = new THREE.Mesh(mergeGeometries(list), bone === 'head' ? bends(m, this.uni) : m); this.pin(bone).add(g); }
   }
 
   /** Left on it over the centuries: prayer cloth, lanterns, and the spears that failed. */
@@ -486,7 +486,7 @@ export class BeastBody {
       for (const s of [-0.05, 0.06]) this.strand('head', p.clone().add(V(s, 0, s)), n - (s > 0 ? 1 : 0), 0.22 + r() * 0.06, w, colour, 'cloth');
     };
     cloth(13, 0.55, '#d8cba8', 7, 0.13); cloth(12, 0.55, '#3f7f86', 8, 0.15); cloth(16, 0.62, '#b4502e', 8, 0.15); cloth(15, 0.5, '#d8cba8', 6, 0.1); cloth(9, 0.55, '#caa04a', 9, 0.15); cloth(17, 0.75, '#3f7f86', 7, 0.12);
-    for (const [b, t] of [[0, 0.35], [0, 0.6], [2, 0.4], [3, 0.5], [4, 0.6], [7, 0.6], [2, 0.75]]) for (let j = 0; j < 3; j++) this.strand('head', on(b, clamp(t + (r() - 0.5) * 0.12, 0, 1)), 5, 0.13 + r() * 0.13, 0.05, '#8c9558', 'moss');
+    for (const [b, t] of [[0, 0.35], [0, 0.6], [2, 0.4], [3, 0.5], [4, 0.6], [7, 0.6], [2, 0.75]]) for (let j = 0; j < 3; j++) this.strand('head', on(b, clamp(t + (r() - 0.5) * 0.12, 0, 1)), 5, 0.13 + r() * 0.13, 0.03, '#6f7a45', 'moss');
     // glass lanterns hung on the horn of bone by the elves
     // tall lamps of amber glass between bronze ribs; from below you see the glow, never a dark lid
     const iron = new THREE.MeshLambertMaterial({ color: '#8a6430', emissive: '#4a2608' }), pane = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
@@ -641,7 +641,7 @@ export class BeastBody {
     for (let i = 0; i < n; i++) {
       const a = (i / n) * 6.283 + r() * 0.5, d = big ? 0.8 + r() * 1.4 : 0.3 + r() * 0.4, v = big ? 7 + r() * 9 * o.force : (1.8 + r() * 2.8) * (0.6 + tread * 0.6);
       a3.set(o.at.x + Math.cos(a) * d, 0, o.at.z + Math.sin(a) * d); a3.y = height(a3.x, a3.z) + (big ? 0.5 : 0.25);
-      this.spawn(this.dust, a3, b3.set(Math.cos(a) * v, big ? 0.6 + r() * 2.4 : 0.3 + r() * 0.5, Math.sin(a) * v), big ? 0.9 + r() * 1.2 : 1.0 + r() * 1.0, big ? 0.4 + 0.15 * o.force : 0.24 + 0.2 * tread, big ? 1.4 : 0.55, big ? 3 + (1.2 + r() * 2.4) * o.force : 1.8 + tread * 1.9, k.copy(earth).lerp(pale, r()));
+      this.spawn(this.dust, a3, b3.set(Math.cos(a) * v, big ? 0.6 + r() * 2.4 : 0.3 + r() * 0.5, Math.sin(a) * v), big ? 0.7 + r() * 0.8 : 1.0 + r() * 1.0, big ? 0.24 + 0.1 * o.force : 0.15 + 0.13 * tread, big ? 1.4 : 0.55, big ? 3 + (1.2 + r() * 2.4) * o.force : 1.8 + tread * 1.9, k.copy(earth).lerp(pale, r()));
     }
     const soil = ['#5b4128', '#6d5030', '#4a5a24', '#7a8a35'].map(C);
     for (let i = big ? Math.round(46 * o.force) : o.kind === 'root' ? 18 : 6; i > 0; i--) { const a = r() * 6.283, v = big ? 3 + r() * 7 : 1 + r() * 2; a3.copy(o.at); a3.y += 0.2; this.toss(this.clods, a3.add(b3.set(Math.cos(a), 0, Math.sin(a)).multiplyScalar(big ? 1.2 : 0.4)), b3.set(Math.cos(a) * v, (big ? 4 : 1.6) + r() * (big ? 6 : 2), Math.sin(a) * v), (big ? 0.09 : 0.05) + r() * r() * (big ? 0.26 : 0.08), 5 + r() * 5, soil[Math.floor(r() * 4)]); }
@@ -693,7 +693,7 @@ export class BeastBody {
     });
     { const k = Math.max(b.call, b.inhale * 0.5, this.hurt * 0.7) - (b.buckled ? 0.32 + 0.16 * Math.sin(this.time * 3.1) : 0); this.coal.eye.color.setScalar(1 + k * 1.3); this.coal.halo.scale.setScalar(0.95 + k * 1.5); this.coal.halo.material.opacity = 0.45 + k * 0.5; }
     for (const l of this.lids) l.m.rotation.x = lerp(l.open, l.shut, b.blink);
-    this.tree.update(b.bones[BONE_INDEX.stump], b.lag4, b.time, b.call + b.inhale * 0.3 + this.hurt * 0.5, b.pulse);
+    this.tree.update(b.bones[BONE_INDEX.stump], b.gate, b.lag4, b.time, b.call + b.inhale * 0.3 + this.hurt * 0.5, b.pulse);
     this.shout(dt); this.hang(dt); this.drift(dt);
   }
 

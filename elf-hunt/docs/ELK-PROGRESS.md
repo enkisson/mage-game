@@ -190,3 +190,14 @@ measuring); you climb the tree you see; the call is a stream of leaves and petal
 frost); the heart is dim amber until the animal is down, then the colour of its blossom, while the other knots dim; heavier hindquarters; roots that
 follow the hide; the gate turned so that it reads as a ring from the side, its missing stones floating; stamp with a wind-up; sit that gives at once.
 Next if needed: hind end acting in the front fall and rise, lighter distant model, more of the ring visible above the blossom.
+
+## Round 10 scores (look / style / uniqueness / coolness / polish)
+art director 8.2/8.4/8.8/8.7/7.6 - creature artist 8.2/8.6/8.8/8.8/7.7 - hunt designer 8.4/8.6/8.8/8.8/7.9 - animator 8.3/8.6/8.8/8.6/7.6 - QA 8.6/8.6/8.9/8.9/7.8
+**Average 8.3/8.6/8.8/8.8/7.7.** Blind against round 9: three of three would ship round 10 (8.2/8.2/8.7/8.5/7.0 against 7.9/8.1/7.8/7.9/7.1).
+
+Round 11, done: a leg that misses its turn in the walk takes it as soon as it can (the stall is gone, even four beats), body heaves more over its legs;
+real cloven hooves, thicker hind cannons, heel and tendon; the broken hind leg sprawls to the side instead of folding into a sack, and is gathered in
+before it stands up; winter runs down the right legs, snow with mid-tones; stray chest tuft gone; ear lies along the neck; sky gaps in the red crown;
+bark shade is violet; heart amber at the core and coral at the rim; the gate has its own footing on the back, tips only half as far as the animal,
+and a thread of light closes the ring; blossom casts its true shadow; icicles no longer glow; lower, thinner dust.
+Open: solids thinner than the hide in places (up to 0.65 m), antler tines and floating stones without solids, no lighter far model.
