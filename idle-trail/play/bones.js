@@ -22,7 +22,7 @@ const swing=(c,a)=>V(c.p.x+Math.sin(a)*c.l,c.p.y-Math.cos(a)*c.l,c.p.z);
 const WR=line([[10.5,-14,-.5],[9,-7,-2],[7.4,0,-4],[5.6,6.5,-5.4],[1.6,10.9,-7.6],[-3.4,10,-10.2],[-7.2,4.6,-12.6],[-9.2,-1.6,-14.4],[-9.8,-7,-15.4]]),RS=[4.2,2.3,.5]; // the worm's way, and where the roofs of the row are
 const TK=.8; // the tail that can move starts here
 
-const puff=(B,x,y,z,s,c='#4c4046',n=4)=>{for(let k=0;k<n;k++)B.ball((.34+.2*k)*s,c,x+.28*k*k*.5*s,y+.95*k*s,z-.16*k*s,{layer:'cloud',d:1,rough:.12,mul:.75+.1*k})};
+const puff=(B,x,y,z,s,c='#b09a8e',n=4)=>{for(let k=0;k<n;k++)B.ball((.34+.2*k)*s,c,x+.28*k*k*.5*s,y+.95*k*s,z-.16*k*s,{layer:'cloud',d:1,rough:.04,mul:.75+.1*k})};
 const torch=(B,x,y,z,h=1.2,s=.5)=>{B.cyl(.06,.09,h,5,W[1],x,y,z);B.cyl(.17,.1,.2,6,IR,x,y+h,z);B.flame(x,y+h+.12,z,s)};
 const chain=(B,a,b,n=9,sag=.5,c=IR)=>{a=a.isVector3?a:V(...a);b=b.isVector3?b:V(...b);let p=a;for(let k=1;k<=n;k++){const u=k/n,q=a.clone().lerp(b,u);q.y-=sag*4*u*(1-u);B.beam(p,q,k%2?.075:.045,c,{n:4});p=q}};
 const cage=(B,s=1,who=1)=>B.at(0,0,0,{s},()=>{B.box(.95,.1,.95,W[1],0,-1.5,0);B.box(.95,.1,.95,IR,0,-.06,0);for(let k=0;k<12;k++){const a=Math.floor(k/3),u=(k%3-1)*.4+.0,x=[u,.44,-u,-.44][a],z=[.44,-u,-.44,u][a];B.box(.05,1.4,.05,IR,x,-1.42,z)}B.box(.99,.07,.99,IR,0,-.8,0);B.cone(.6,.4,4,IR,0,.02,0,{ry:PI/4});if(who)goblin(B,0,-1.4,0,hash(s,3)*6,.62)});

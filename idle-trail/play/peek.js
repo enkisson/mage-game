@@ -19,7 +19,7 @@ export function makePeek(scene,r,geo,solid){const gl=r.getContext(),qs=[];
   st.update=(dt,h,foot,up,s,cam)=>{if(who!==h){order(who,0);who=h;if(h){order(h,2);ghost.geometry=h.mesh.geometry;ghost.bind(h.mesh.skeleton,ghost.bindMatrix);front.geometry=h.mesh.geometry;front.bind(h.mesh.skeleton,front.bindMatrix)}for(const d of qs)d.hid=0;st.hold=0}
     for(const d of qs)if(d.wait&&gl.getQueryParameter(d.q,gl.QUERY_RESULT_AVAILABLE)){d.hid=gl.getQueryParameter(d.q,gl.QUERY_RESULT)?0:1;d.wait=false}
     let n=0;if(h)dots.forEach((m,i)=>{m.position.copy(foot).addScaledVector(up,s*(i?.82:.45));m.scale.setScalar(s*.07);m.updateMatrixWorld();p.copy(m.position).project(cam);const seen=p.z<1&&Math.abs(p.x)<.98&&Math.abs(p.y)<.98;if(!seen)qs[i].hid=0;n+=qs[i].hid});
-    for(const m of dots)m.visible=!!h;const to=h&&n>1?1:0;st.k+=clamp(to-st.k,-dt*5,dt*8);ghost.visible=front.visible=st.k>.01;frontM.opacity=.9*st.k;ghostM.color.setRGB(1.1*st.k,.8*st.k,.4*st.k);
+    for(const m of dots)m.visible=!!h;const to=h&&n>1?1:0;st.k+=clamp(to-st.k,-dt*5,dt*8);ghost.visible=front.visible=st.k>.01;frontM.opacity=Math.min(1,1.4*st.k);ghostM.color.setRGB(1.1*st.k,.8*st.k,.4*st.k);
     // closer at once while nobody can see the hero, back again slowly
     if(n===2)st.hold=1.1;else st.hold-=dt;st.g=clamp(st.g+(n===2?-dt*1.5:st.hold>0||!h?h?0:dt*2:dt*.3),.8,1);return st.g};
   return st}
