@@ -24,7 +24,7 @@ const mill={id:'mill',name:'The Old Mill',levels:[1,7,12,18,23],L:9,z0:13.5,z1:-
     // the mill house
     const wall=l>3?C.stone:'#e8dcc0',roof=l>3?'#3f6a9a':'#a8453a';B.at(cx,0,cz,{},()=>{B.box(5.4,.6,4.6,C.stoneD,0,-.2,0);B.box(5,hh,4.2,wall,0,.3,0);if(l<4)for(const x of[-2.45,-.8,.8,2.45])for(const z of[-2.12,2.12])B.box(.2,hh,.1,C.woodD,x,.3,z);for(const z of[-2.14,2.14])B.box(5,.18,.1,C.woodD,0,.3+hh*.55,z);
       for(const q of[-1,1])B.box(5.9,.22,3.1,roof,0,hh+.95,q*1.2,{rx:q*.74,jit:.12});B.box(5.95,.26,.5,C.woodD,0,hh+1.85,0);for(const q of[-1,1])for(let k=0;k<4;k++)B.box(.12,.42,3.6-k*.95,wall,q*2.42,hh+.25+k*.42,0);
-      B.box(1,1.7,.12,'#5a3a26',1.3,.3,2.14);for(const x of[-1.4,0])B.box(.7,.75,.12,'#ffcf6b',x,1.35,2.14,{layer:'glow',mul:2});B.light(-.6,1.6,3.2,'#ffb545',1.4,6);B.box(.7,2.2,.7,C.rockD,-1.7,hh+1,-.9)});
+      B.box(1,1.7,.12,'#5a3a26',1.3,.3,2.14);for(const x of[-1.4,0])B.box(.7,.75,.12,'#ffcf6b',x,1.35,2.14,{layer:'glow',mul:2});B.light(-.6,1.6,3.2,'#ffb545',1.4,6);B.box(.7,2.3,.7,C.rockD,-1.5,hh+.2,-1.75);B.box(.86,.2,.86,C.stoneD,-1.5,hh+2.4,-1.75)});
     // the way up to the wheel, and the gantry that feeds the flume
     B.beam([wx,wy,wz-.9],[wx,wy,cz-1.6],.34,C.woodD,{n:7});for(const q of[-1,1])B.beam([wx+q*1.3,-1.8,wz-.95],[wx,wy,wz-.95],.24,C.wood);
     const f=FL(l),N=44;for(let i=0;i<N;i++){const a=f.getPointAt(i/N),b=f.getPointAt((i+1)/N),nn=k=>{const d=f.getTangentAt(clamp(k));return V(-d.z,0,d.x).normalize().multiplyScalar(.62)},n=nn(i/N),n1=nn((i+1)/N),u=V(0,.42,0),c=W[i%3];

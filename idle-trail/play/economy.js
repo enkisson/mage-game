@@ -15,7 +15,7 @@ const boost=(w,n)=>WORLDS[w].thrills.slice(0,n).reduce((k,q)=>k*(q.opens?OPENS:T
 const raw=(w,t,l,n)=>1.24**(t-1+(STEPS[t]?l/STEPS[t]:0))*(t===MAX_TIER?1.03**l:1)*JUMP.reduce((k,[a,b])=>t>=a?k*b:k,1)*boost(w,n);
 const owned=(w,t)=>NEEDS[w].filter(a=>a<=t).length;
 // seconds of income the tier after t should take: quick at first, then every tier a longer pull than the last
-const SEC=t=>8+10*t+1.15*t*t,LONG=[1,1.75,2.2];
+const SEC=t=>(8+10*t+1.15*t*t)*(.6+.4*Math.min(1,t/12)),LONG=[1,1.75,2.2];
 export const PAY=[4,0,0];for(const w of[1,2])PAY[w]=PAY[w-1]*raw(w-1,20,0,owned(w-1,20))*.8;
 export const SITE=[0,1,2].map(w=>{const ref=t=>PAY[w]*raw(w,t,STEPS[t]/2,owned(w,t)),R={rate:(t,l,n)=>t?PAY[w]*raw(w,t,l,n):0,
   stepCost:(t,l)=>t===MAX_TIER?nice(ref(29)*14*LONG[w]*1.06**l):nice(Math.max(5,ref(t)*SEC(t)*LONG[w]/STEPS[t]*(.82+.36*l/STEPS[t]))),

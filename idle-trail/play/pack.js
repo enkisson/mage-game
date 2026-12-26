@@ -37,7 +37,7 @@ export function pack(builders,o={}){
   if(occ)out.occ={d:occ,X0,Y0,Z0,NX,NY,NZ};return out}
 // one tier: detailed land with full light, plus the far part drawn plainly
 const TALL=[-120,-16,-170,240,196,330]; // the tree: higher, and no gorge under it
-export function packTier(b,id=''){const i=id==='gorge'?0:id==='tree'?2:1,n=pack(b,{site:i,grid:i===2?TALL:null,thin:i===2?.42:0}),f=pack([b.far],{sky:false,chunk:false}),o=n.occ;for(const q of f)q.far=true;const l=[...n,...f];l.occ=o;l.gobs=b.gobs;return l}
+export function packTier(b,id=''){const i=id==='gorge'?0:id==='tree'?2:1,n=pack(b,{site:i,grid:i===2?TALL:null,thin:i===2?.42:id==='mine'?.68:id==='webs'||id==='caps'?.5:0}),f=pack([b.far],{sky:false,chunk:false}),o=n.occ;for(const q of f)q.far=true;const l=[...n,...f];l.occ=o;l.gobs=b.gobs;return l}
 export const buffers=l=>l.flatMap(q=>[q.P.buffer,q.N.buffer,q.K.buffer,...(q.G?[q.G.buffer]:[])]);
 export function meshes(list,mats){const G=new THREE.Group();for(const q of list){if(!q.P)continue;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(q.P,3));g.setAttribute('normal',new THREE.BufferAttribute(q.N,4,true));g.setAttribute('color',new THREE.BufferAttribute(q.K,4,!!q.G));if(q.G)g.setAttribute('gl',new THREE.BufferAttribute(q.G,4,true));g.boundingSphere=new THREE.Sphere(V(...q.c),q.r);g.boundingBox=new THREE.Box3().setFromCenterAndSize(V(...q.c),V(...q.h).multiplyScalar(2));
     const m=new THREE.Mesh(g,mats[q.n]||mats.solid);m.castShadow=!q.far&&!['glow','water','beam','cloud'].includes(q.n);m.receiveShadow=!q.far&&!NOLIT(q.n);m.userData.n=q.n;m.userData.fine=q.fine;m.matrixAutoUpdate=false;G.add(m)}return G}
