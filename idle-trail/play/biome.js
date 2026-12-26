@@ -2,14 +2,14 @@
 // 0: the green river valley. 1: the volcanic badlands. 2: the glowing forest, where it is always dusk.
 import * as THREE from 'three';
 import {V,lerp,clamp,ss,noise,hash} from '../src/kit.js';
-import {C,pine,oak,bush,tuft,flower,mushroom,groundCol} from '../src/nature.js';
+import {C,pine,oak,bush,tuft,flower,mushroom,groundCol,fall} from '../src/nature.js';
 import {plant,deadTree,stump} from '../src/env.js';
 import {skull} from '../src/goblin.js';
 const PI=Math.PI;
 const cell=(x,z,k=2)=>hash(Math.floor(x*k),Math.floor(z*k));
 // ground: the plain colour of the land before an obstacle spreads its own over it
 export function soil(w,x,y,z,ny,path){if(!w)return groundCol(x,y,z,ny,path);const p=path?path(x,z):0,n=noise(x*.19,z*.19),m=noise(x*.05+7,z*.05);
-  if(w===1){if(ny<.62){const b=Math.floor((y+n*.8)*.9);return['#a86248','#8a4c3e','#c08a62','#6e4a48'][((b%4)+4)%4]}if(ny<.8)return'#8e5a48';if(p>.5)return cell(x,z)>.5?'#e2bd8a':'#d6ae7c';if(p>.28)return'#a87c5c';return m>.12?(n>0?'#5d5257':'#4f474f'):m>.02?'#7a5f58':n>.25?'#c39a6a':n<-.3?'#9c6248':'#b0805a'}
+  if(w===1){if(ny<.62){const b=Math.floor((y+n*.8)*.9);return['#a86248','#8a4c3e','#c08a62','#6e4a48'][((b%4)+4)%4]}if(ny<.8)return'#8e5a48';if(p>.5)return cell(x,z)>.5?'#f0d2a2':'#e6c493';if(p>.28)return'#b88c68';return m>.12?(n>0?'#7c6058':'#735850'):m>.02?'#8c6a5a':n>.25?'#b98f66':n<-.3?'#9c6a50':'#a97c5a'}
   if(ny<.62)return y<-1?'#3d4668':'#525c80';if(ny<.8)return'#4b6070';if(p>.5)return cell(x,z)>.5?'#c3b7d6':'#b1a5c9';if(p>.28)return'#5f8d8a';return n>.25?'#3f8a78':n<-.3?'#2f6a6c':m>.25?'#4a6fa0':'#357a72'}
 // a tower of banded red rock
 export function hoodoo(B,x,y,z,s,seed=0){const lo=!!B.far?.(x,z),H=B.r(2.6,5.4)*s,n=lo?4:6,lean=B.r(-.25,.25)*s,col=['#b87a56','#935444','#d3a070','#75504a'];let r=B.r(.75,1.15)*s;for(let i=0;i<n;i++){const u=i/n,q=(i%2?.78:1)*(1-.42*u)*(i===n-1?1.35:1);B.cyl(r*q*.94,r*q,H/n+.05,lo?5:7,col[i%4],x+lean*u,y+H*u-.3,z,{jit:.09,ry:i})}}
@@ -33,3 +33,7 @@ export const PAVE=[['#c0b69f','#b1a893','#cbc2ab'],['#8f8478','#6f5f5c','#9b8a7c
 export const FARC=[['#4f8a3e','#6f9c45'],['#7d5a50','#b08660'],['#25564f','#2f6d78']],FART=[['#2c6350','#34705a','#25594c','#3f7d58'],['#80564a','#96684f','#5c464a','#ab8260'],['#245a68','#2f6f7c','#3a4f86','#4a3f7c']],SEA=[['#58c2c2','#1c6488'],['#8a6a58','#2c2f42'],['#4fb8c8','#1c2f6a']],SAND=[['#e6cf9a','#bfa676'],['#4a3f44','#322c33'],['#b9aed6','#7d78a8']];
 // how the light of the day sits on each world (play/weather.js): a look to lean towards, and how much
 export const AIR=[null,{look:'ember',w:.5},{look:'dusk2',w:.86}];
+
+// a waterfall of the glowing forest, coming down in long bright threads towards +x, with foam and mist at its foot
+export function moonfall(B,x,z,yT,yB,w,out=1.4){fall(B,x,z,yT,yB,w,[1,0],{out,nofoam:1});const n=Math.round(w*2.6);for(let i=0;i<n;i++){const u=(i+.5)/n-.5,h=hash(i,yT*3|0,5),a=.06+.09*h,S=7,y0=yT-h*1.2,P=k=>V(x+.1+out*(.15+.85*Math.sqrt(k)*.62)+.08,lerp(y0,yB,k),z+u*w+.12*Math.sin(k*5+i));for(let k=0;k<S;k++){const p=P(k/S),q=P((k+1)/S),c=h>.6?'#e8fcff':h>.3?'#9fe9fb':'#6fd0ee',o={layer:'glow',mul:.8+.35*h};const A=p.clone().setZ(p.z-a),D=p.clone().setZ(p.z+a),E=q.clone().setZ(q.z-a),F=q.clone().setZ(q.z+a);B.tri(A,D,E,c,o);B.tri(D,F,E,c,o)}}
+  for(let i=0;i<w*2.4;i++)B.ball(B.r(.25,.6),'#dff8ff',x+out*.8+B.r(-.2,1.1),yB+B.r(0,.4),z+B.r(-w/2,w/2),{layer:'soft',d:1});for(let i=0;i<5;i++)B.ball(.8+.3*(i%3),'#a9d8f4',x+out*.9+.4,yB+.5+.35*(i%2),z+(i/4-.5)*w,{layer:'cloud',d:1,sq:[1.2,.8,1]})}

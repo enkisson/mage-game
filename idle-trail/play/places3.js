@@ -1,7 +1,7 @@
 // The places on the way through the Glowing Forest: the mushroom heights, the moonwater and the spider ruins.
 import * as THREE from 'three';
 import {V,lerp,clamp,ss,hash,noise} from '../src/kit.js';
-import {cap,wisp,CAPS} from './biome.js';
+import {cap,wisp,CAPS,moonfall} from './biome.js';
 import {quest,line,aim,now,PI,TAU} from './route.js';
 import {longBody} from './worm.js';
 const EL=['#d6d2ea','#bcb6dc','#e6e2f4'],STEM='#b9acd2',CY='#8ff0ff',RK=['#56608a','#6a739c','#4a5480'];
@@ -63,7 +63,7 @@ const moon={id:'moon',name:'The Moonwater',levels:[1,9,16,21,26],L:11,z0:14.5,z1
     for(let s=0;s<5;s++)for(let i=0,N=34;i<N;i++){const Q=(i,e)=>{const u=i/N,r=.5+(6+s%2*1.4)*u,a=s/5*TAU+r*.62,w=(.05+.2*Math.sin(PI*u))*e,x=EYE.x+Math.cos(a)*r-Math.sin(a+.5)*w,z=EYE.z+Math.sin(a)*r+Math.cos(a+.5)*w;return V(x,WY+.07-1.1*(1-ss(.2,2.7,r)),z)},c=i%9>6?'#c9f6ff':'#8fe2f6',o={layer:'glow',mul:.72,jit:.02},a=Q(i,-1),b=Q(i,1),d=Q(i+1,-1),e=Q(i+1,1);B.tri(a,b,d,c,o);B.tri(b,e,d,c,o)} // bright lines of foam that wind into the eye
     B.light(0,1.4,0,'#6fd8ff',2.6,16);
     // the moon's fall: a glowing waterfall off the cliff on the left
-    for(let j=0;j<9;j++)for(let k=0;k<6;k++){const X=y=>-13.2+(5.4-y)*.32,y0=5.4-k*1.05,y1=y0-1.05,z=-3.6+j*.6;B.tri(V(X(y0),y0,z),V(X(y0),y0,z+.6),V(X(y1),y1,z),(j+k)%3?'#7fd8f4':'#c4f6ff',{layer:'glow',mul:.85});B.tri(V(X(y0),y0,z+.6),V(X(y1),y1,z+.6),V(X(y1),y1,z),(j+k)%3?'#7fd8f4':'#c4f6ff',{layer:'glow',mul:.85})}for(let k=0;k<15;k++)B.rock(B.r(.7,1.6),RK[k%3],-13.4+B.r(-1,1.4),B.r(-.6,5),-1+(k%2?1:-1)*B.r(2.8,5));B.light(-10.4,1,-1,'#8ff0ff',2.4,12);
+    moonfall(B,-13.1,-.9,5.4,-.9,5.4,1.9);for(let k=0;k<15;k++)B.rock(B.r(.7,1.6),RK[k%3],-13.4+B.r(-1,1.4),B.r(-.6,5),-1+(k%2?1:-1)*B.r(2.8,5));B.light(-10.4,1,-1,'#8ff0ff',2.4,12);
     // elven arches standing in the water, the current runs through them
     const arc=(x,z,ry,s=1.5)=>B.at(x,-2.4,z,{ry,s},()=>{for(const q of[-1,1]){B.cyl(.42,.5,5,8,EL[0],q*1.9,0,0);B.box(1.2,.4,1.2,EL[1],q*1.9,1.2,0);B.box(1.1,.35,1.1,EL[2],q*1.9,4.9,0)}for(let k=0;k<9;k++){const a=PI*(k+.5)/9;B.box(.78,.55,.7,EL[k%3],Math.cos(a)*1.9,5.2+Math.sin(a)*1.75,0,{rz:a-PI/2})}B.ball(.32,CY,0,7.35,0,{layer:'glow',mul:2,d:1});B.lantern(0,6.1,0,1.2,CY)});const p1=BOAT.getPointAt(.2),p2=BOAT.getPointAt(.46);arc(p1.x,p1.z,.98);arc(p2.x,p2.z,-1.7);if(l>3){const p3=BOAT.getPointAt(.62);arc(p3.x,p3.z,.3,1.35)}
     // banks: stones, reeds that shine, wisps
