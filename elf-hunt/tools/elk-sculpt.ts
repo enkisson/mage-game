@@ -439,14 +439,14 @@ for (const [side, front] of [[1, true], [-1, true], [1, false], [-1, false]] as 
   // the wood runs out along the bone above and below, narrowing like the scar round a graft
   if (!trunk) {
     const x = (q: number) => q * side, down = front ? V(x(1.4), 1.75, 3.02) : V(x(1.27), 2.45, -4.42), upto = front ? V(x(1.46), 4.55, 2.98) : V(x(1.34), 4.95, -3.75);
-    cone(bone, back, down, K.r * 0.82, 0.13, 0.22, 'root').amp = 0.12; cone(up2, back.clone().add(V(0, 0.15, 0)), upto, K.r * 0.74, 0.12, 0.24, 'root').amp = 0.12;
+    cone(bone, back, down, K.r * 0.62, 0.1, 0.3, 'root').amp = 0.12; cone(up2, back.clone().add(V(0, 0.15, 0)), upto, K.r * 0.74, 0.12, 0.24, 'root').amp = 0.12;
   }
   const ring = (g: number, R: number, o: number) => c.clone().addScaledVector(d, o).addScaledVector(u, Math.cos(g) * R * 1.12).addScaledVector(w, Math.sin(g) * R);
   for (let i = 0; i < 11; i++) { const a = (i / 11) * 6.283, b = ((i + 1) / 11) * 6.283, f = (q: number) => 1 + 0.16 * Math.sin(q * 3 + side) + 0.08 * Math.sin(q * 7); cone(bone, ring(a, K.r * 1.12 * f(a), -0.06), ring(b, K.r * 1.12 * f(b), -0.06), K.r * (0.34 + 0.09 * Math.sin(i * 1.7)), K.r * (0.34 + 0.09 * Math.sin(i * 1.7 + 1.7)), 0.07, 'root', late); }
   ell(bone, c.clone().addScaledVector(d, K.r * 0.35), K.r * 0.95, K.r * 1.08, K.r * 0.95, 0.05, 'skin', null, carve);
   // roots that bind it on, up and down the leg
   for (let i = 0; i < 7; i++) {
-    const a = 0.35 + i * 0.9, s = Math.cos(a) > 0 ? 1 : -1, p0 = ring(a, K.r * 1.2, -0.12), len = lerp(0.7, 1.35, r()) * (trunk && s < 0 ? 0.55 : 1);
+    const a = 0.35 + i * 0.9, s = Math.cos(a) > 0 ? 1 : -1, p0 = ring(a, K.r * 1.2, -0.12), len = lerp(0.7, 1.35, r()) * (trunk && s < 0 ? 0.55 : !trunk && s < 0 ? 1.45 : 1); // below the burl they run far down the shin, so that it ends in fingers and not in a sleeve
     grow([p0, onSkin(p0.clone().add(V((r() - 0.5) * 0.3, s * len * 0.5, (r() - 0.5) * 0.3)), 0), onSkin(p0.clone().add(V((r() - 0.5) * 0.4, s * len, (r() - 0.5) * 0.35)), -0.03)], (t) => lerp(K.r * 0.32, 0.03, t), trunk || (s > 0 && len > 0.8) ? up2 : bone, { k: 0.08, to: late, amp: 0.15 });
   }
   PART = 0;

@@ -584,7 +584,7 @@ export class Beast {
     this.turn('neck3', 'neck2', J.neck3, n.pitch * 0.2 + n.lift * 0.3 - nod * 0.3 + level * 0.2, n.yaw * 0.22, n.tilt * 0.3);
     this.turn('head', 'neck3', J.head, n.pitch * 0.35 + n.nose - n.lift * 0.9 - nod * 0.6 + level * 0.1 + fl.y * 0.1, n.yaw * 0.2, n.tilt * 0.5);
     this.turn('jaw', 'head', J.jaw, Math.max(0, n.jaw) - JAW_REST - 0.035, 0, 0);
-    for (const k of [0, 1]) { const s = k ? -1 : 1; this.turn(k ? 'earR' : 'earL', 'head', mirror(J.ear, s), this.ear[k] * 0.4, this.ear[k] * (this.ear[k] < -0.2 ? 0.8 : 1) * s, this.ear[k] * (this.ear[k] < -0.2 ? 0.75 : 0.5) * s); }
+    for (const k of [0, 1]) { const s = k ? -1 : 1; const e = this.ear[k], back = above(-e - 0.12); this.turn(k ? 'earR' : 'earL', 'head', mirror(J.ear, s), e * 0.4, (e + back * 3) * s, e * 0.5 * s); }
     // once it is down the ribs over its heart spring open, and creak shut as it gets up
     if (dt) { const want = this.buckled && Math.max(K, S) > 0.8 && !L.some((l) => l.down > 0 && l.down < RISE - 0.8) ? 1 : 0, o = want ? 9 : 4; this.wideV += ((want - this.wide) * o * o - 0.9 * o * this.wideV) * dt; this.wide += this.wideV * dt; }
     for (const b of RIBS) this.bone(b.bone).multiplyMatrices(this.bone('loin'), about(b.a, Q.setFromAxisAngle(q.subVectors(b.b, b.a).normalize(), b.way * this.wide * 1.25), M));
