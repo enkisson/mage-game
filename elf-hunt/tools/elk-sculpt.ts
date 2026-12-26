@@ -114,7 +114,7 @@ for (const s of [1, -1]) {
   ell(B('scap'), at(1.36, 6.55, 3.8), 0.52, 0.72, 0.62, 0.35);
   if (s < 0) {
   ell(B('hum'), at(1.36, 6.05, 2.95), 0.54, 0.85, 1.0, 0.4, 'hide', spin(-0.5));
-  cone(B('rad'), at(1.42, 5.35, 2.68), at(1.38, 3.15, 2.95), 0.54, 0.27, 0.35);
+  cone(B('rad'), at(1.42, 5.35, 2.68), at(1.38, 3.15, 2.95), 0.6, 0.32, 0.35);
   ell(B('rad'), at(1.5, 4.85, 3.02), 0.33, 0.9, 0.36, 0.16); ell(B('rad'), at(1.4, 4.75, 2.46), 0.28, 0.8, 0.3, 0.14);
   cone(B('rad'), at(1.4, 5.62, 2.12), at(1.4, 5.1, 2.3), 0.26, 0.2, 0.14); // the point of the elbow
   ell(B('can'), at(1.38, 3.16, 3.12), 0.3, 0.3, 0.22, 0.1);
@@ -127,26 +127,26 @@ for (const s of [1, -1]) {
   ell('pelvis', at(0.98, 8.52, -2.5), 0.34, 0.3, 0.5, 0.2); cone('pelvis', at(0.98, 8.5, -2.6), at(0.25, 8.72, -3.3), 0.24, 0.2, 0.3);
   ell('pelvis', at(0.52, 7.95, -4.95), 0.3, 0.3, 0.34, 0.24);
   ell('loin', at(1.7, 7.75, -1.7), 0.34, 0.55, 0.42, 0.4, 'hide', null, carve);
-  ell('pelvis', at(0.92, 7.5, -3.75), 0.72, 1.12, 1.28, 0.55, 'hide', spin(0.22)); // the great muscle of the croup, over which the thigh slides
+  ell('pelvis', at(0.92, 7.5, -3.75), 0.78, 1.2, 1.4, 0.55, 'hide', spin(0.22)); // the great muscle of the croup, over which the thigh slides
   cone('loin', at(1.2, 6.55, -1.35), at(1.32, 6.0, -2.25), 0.34, 0.24, 0.5); cone(B('fem'), at(1.32, 6.0, -2.25), at(1.2, 6.9, -2.3), 0.24, 0.42, 0.45); // the fold of skin from flank to knee
   // the thigh: a broad fan of muscle in front that narrows to the kneecap, and a long strap behind it, with a furrow between
-  ell(B('fem'), at(1.08, 6.95, -3.25), 1.04, 1.64, 1.6, 0.42, 'hide', spin(0.3));
+  ell(B('fem'), at(1.1, 6.92, -3.3), 1.12, 1.74, 1.76, 0.42, 'hide', spin(0.3));
   ell(B('fem'), at(1.32, 6.2, -2.72), 0.62, 1.04, 0.8, 0.3, 'hide', spin(-0.32));
   ell(B('fem'), at(1.38, 7.2, -3.3), 0.3, 0.42, 0.36, 0.26); // the head of the thigh bone
   ell(B('tib'), at(1.43, 5.62, -2.2), 0.27, 0.36, 0.27, 0.14); cone(B('tib'), at(1.43, 5.5, -2.2), at(1.4, 5.05, -2.65), 0.17, 0.12, 0.14); // the kneecap and the cord below it
-  cone(B('fem'), at(0.72, 7.95, -4.6), at(0.96, 6.75, -4.38), 0.42, 0.5, 0.42); cone(B('fem'), at(0.96, 6.75, -4.38), at(1.12, 5.7, -3.95), 0.5, 0.33, 0.34); cone(B('tib'), at(1.14, 5.95, -4.05), at(1.24, 4.95, -4.3), 0.31, 0.13, 0.24);
+  cone(B('fem'), at(0.72, 7.95, -4.6), at(0.96, 6.75, -4.45), 0.46, 0.58, 0.42); cone(B('fem'), at(0.96, 6.75, -4.45), at(1.12, 5.6, -4.05), 0.58, 0.42, 0.36); cone(B('tib'), at(1.14, 5.95, -4.05), at(1.24, 4.95, -4.3), 0.31, 0.13, 0.24);
   cone(B('fem'), at(1.76, 7.35, -4.1), at(1.7, 5.75, -3.45), 0.1, 0.14, 0.24, 'hide', carve);
   cone(B('fem'), at(1.9, 6.9, -2.75), at(1.86, 5.95, -2.6), 0.07, 0.1, 0.24, 'hide', carve);
   // the shank: full below the knee, drawn in to bone and cord above the heel
-  cone(B('tib'), at(1.36, 5.45, -2.85), at(1.23, 4.05, -4.35), 0.72, 0.185, 0.18);
+  cone(B('tib'), at(1.36, 5.45, -2.85), at(1.23, 4.05, -4.35), 0.8, 0.25, 0.22);
   ell(B('tib'), at(1.44, 5.12, -3.24), 0.56, 0.86, 0.66, 0.2, 'hide', spin(0.82)); ell(B('tib'), at(1.18, 5.05, -3.55), 0.3, 0.8, 0.36, 0.18, 'hide', spin(0.75));
-  cone(B('tib'), at(1.24, 5.5, -4.12), at(1.23, 4.6, -5.2), 0.2, 0.14, 0.12); // the great tendon, standing clear of the bone
+  cone(B('tib'), at(1.24, 5.5, -4.16), at(1.23, 4.6, -5.24), 0.23, 0.16, 0.12); // the great tendon, standing clear of the bone
   cone(B('tib'), at(1.5, 5.15, -4.0), at(1.46, 4.35, -4.66), 0.14, 0.14, 0.1, 'hide', carve); cone(B('tib'), at(0.97, 5.15, -4.0), at(1.0, 4.35, -4.66), 0.13, 0.13, 0.1, 'hide', carve);
   cone(B('tib'), at(1.235, 5.2, -3.85), at(1.23, 4.3, -4.7), 0.15, 0.13, 0.1); // the skin stretched between them
   // the hock and the point of the heel, then a long clean cannon with its cords behind
-  ell(B('met'), at(1.23, 3.84, -4.53), 0.29, 0.44, 0.35, 0.14);
+  ell(B('met'), at(1.23, 3.84, -4.53), 0.35, 0.5, 0.4, 0.14);
   cone(B('met'), at(1.23, 3.75, -4.74), at(1.23, 4.62, -5.26), 0.27, 0.16, 0.2);
-  cone(B('met'), at(1.24, 3.6, -4.46), at(1.24, 2.2, -4.3), 0.34, 0.25, 0.14); cone(B('met'), at(1.24, 2.2, -4.3), at(1.24, 1.1, -4.2), 0.25, 0.28, 0.14);
+  cone(B('met'), at(1.24, 3.6, -4.46), at(1.24, 2.2, -4.3), 0.39, 0.31, 0.14); cone(B('met'), at(1.24, 2.2, -4.3), at(1.24, 1.1, -4.2), 0.31, 0.33, 0.14);
   cone(B('met'), at(1.24, 3.9, -5.04), at(1.24, 2.2, -4.76), 0.17, 0.15, 0.05); cone(B('met'), at(1.24, 2.2, -4.76), at(1.24, 1.15, -4.6), 0.15, 0.18, 0.05); cone(B('met'), at(1.24, 3.7, -4.72), at(1.24, 1.3, -4.4), 0.13, 0.12, 0.06);
   for (const g of [0.24, -0.24]) cone(B('met'), at(1.24 + g, 3.4, -4.74), at(1.24 + g, 1.6, -4.5), 0.09, 0.07, 0.1, 'hide', carve);
   if (s > 0) for (const [pts, r0] of [[[[0.9, 8.75, -2.3], [1.75, 7.75, -3.05], [1.86, 6.75, -3.2], [1.72, 5.9, -2.75]], 0.17], [[[0.7, 8.6, -3.3], [1.5, 7.9, -4.15], [1.62, 6.9, -4.2], [1.42, 6.0, -4.1]], 0.13]] as [number[][], number][]) pts.slice(1).forEach((q, i) => { const p = pts[i]; cone(i ? B('fem') : 'pelvis', at(p[0], p[1], p[2]), at(q[0], q[1], q[2]), r0 * (1 - i * 0.27), r0 * (0.73 - i * 0.29), 0.09, 'root'); }); // the tree is still growing: two roots feel their way down the near thigh
@@ -724,6 +724,11 @@ for (const part of parts) {
     w4[0] += left; SI.push(...i4); SW.push(...w4);
   }
   for (const v of part.idx) IDX.push(map.get(v)!);
+}
+// where hide and bark meet, the border is drawn soft, or it would follow the edges of the triangles
+{
+  const nv = P.length / 3, near: number[][] = Array.from({ length: nv }, () => []); for (let i = 0; i < IDX.length; i += 3) for (let k = 0; k < 3; k++) near[IDX[i + k]].push(IDX[i + ((k + 1) % 3)], IDX[i + ((k + 2) % 3)]);
+  for (let t = 0; t < 5; t++) { const x = X.slice(), c = C.slice(); for (let i = 0; i < nv; i++) { const q = near[i]; if (!q.length || F[i * 4 + 3] > 0) continue; let lo = 255, hi = 0, a = 0; for (const j of q) { lo = Math.min(lo, x[j * 4]); hi = Math.max(hi, x[j * 4]); a += x[j * 4]; } if (hi - lo < 25) continue; X[i * 4] = Math.round((x[i * 4] + a / q.length) / 2); for (let k = 0; k < 3; k++) { let b = 0; for (const j of q) b += c[j * 4 + k]; C[i * 4 + k] = Math.round(c[i * 4 + k] * 0.6 + (b / q.length) * 0.4); } } }
 }
 // the locks of hair, each a swept blade with a raised spine
 for (const l of locks) {

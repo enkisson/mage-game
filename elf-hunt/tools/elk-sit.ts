@@ -7,7 +7,7 @@ import { World, height } from '../src/world';
 import { Beast } from '../src/beast';
 import { elkGeometry } from '../src/elk-skin';
 import { BONES, BONE_INDEX, BoneName, J, mirror } from '../src/elk-rig';
-const g = elkGeometry(), P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, F = g.attributes.flow, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, EX = g.attributes.ext, I = g.index!, n = P.count;
+const g = elkGeometry(false), P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, F = g.attributes.flow, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, EX = g.attributes.ext, I = g.index!, n = P.count;
 const out = process.argv[2];
 const t = new Vector3(), s = new Vector3();
 

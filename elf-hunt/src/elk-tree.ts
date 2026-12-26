@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clumpGeometry, limb, sway, tint } from './leaves';
 import { HEART } from './elk-rig';
+import { unlamped } from './elk-paint';
 import { clamp, lerp, noise, rng, smooth } from './math';
 
 /**
@@ -50,7 +51,7 @@ function grown(pts: THREE.Vector3[], radius: (t: number) => number, sides: numbe
 /** The same bend for whoever climbs it. */
 export const swung = (p: THREE.Vector3, lag: THREE.Vector3, out: THREE.Vector3) => { const k = clamp((p.y - 12.5) / 6.5, 0, 1.2); return out.copy(p).addScaledVector(lag, k * k); };
 /** Bend of the tree at a point: it swings from the break upward, and what hangs, hangs. */
-const SWING = `uniform vec3 uTree, uDown; uniform float uTime;
+const SWING = `uniform vec3 uTree, uTreeWas, uDown; uniform float uTime;
   vec3 swung(vec3 p){ float k = clamp((p.y - 12.5) / 6.5, 0., 1.2); return p + uTree * k * k; }`;
 
 /** The place on the animal's own surface nearest to a point. */
@@ -60,7 +61,8 @@ export class ElkTree {
   /** The tree stands on the broken trunk; the gate rests on the back behind it. */
   readonly group = new THREE.Group(); readonly ring = new THREE.Group(); private seam!: THREE.MeshBasicMaterial;
   readonly tips: THREE.Vector3[] = [];
-  private uni = { uTree: { value: V() }, uDown: { value: V(0, -1, 0) }, uTime: { value: 0 } };
+  private past: { t: number; v: THREE.Vector3 }[] = [];
+  private uni = { uTree: { value: V() }, uTreeWas: { value: V() }, uDown: { value: V(0, -1, 0) }, uTime: { value: 0 } };
   private rune!: THREE.MeshStandardMaterial;
   private loose: { m: THREE.Mesh; at: THREE.Vector3; out: THREE.Vector3; q: THREE.Quaternion }[] = [];
 
@@ -106,8 +108,9 @@ export class ElkTree {
     const own = parts.length, low = -Math.PI / 2 + 6.2832;
     for (const [d0, d1, w, ph, n] of [[0.25, 1.15, 0.2, 0.4, 1.1], [0.3, 0.95, 0.15, 2.6, -1.0], [-0.25, -1.1, 0.21, 1.4, -1.1], [-0.3, -0.85, 0.14, 3.6, 1.0], [0.1, 0.75, 0.24, 5.0, 0.4], [-0.1, -0.7, 0.24, 4.6, 0.5]]) wind(low + d0, low + d1, w, ph, n);
     const bark = new THREE.MeshLambertMaterial({ vertexColors: true, map: painted(), emissive: '#2a1a1c', emissiveIntensity: 0.6 }), dark2 = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
-    this.bend(bark, false); this.bend(dark2, false);
-    for (const [g, list] of [[this.group, parts.slice(0, own)], [this.ring, parts.slice(own)]] as [THREE.Group, THREE.BufferGeometry[]][]) { const m = new THREE.Mesh(mergeGeometries(list), bark); m.customDepthMaterial = dark2; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; g.add(m); }
+    // the heart lies right beside the foot of the gate, and would burn it out
+    const stone = bark.clone(); this.bend(stone, false); unlamped(stone); this.bend(bark, false); this.bend(dark2, false);
+    for (const [g, list] of [[this.group, parts.slice(0, own)], [this.ring, parts.slice(own)]] as [THREE.Group, THREE.BufferGeometry[]][]) { const m = new THREE.Mesh(mergeGeometries(list), g === this.ring ? stone : bark); m.customDepthMaterial = dark2; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; g.add(m); }
 
     const mat = sway(new THREE.MeshLambertMaterial({ map: blossom(), alphaTest: 0.45, side: THREE.DoubleSide, emissive: '#6d5a72', emissiveIntensity: 0.55 }), 0.05, false, [2.4, 4.6]);
     this.bend(mat, true);
@@ -128,7 +131,7 @@ export class ElkTree {
       if (leaves) first.call(m, s, r); Object.assign(s.uniforms, this.uni);
       s.vertexShader = SWING + (leaves ? '\nattribute float hang;\n' : '\n') + (leaves ? s.vertexShader.replace('#include <project_vertex>', `
         vec3 c0 = instanceMatrix[3].xyz; vec4 mvPosition = instanceMatrix * vec4(transformed, 1.);
-        mvPosition.xyz += swung(c0) - c0 + uDown * hang + (uTree * .22 * hang + vec3(sin(uTime * 1.1 + c0.x + hang * .7), 0., cos(uTime * .9 + c0.z - hang * .6)) * .055 * hang) * smoothstep(0., 2.5, hang);
+        mvPosition.xyz += swung(c0) - c0 + uDown * hang + (mix(uTree, uTreeWas, smoothstep(.2, 3.2, hang)) * .26 * hang + vec3(sin(uTime * 1.1 + c0.x + hang * .7), 0., cos(uTime * .9 + c0.z - hang * .6)) * .055 * hang) * smoothstep(0., 2.5, hang);
         mvPosition = modelViewMatrix * mvPosition; gl_Position = projectionMatrix * mvPosition;`)
         : s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = swung(transformed);'));
     };
@@ -172,7 +175,7 @@ export class ElkTree {
     this.group.matrix.copy(bone); this.group.matrixWorldNeedsUpdate = true; this.ring.matrix.copy(back); this.ring.matrixWorldNeedsUpdate = true;
     this.seam.opacity = 0.34 + 0.12 * Math.sin(pulse) + 0.6 * Math.min(1, awake);
     const u = this.uni, inv = new THREE.Matrix4().copy(bone).invert(); inv.setPosition(0, 0, 0); u.uTime.value = time;
-    u.uTree.value.copy(lag); u.uDown.value.set(0, -1, 0).applyMatrix4(inv);
+    u.uTree.value.copy(lag); this.past.push({ t: time, v: lag.clone() }); while (this.past.length > 2 && this.past[1].t < time - 0.42) this.past.shift(); u.uTreeWas.value.copy(this.past[0].v); // what hangs follows later, the ends last u.uDown.value.set(0, -1, 0).applyMatrix4(inv);
     // the stones that broke out of the ring never fell: they hang where the ring would be, turning slowly, and close it when it calls
     this.loose.forEach((o, i) => { const k = 1 - Math.min(1, awake) * 0.8; o.m.position.copy(o.at).addScaledVector(o.out, k * (0.22 + 0.1 * Math.sin(time * 0.7 + i * 1.9))); o.m.quaternion.copy(o.q).multiply(gateQ.setFromEuler(gateE.set(Math.sin(time * 0.31 + i) * 0.16 * k, Math.sin(time * 0.23 + i * 2) * 0.18 * k, Math.sin(time * 0.27 + i * 3) * 0.1 * k))); });
     this.rune.emissiveIntensity = 0.95 + 0.45 * Math.sin(pulse) + awake * 5;

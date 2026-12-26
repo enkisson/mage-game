@@ -22,7 +22,7 @@ interface Cloud { points: THREE.Points; list: Mote[]; next: number }
 /** Solid scraps that fly, bounce and lie: splinters and drops of amber, clods of earth. */
 interface Bit { p: THREE.Vector3; v: THREE.Vector3; axis: THREE.Vector3; turn: number; spin: number; age: number; life: number; s: number; sap: boolean; down: boolean }
 interface Bits { im: THREE.InstancedMesh; list: Bit[]; next: number }
-const ROSE = C('#ecc9d2'), WHITE = C('#ffffff'), BLOOM = C('#ff8a78'), SNOW = C('#bfe0ff'), c2 = new THREE.Color(), EMBER = C('#ff9a3c'), FIRE = C('#ffae5c'), MIST = C('#d9d4c0'), GOLD = C('#ffcf7a');
+const SAP = C('#ffa62c'), RESIN = C('#7a2f0c'), ROSE = C('#ecc9d2'), WHITE = C('#ffffff'), BLOOM = C('#ff8a78'), SNOW = C('#bfe0ff'), c2 = new THREE.Color(), EMBER = C('#ff9a3c'), FIRE = C('#ffae5c'), MIST = C('#d9d4c0'), GOLD = C('#ffcf7a');
 
 export class BeastBody {
   private mesh: THREE.SkinnedMesh;
@@ -30,7 +30,7 @@ export class BeastBody {
   private tree!: ElkTree;
   private sung = 0;
   private rigid: { bone: number; g: THREE.Object3D }[] = [];
-  private uni: Uni = { uTime: { value: 0 }, uHeat: { value: 0.25 }, uPulse: { value: 0 }, uCall: { value: 0 }, uLag: { value: V() }, uMane: { value: V() }, uOpen: { value: 0 }, uSit: { value: new THREE.Vector2() } };
+  private uni: Uni = { uTime: { value: 0 }, uHeat: { value: 0.25 }, uPulse: { value: 0 }, uCall: { value: 0 }, uLag: { value: V() }, uMane: { value: V() }, uManeWas: { value: V() }, uOpen: { value: 0 }, uSit: { value: new THREE.Vector2() } };
   private knots: { halo: THREE.Sprite; broke: THREE.IUniform; m: THREE.Mesh; teeth: THREE.Group; drip: THREE.Mesh; out: THREE.Vector3; d: THREE.Vector3; size: THREE.Vector3 }[] = [];
   private heart!: THREE.Mesh;
   private heartHalo!: THREE.Sprite;
@@ -51,12 +51,14 @@ export class BeastBody {
   private dust!: Cloud;
   private chips!: Bits;
   private clods!: Bits;
+  private sap!: Bits;
   private flash!: THREE.Sprite;
   private flashed = 0;
   private wounds = [0, 0, 0, 0];
   private ringTo = 60;
   private ringK = 1.1;
   private light = new THREE.PointLight('#ff9a3a', 40, 17, 1.7);
+  private manes: { t: number; v: THREE.Vector3 }[] = [];
   private glowTex: THREE.Texture;
   private ring = 99;
   private time = 0;
@@ -189,11 +191,11 @@ export class BeastBody {
     // leaves: crimson within, gold at the light
     for (const o of tips.slice()) if (o.p.y > 13.4) for (let i = 0; i < 2; i++) { const a = r() * 6.283; tips.push({ p: o.p.clone().add(V(Math.cos(a) * o.s * 0.7, (r() - 0.6) * o.s * 0.6, Math.sin(a) * o.s * 0.7)), s: o.s * (0.6 + r() * 0.35) }); }
     const mat = rides(sway(new THREE.MeshLambertMaterial({ map: this.leaf, alphaTest: 0.5, side: THREE.DoubleSide, emissive: '#5a1c05', emissiveIntensity: 0.75 }), 0.05, false, [2.2, 4]), this.uni);
-    const im = new THREE.InstancedMesh(clumpGeometry(9, 12), mat, tips.length), tones = ['#50122a', '#982420', '#cf4d20', '#ee8a2c', '#ffc65c'].map(C), sun = V(-0.52, 0.62, 0.42).normalize();
+    const im = new THREE.InstancedMesh(clumpGeometry(9, 12), mat, tips.length), tones = ['#50122a', '#982420', '#cc3f1e', '#ea6f26', '#ffb04a'].map(C), sun = V(-0.52, 0.62, 0.42).normalize();
     // painted as a few great masses: gold where the sun strikes the crown, wine-dark beneath and within
     const mass = tips.map((t) => { let n = 0; const c = V(); for (const o of tips) if (o.p.distanceTo(t.p) < 1.9) { c.add(o.p); n++; } return c.divideScalar(n); }), heart = V(); for (const t of tips) heart.addScaledVector(t.p, 1 / tips.length);
     tips.forEach((t, i) => {
-      const hole = noise(t.p.x * 0.62 + 3, t.p.y * 0.62 + t.p.z * 0.5), s = t.s * lerp(0.35, 1.2, smooth(0.32, 0.5, hole)), high = clamp(0.56 + a3.subVectors(t.p, heart).dot(sun) * 0.13 + b3.subVectors(t.p, mass[i]).dot(sun) * 0.34 + (r() - 0.5) * 0.12, 0, 0.999), at = high * 4, i0 = Math.floor(at);
+      const hole = noise(t.p.x * 0.62 + 3, t.p.y * 0.62 + t.p.z * 0.5), s = t.s * lerp(0.95, 1.3, smooth(0.32, 0.5, hole)), high = clamp(0.56 + a3.subVectors(t.p, heart).dot(sun) * 0.13 + b3.subVectors(t.p, mass[i]).dot(sun) * 0.34 + (r() - 0.5) * 0.12, 0, 0.999), at = high * 4, i0 = Math.floor(at);
       im.setMatrixAt(i, M.compose(t.p, Q.setFromEuler(new THREE.Euler(r() * 0.8, r() * 6.3, r() * 0.8)), V(s, s * 0.8, s)));
       im.setColorAt(i, tones[i0].clone().lerp(tones[Math.min(4, i0 + 1)], smooth(0.25, 0.75, at - i0)).multiplyScalar(0.94 + r() * 0.12));
     });
@@ -549,6 +551,8 @@ export class BeastBody {
     };
     const chip = new THREE.IcosahedronGeometry(1, 0), cp = chip.attributes.position; for (let i = 0; i < cp.count; i++) cp.setXYZ(i, cp.getX(i) * 0.55, cp.getY(i) * 1.25, cp.getZ(i) * 0.38 + (cp.getY(i) > 0 ? 0.12 : 0)); chip.computeVertexNormals();
     this.chips = bits(chip, new THREE.MeshPhongMaterial({ emissive: '#7a2c06', specular: '#ffe0a0', shininess: 50, flatShading: true }), 150);
+    // sap is one smooth, glossy drop, and a flat round pool once it has landed
+    this.sap = bits(new THREE.SphereGeometry(1, 14, 9), new THREE.MeshPhongMaterial({ emissive: '#5a1e04', specular: '#ffd890', shininess: 90 }), 120);
     this.clods = bits(new THREE.DodecahedronGeometry(1, 0).scale(1, 0.6, 0.85), new THREE.MeshLambertMaterial(), 90);
     this.flash = this.glow(1, 0); this.scene.add(this.flash);
   }
@@ -607,7 +611,14 @@ export class BeastBody {
         if (m.p.y < g + m.s * 0.3) { m.p.y = g + m.s * 0.3; if (m.sap || m.v.length() < 2.2) { m.down = true; if (m.sap) m.p.y = g + 0.02; } else { m.v.y = Math.abs(m.v.y) * 0.32; m.v.x *= 0.55; m.v.z *= 0.55; m.spin *= 0.5; } }
       }
       // a drop is drawn out as it falls and spreads where it lands
-      if (m.sap) { const k = m.down ? smooth(0, 0.5, m.age - 0.6) : 0; Q.identity(); M.compose(m.p, Q, V(m.s * lerp(0.9, 3.2, k), m.down ? 0.05 : m.s * (0.9 + Math.min(1.1, Math.abs(m.v.y) * 0.1)), m.s * lerp(0.9, 3.4, k)).multiplyScalar(end || 0.0001)); }
+      if (m.sap) {
+        if (!m.down) { const long = Math.min(2.6, 1 + Math.abs(m.v.y) * 0.3); M.compose(m.p, Q.identity(), V(m.s * 0.8 / Math.sqrt(long), m.s * long, m.s * 0.8 / Math.sqrt(long))); m.spin = m.age; }
+        else {
+          const since = m.age - m.spin, k = 1 - Math.exp(-since * 2.6), e = 0.3; Q.setFromUnitVectors(YUP, V(height(m.p.x - e, m.p.z) - height(m.p.x + e, m.p.z), 2 * e, height(m.p.x, m.p.z - e) - height(m.p.x, m.p.z + e)).normalize());
+          M.compose(m.p, Q, V(m.s * lerp(1, 4.6, k) * (0.8 + m.axis.x * 0.4), m.s * lerp(0.7, 0.34, k), m.s * lerp(1, 4.6, k) * (0.8 + m.axis.z * 0.4)).multiplyScalar(end || 0.0001));
+          o.im.setColorAt(i, c2.copy(SAP).lerp(RESIN, smooth(0.3, 4, since))); o.im.instanceColor!.needsUpdate = true;
+        }
+      }
       else M.compose(m.p, Q.setFromAxisAngle(m.axis, m.turn), V(m.s, m.s, m.s).multiplyScalar(end || 0.0001));
       o.im.setMatrixAt(i, M);
     });
@@ -669,7 +680,7 @@ export class BeastBody {
   update(dt: number) {
     const b = this.beast; this.time = b.time;
     this.hurt = Math.max(0, this.hurt - dt * 0.8);
-    this.uni.uSit.value.set(b.slump[0], b.slump[1]); this.uni.uTime.value = b.time; this.uni.uHeat.value = b.heat + this.hurt; this.uni.uPulse.value = b.pulse; this.uni.uCall.value = b.call; this.uni.uOpen.value = clamp(b.wide, 0, 1.2); (this.uni.uLag.value as THREE.Vector3).copy(b.lag3); (this.uni.uMane.value as THREE.Vector3).copy(b.mane);
+    this.uni.uSit.value.set(b.slump[0], b.slump[1]); this.uni.uTime.value = b.time; this.uni.uHeat.value = b.heat + this.hurt; this.uni.uPulse.value = b.pulse; this.uni.uCall.value = b.call; this.uni.uOpen.value = clamp(b.wide, 0, 1.2); (this.uni.uLag.value as THREE.Vector3).copy(b.lag3); (this.uni.uMane.value as THREE.Vector3).copy(b.mane); this.manes.push({ t: b.time, v: b.mane.clone() }); while (this.manes.length > 2 && this.manes[1].t < b.time - 0.26) this.manes.shift(); (this.uni.uManeWas.value as THREE.Vector3).copy(this.manes[0].v);
     for (const o of this.rigid) { o.g.matrix.copy(b.bones[o.bone]); o.g.matrixWorldNeedsUpdate = true; }
     // two-part beat: the squeeze, then the smaller echo
     const thump = Math.pow(0.5 + 0.5 * Math.sin(b.pulse), 4) + 0.5 * Math.pow(0.5 + 0.5 * Math.sin(b.pulse - 1.5), 6), strong = b.heat * 0.4 + b.call * 0.8 + this.hurt + clamp(b.wide, 0, 1.2) * 0.75;
@@ -730,9 +741,9 @@ export class BeastBody {
     b.legs.forEach((l, i) => {
       const was = this.wounds[i], now = l.down > 0 ? 2 : l.hits; this.wounds[i] = now;
       if (now > was) this.shatter(l, now === 2);
-      if (l.down > 0 && r() < dt * 13) this.toss(this.chips, a3.copy(l.knot).add(b3.set(r() - 0.5, -0.5, r() - 0.5).multiplyScalar(0.4)), b3.set((r() - 0.5) * 0.5, -0.2, (r() - 0.5) * 0.5), 0.07 + r() * 0.07, 5 + r() * 3, C(r() < 0.5 ? '#ffb02e' : '#f08a18'), true);
+      if (l.down > 0 && r() < dt * 13) this.toss(this.sap, a3.copy(l.knot).add(b3.set(r() - 0.5, -0.5, r() - 0.5).multiplyScalar(0.4)), b3.set((r() - 0.5) * 0.5, -0.2, (r() - 0.5) * 0.5), 0.07 + r() * 0.07, 5 + r() * 3, C(r() < 0.5 ? '#ffb02e' : '#f08a18'), true);
     });
-    this.waft(this.dust, dt, 0.12, 2.1); this.tumble(this.chips, dt); this.tumble(this.clods, dt);
+    this.waft(this.dust, dt, 0.12, 2.1); this.tumble(this.chips, dt); this.tumble(this.sap, dt); this.tumble(this.clods, dt);
     this.flashed = Math.max(0, this.flashed - dt * 3.2); this.flash.visible = this.flashed > 0; this.flash.scale.setScalar(3 + (1 - this.flashed) * 9); (this.flash.material as THREE.SpriteMaterial).opacity = this.flashed * this.flashed;
   }
 

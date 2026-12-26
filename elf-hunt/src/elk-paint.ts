@@ -55,7 +55,7 @@ export function hide(uni: Uni, fur: boolean) {
   m.customProgramCacheKey = () => (fur ? 'elk-fur' : 'elk-hide');
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uni);
-    s.vertexShader = `attribute vec4 ext; attribute vec4 flow; attribute float ao; ${SIT} ${fur ? 'attribute float tip;' : ''} uniform float uTime; uniform vec3 uLag, uMane; varying vec3 vRest, vRestN; varying vec4 vExt, vFlow; varying float vAo; varying vec3 vBx, vBy, vBz;\n${FLEX_GLSL}\n` + s.vertexShader
+    s.vertexShader = `attribute vec4 ext; attribute vec4 flow; attribute float ao; ${SIT} ${fur ? 'attribute float tip;' : ''} uniform float uTime; uniform vec3 uLag, uMane, uManeWas; varying vec3 vRest, vRestN; varying vec4 vExt, vFlow; varying float vAo; varying vec3 vBx, vBy, vBz;\n${FLEX_GLSL}\n` + s.vertexShader
       .replace('#include <skinning_vertex>', `#include <skinning_vertex>
         ${SIT_MOVE}
         // when a leg lies along the ground, the feathering on it no longer stands off it but falls down its sides
@@ -72,7 +72,7 @@ export function hide(uni: Uni, fur: boolean) {
         { float bare = step(-2.6, position.z) * step(position.z, -.6) * (sitL.w * uSit.x * step(0., position.x) + sitR.w * uSit.y * step(position.x, 0.)); vColor.rgb = mix(vColor.rgb, vec3(.25, .1, .042), bare * ext.x); vExt.x *= 1. - bare; vExt.w *= 1. - bare; vAo = mix(vAo, max(vAo, .9), bare); }
         transformed = flexed(transformed, uLag);
         // heavy hair swings behind the body, the tips last
-        float hang = max(-flow.w, 0.); hang *= hang * (1.6 - .6 * hang); transformed += (uMane + vec3(.07, 0., .05) * sin(uTime * 1.5 + position.y * 1.1 + position.z * .7) + cross(uMane, vec3(0., 1., 0.)) * .35 * sin(uTime * 5. + position.y * 2.)) * hang;
+        float hang = max(-flow.w, 0.); hang *= hang * (1.6 - .6 * hang); transformed += (mix(uMane, uManeWas, min(hang, 1.)) + vec3(.07, 0., .05) * sin(uTime * 1.5 + position.y * 1.1 + position.z * .7) + cross(uMane, vec3(0., 1., 0.)) * .35 * sin(uTime * 5. + position.y * 2.)) * hang;
         ${fur ? 'float w = sin(uTime * 1.7 + position.z * .9 + position.y * .6) + .5 * sin(uTime * 3.9 + position.x * 2.3 + position.y); transformed += vec3(.06, 0., .05) * w * tip;' : ''}`);
     s.fragmentShader = `uniform float uTime, uHeat, uPulse, uCall, uOpen; varying vec3 vRest, vRestN; varying vec4 vExt, vFlow; varying float vAo; varying vec3 vBx, vBy, vBz;\n${NOISE}\n${SIGNS}\n${fur ? '' : STROKES}\n` + s.fragmentShader
       .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )', '#if 0'))
@@ -133,7 +133,9 @@ export function hide(uni: Uni, fur: boolean) {
           float rime = cold * clamp(max(high, (.62 + .3 * smoothstep(-.3, .5, m * 2. + up * .4)) * smoothstep(1.2, 2.2, q.y)) * (1. - nose * .85), 0., 1.);
           vec3 snow = mix(vec3(.13, .16, .27), vec3(.5, .55, .68), smoothstep(.015, .11, lum)); ${fur ? '' : '{ float dabs = fine.x * .5 + stroke.x * .5, big = n31(q * .75 + 11.); lum *= mix(.22, 1.15, smoothstep(.2, .75, dabs * .6 + big * .4)); snow = mix(vec3(.15, .18, .31), vec3(.46, .52, .67), smoothstep(.012, .1, lum)); }'}
           snow = mix(snow, vec3(.8, .83, .92), smoothstep(.07, .3, lum) * .75 + smoothstep(.3, .95, up + m * .6) * ${fur ? '.28' : '.16'});
-          diffuseColor.rgb = mix(diffuseColor.rgb, snow, rime * .92);
+          // down the legs the white is thinner and warmer: the red coat shows through it
+          float low = smoothstep(6.6, 3.8, q.y); snow = mix(snow, snow * vec3(1.16, 1.0, .8), low);
+          diffuseColor.rgb = mix(diffuseColor.rgb, snow, rime * mix(.92, .74, low));
           cold *= max(rime, .25);
         }
         // the painter's light: broad planes that face the sky are laid in light, those that face the ground in shadow, on the shaded side too
@@ -150,10 +152,12 @@ export function hide(uni: Uni, fur: boolean) {
         vec3 toH = ${v3(HEART)} - vRest; float hd = length(toH), beat = .8 + .2 * sin(uPulse) + uHeat * .7;
         float bare = clamp(uOpen, 0., 1.); vec3 hue = mix(vec3(1., .36, .06), vec3(1., .24, .2), bare); float lit = pow(max(dot(normalize(vRestN), toH / hd) * .7 + .3, 0.), 1.5) * smoothstep(.12, .75, vExt.y) / (1. + hd * hd * .62);
         outgoingLight += hue * (paint * 1.6 + .035) * lit * beat * (.45 + uOpen * 2.6 + uCall * 5.) * mix(1., .34, smoothstep(.55, .9, vExt.y));
+        // no line of light on the very last grain of an edge: there it would break up into dots
+        float turned = clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0., 1.), firm = smoothstep(.02, .24, turned);
         // the low sun finds its edges: a warm line down whichever side is turned toward it
-        outgoingLight += (paint * 1.1 + .05) * vec3(1., .56, .24) * pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 2.4) * smoothstep(-.1, .8, dot(wn, normalize(vec3(-.66, .36, .5)))) * 1.5;
+        outgoingLight += (paint * 1.1 + .05) * vec3(1., .56, .24) * pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 2.4) * smoothstep(-.1, .8, dot(wn, normalize(vec3(-.66, .36, .5)))) * 1.5 * firm;
         // the open sky draws a cool edge along its back, neck and brow, so it stands clear of the trees
-        outgoingLight += (paint * .8 + .1) * vec3(.55, .72, .85) * pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.) * smoothstep(-.1, .65, wn.y) * .75;
+        outgoingLight += (paint * .8 + .1) * vec3(.55, .72, .85) * pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.) * smoothstep(-.1, .65, wn.y) * .75 * firm;
         // in shade the bark is violet, and only its broadest ridges take the light
         outgoingLight += paint * vec3(.2, .16, .34) * vExt.x * (.35 + .65 * vAo);
         outgoingLight = mix(outgoingLight, mix(vec3(1.05, .19, .012), vec3(3.4, 2.3, 1.05), clamp(white * .95, 0., 1.)), clamp(seam * 1.3, 0., 1.));
@@ -165,7 +169,7 @@ export function hide(uni: Uni, fur: boolean) {
         outgoingLight += vec3(1., .33, .045) * uCall * (paint * 1.4 + .09) * 3.4 * pow(smoothstep(2.1, .15, mo), 1.5) * smoothstep(.62, .12, vAo);
         vec3 vd = normalize(vViewPosition);
         float rim = pow(1. - max(dot(normal, vd), 0.), 3.) * smoothstep(-.35, .7, wn.y);
-        outgoingLight += (paint * .8 + .07) * vec3(1., .86, .56) * rim * ${fur ? '.75' : 'mix(1.4, .7, vExt.x)'} * vAo;
+        outgoingLight += (paint * .8 + .07) * vec3(1., .86, .56) * rim * ${fur ? '.75' : 'mix(1.4, .7, vExt.x) * firm'} * vAo;
         outgoingLight *= mix(.5, 1., smoothstep(.6, 1.3, distance(vRest, ${v3(J.ear.clone().add(new THREE.Vector3(0.8, 0.25, -0.35)))})));
         #include <opaque_fragment>`);
   };

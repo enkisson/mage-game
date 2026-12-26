@@ -23,7 +23,7 @@ function seat(g: THREE.BufferGeometry, n: number) {
 export const SIT_SPAN = sit.span;
 
 /** Unpacks the baked sculpture. The packing is undone in the same order as tools/elk-sculpt.ts does it. */
-export function elkGeometry() {
+export function elkGeometry(sits = true) {
   const n = skin.count, m = skin.tris * 3, raw = unzlibSync(Uint8Array.from(atob(skin.data), (c) => c.charCodeAt(0))), g = new THREE.BufferGeometry();
   let o = 0;
   const wide = () => { const out = new Uint16Array(n); for (let i = 0, w = 0; i < n; i++) out[i] = w = (w + raw[o + i] + (raw[o + n + i] << 8)) & 0xffff; o += n * 2; return out; };
@@ -37,6 +37,6 @@ export function elkGeometry() {
   put('ext', bytes(4), 4, true); put('skinIndex', bytes(4), 4); put('skinWeight', bytes(4), 4, true);
   const idx = new Uint32Array(m);
   for (let i = 0, w = 0; i < m; i++) idx[i] = w = (w + raw[o + i] + (raw[o + m + i] << 8) + (raw[o + m * 2 + i] << 16)) & 0xffffff;
-  g.setIndex(new THREE.BufferAttribute(idx, 1)); seat(g, n);
+  g.setIndex(new THREE.BufferAttribute(idx, 1)); if (sits) seat(g, n);
   return g;
 }
