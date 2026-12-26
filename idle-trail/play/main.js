@@ -5,7 +5,7 @@ import {makeMats,skyDome} from '../src/look.js';
 import {pose} from '../src/film.js';
 import {layout,build,backdrop} from './land.js';
 import {portAt} from './cores.js';
-import {WORLDS,PLACE,MARK,PATHS,legsOf,levelOf,thrillsOf,nameOf,partOf,clipOf} from './worlds.js';
+import {WORLDS,PLACE,MARK,PATHS,legsOf,levelOf,thrillsOf,nameOf,partOf,clipOf,actProps} from './worlds.js';
 import {setClock} from './route.js';
 import {pack,packTier,meshes} from './pack.js';
 import {makePeek} from './peek.js';import {makeMeet,meetings} from './meet.js';import {maker,solidGeo,makeHero,makeEagle,makeDragon,gild,STYLE} from './actors.js';
@@ -65,7 +65,7 @@ const mk=maker(mats),drop=o=>{o.traverse(m=>{m.geometry?.dispose();if(m.isInstan
 // One stretch of trail with whatever stands on it: the shore, a place, the great obstacle or the treasure. Each keeps its own coordinates, shifted by oz,
 // and hangs on the end of the one before, so any of them can grow, and a new one can be slotted in between.
 import {AIR} from './biome.js';
-const DEF=[GORGE,HOLD,ELDER],sites=[],spare=[],wrap=p=>({makeProps:(l,mk,m,Y,g)=>p.props(p.own?l:levelOf(p.id,l),mk,m,Y,g),basicClip:(l,h,Y,v)=>clipOf(p.id,l,h,Y,v),place:p}),WRAP={};
+const DEF=[GORGE,HOLD,ELDER],sites=[],spare=[],wrap=p=>({makeProps:(l,mk,m,Y,g)=>{const A=p.props(p.own?l:levelOf(p.id,l),mk,m,Y,g);if(!p.own)A.ex=actProps(p.id,mk,g);return A},basicClip:(l,h,Y,v)=>clipOf(p.id,l,h,Y,v),place:p}),WRAP={};
 const q0=()=>q;function newLeg(w,id){const i=MARK[id]??3,q=spare.pop()||(()=>{const root=new THREE.Group(),grp=new THREE.Group();root.add(grp);scene.add(root);return{root,grp,fx:new Fx(grp,mats,1),decor:makeDecor(root,mats)}})();q.root.visible=true;q.fx.k=QUAL[q0()].fx;
   return Object.assign(q,{w,id,i,l:0,def:i<3?DEF[i]:PLACE[id]?WRAP[id]??=wrap(PLACE[id]):null,name:i<3?null:PLACE[id]?.name,s:{tier:0,thrill:0,lv:0},Y:null,oz:0,end:0,occ:null,paths:{},land:null,P:null,filmAct:null,filmTh:'',gobs:null,line:[],away:[],pass:[],cross:null,cool:0,show:null,idle:null,nv:undefined,job:null,hon:null,poles:null,wf:null})}
 function dropLeg(o){if(o.land)drop(o.land);if(o.P)drop(o.P.box);if(o.filmAct)drop(o.filmAct.box);placeGobs(o,null);if(o.poles)drop(o.poles);if(o.hon){o.hon.g.traverse(m=>m.geometry?.dispose());scene.remove(o.hon.g)}for(const a of folkOf(o))gone(a);noAmb(o);for(const l of o.fx.live)l.length=0;o.fx.update(9,cp,null);o.land=o.P=o.filmAct=o.poles=o.hon=o.Y=o.occ=null;o.root.visible=false;const k=sites.indexOf(o);if(k>=0)sites.splice(k,1);spare.push(o)}

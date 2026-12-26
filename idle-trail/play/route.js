@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import {V,lerp,clamp,ss,hash} from '../src/kit.js';
 export const PI=Math.PI,TAU=PI*2,BACK=[4.6,3.2,8.4];
-let clock=0;export const setClock=t=>{clock=t},now=()=>clock;
+let clock=0,ACTS=null;export const setActs=a=>{ACTS=a};export const setClock=t=>{clock=t},now=()=>clock;
 export const line=(pts,tight=false)=>{const c=new THREE.CatmullRomCurve3(pts.map(p=>p.isVector3?p:V(...p)),false,tight?'catmullrom':'centripetal',.5);c.arcLengthDivisions=400;return c};
 // the two extras of a place without a route of its own (see clipOf in worlds.js): thrown high into the air on the way in, with the whole place spread out below, and out through a burst of fireworks
 const HUES=[['gold','blue','green'],['ember','gold','ember'],['blue','gold','leaf']];
@@ -11,7 +11,7 @@ function launch(R,Y,p,name){const v=R.v,h=8.2;R.cam(-.05,[5.4,1.2,7.4],[-.4,1.2,
 function rockets(R,Y,p,name){const z1=Y.def.z1,x1=Y.def.x1||0,v=R.v;R.cam(-.1,[-4.8,1,8],[.2,1.5,-.6],68,{low:1,far:1.35});R.add('fuse9',{d:.35,a:'crouch',fn:(k,q)=>q.clone()});R.sfx(-.3,'whoosh',.8);
   for(let i=0;i<7;i++){const q=i%2?1:-1,at=V(p.x+q*(1.6+.5*(i%3)),2.6+.75*i%4.4,p.z-1.2-(i%3));R.fx(.1+i*.17,at,HUES[Y.w][i%3],24,1.35,1.7);R.sfx(.1+i*.17,'boom',.28)}for(const q of[-1,1])R.fx(0,V(p.x+q*1.7,.3,p.z-.6),'spark',30,3,2);R.slow(.45,1,.5);R.jump('burst',[x1,0,Math.min(p.z-2.2,z1)],1.5,4.6,{a:v?'flip':'skyfall',spin:v===2?-3:2,free:1,name,nt:.7});R.sfx(0,'crowd',.35);R.fx(0,V(x1,.1,Math.min(p.z-2.2,z1)),'dust',14,1.1);R.shake(0,.6);R.land(.26)}
 export const pick=(v,k,n)=>Math.floor(hash(v*3.7+.3,k*1.9)*n)%n;
-export function quest(Y,v=0){const route=[],T={},ev={fx:[],sfx:[],shakes:[],slow:[],waves:[],cam:[]};let t=0,p=V(Y.def.x0||0,0,Y.def.z0),foe=[];const at=q=>q.isVector3?q:V(...q);
+export function quest(Y,v=0){const route=[],T={},ev={fx:[],sfx:[],shakes:[],slow:[],waves:[],cam:[]};let t=0,p=V(Y.def.x0||0,0,Y.def.z0),foe=[];const acts=[];const at=q=>q.isVector3?q:V(...q);
   const R={T,ev,P:{},v,get now(){return t},get p(){return p.clone()},
     add(id,o){const s={id,...o};if(s.name){s.gold=1;s.nt??=s.d*.45}T[id]=t;route.push(s);t+=s.d;if(s.fn)p=s.fn(1,p.clone(),t);else if(s.to)p=at(Array.isArray(s.to[0])?s.to.at(-1):s.to).clone();return T[id]},
     // on foot along a few points; y only where it is not the ground
@@ -27,7 +27,7 @@ export function quest(Y,v=0){const route=[],T={},ev={fx:[],sfx:[],shakes:[],slow
     boom(dt,at,z=1){const a=at.isVector3?at:V(...at);R.fx(dt,a,'blast',Math.round(18*z),z,1.1*z);R.fx(dt+.05,a,'smoke',Math.round(11*z),z,1.1*z);R.fx(dt,a,'ember',Math.round(16*z),.8*z,1.1*z);R.fx(dt,a,'rock',Math.round(12*z),1.1*z,z);R.sfx(dt,'explode',.6);R.shake(dt,.9*z)},
     foe(f){foe.push(f)},
     // the finished clip. props: moves everything that is not the hero
-    done(props){if(Y.ex?.out&&p.z>Y.def.z1+2.8&&Math.hypot(p.x-(Y.def.x1||0),p.z-Y.def.z1-2.4)>1.2)R.run([[Y.def.x1||0,Y.def.z1+2.4]]);if(Y.ex?.out)rockets(R,Y,p,Y.ex.out);const z1=[Y.def.x1||0,Y.def.z1],last=t;if(Math.hypot(p.x-z1[0],p.z-z1[1])>.3)R.run([z1]);const C=ev.cam;C.unshift({t:0,off:[...BACK],look:[0,.7,-.6],fov:54});C.sort((a,b)=>a.t-b.t);C.push({t:Math.max(t-.3,C.at(-1).t+.4),off:[...BACK],look:[0,.8,0],fov:54});
+    done(own){const props=!acts.length&&!Y.ex?own:A=>{const f=own(A);return(q,h,idle)=>{f(q,h,idle);const X=A.ex;if(!X)return;for(const o of X.all)o.visible=false;for(const a of acts)a(X,q,h,idle)}};if(Y.ex?.out&&p.z>Y.def.z1+2.8&&Math.hypot(p.x-(Y.def.x1||0),p.z-Y.def.z1-2.4)>1.2)R.run([[Y.def.x1||0,Y.def.z1+2.4]]);if(Y.ex?.beast)acts.push(ACTS.fight(R,Y,Y.ex.beast));if(Y.ex?.tour)acts.push(ACTS.flight(R,Y,Y.ex.tour));if(Y.ex?.out)rockets(R,Y,p,Y.ex.out);const z1=[Y.def.x1||0,Y.def.z1],last=t;if(Math.hypot(p.x-z1[0],p.z-z1[1])>.3)R.run([z1]);const C=ev.cam;C.unshift({t:0,off:[...BACK],look:[0,.7,-.6],fov:54});C.sort((a,b)=>a.t-b.t);C.push({t:Math.max(t-.3,C.at(-1).t+.4),off:[...BACK],look:[0,.8,0],fov:54});
       return{hero:'knight',hs:.74,cz:1,start:[Y.def.x0||0,0,Y.def.z0],route,T,basic:true,fx:()=>ev.fx,sfx:()=>ev.sfx,shakes:()=>ev.shakes,slow:()=>ev.slow,waves:()=>ev.waves,cam:()=>C,foe:q=>foe.flatMap(f=>f(q)||[]),props}}};
-  if(Y.ex?.in)launch(R,Y,p.clone(),Y.ex.in);return R}
+  if(Y.ex?.in){const a=ACTS.start(R,Y,p.clone(),Y.ex.in);if(a)acts.push(a);else launch(R,Y,p.clone(),Y.ex.in)}return R}
 export const aim=(g,p,f,u=V(0,1,0))=>{const m=new THREE.Matrix4(),x=u.clone().cross(f).normalize();g.position.copy(p);g.quaternion.setFromRotationMatrix(m.makeBasis(x,f.clone().cross(x),f))};
