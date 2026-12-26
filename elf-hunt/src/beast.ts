@@ -304,7 +304,7 @@ export class Beast {
       }
       // the leg buckles, for a moment the animal fights to hold itself up, and then the whole weight comes down
       let v = this[key]; const pull = 17 * smooth(-0.02, 0.05, t) * smooth(0.22, 0.12, t) - 11.5 * smooth(0.14, 0.24, t) * smooth(0.42, 0.32, t) + 6.6 * smooth(0.38, 0.62, t);
-      v += ((now < 1 ? pull * (key === 'sitV' ? 0.66 : 1) / far - (key === 'sitV' ? v * v * 0.9 : 0) : 0) - (now > 1 ? (now - 1) * 150 + v * 5 : 0)) * dt;
+      v += ((now < 1 ? pull * (key === 'sitV' ? lerp(1.35, 0.66, smooth(0.12, 0.3, t)) : 1) / far - (key === 'sitV' ? v * v * 0.9 : 0) : 0) - (now > 1 ? (now - 1) * 150 + v * 5 : 0)) * dt;
       let k = Math.max(0, now + v * dt);
       if (((k > 1 && now <= 1) || (k > 0.86 && now <= 0.86)) && v > 0.8) this.thud(far, k > 1 ? 1 : 0.45);
       if (now > 1 && k <= 1 && v < 0) v *= 0.6;
@@ -391,7 +391,7 @@ export class Beast {
       const doing = stamps ? 'stamp' : givesWay ? 'give' : sits ? 'prop' : gathers ? 'gather' : brace > 0 ? 'brace' : 'step';
       if (l.swing >= 0) {
         const path = (k: number, out: Vector3) => {
-          if (stamps) return out.set(l.from.x, l.from.y + 1.75 * smooth(0, 0.62, k) * (1 - Math.pow(clamp((k - 0.78) / 0.22, 0, 1), 2)), l.from.z);
+          if (stamps) { const on = 0.95 * smooth(0, 0.6, k) * smooth(0.98, 0.74, k); return out.set(l.from.x + Math.sin(this.yaw) * on, l.from.y + 1.75 * smooth(0, 0.62, k) * (1 - Math.pow(clamp((k - 0.78) / 0.22, 0, 1), 2)), l.from.z + Math.cos(this.yaw) * on); }
           const e = k * k * (3 - 2 * k), arc = Math.pow(Math.sin(Math.PI * Math.pow(k, 0.92)), 1.15) * smooth(0, 0.16, k);
           out.set(lerp(l.from.x, p.x, e), 0, lerp(l.from.z, p.z, e));
           return out.setY(Math.max(lerp(l.from.y, p.y, e), height(out.x, out.z)) + arc * l.high);
@@ -613,7 +613,7 @@ export class Beast {
     const hoof = l.foot.clone(), F = this.fetlock(l, J.fetF, hoof, new Vector3());
     const L1 = len(J.shoulder, J.elbow), L2 = len(J.elbow, J.carpus), L3 = len(J.carpus, J.fetF);
     // the leg that is a trunk swings stiffly
-    const fold = this.ease(l, 'fold', l.swing < 0 ? 0 : Math.sin(Math.PI * Math.pow(l.swing, 0.8)) * smooth(0, 0.25, l.swing) * smooth(1, 0.8, l.swing) * (l.heavy ? 0.7 : 1));
+    const fold = this.ease(l, 'fold', l.swing < 0 ? 0 : Math.sin(Math.PI * Math.pow(l.swing, 0.8)) * smooth(0, 0.25, l.swing) * smooth(1, 0.8, l.swing) * (l.heavy ? (l.doing === 'stamp' ? 1.3 : 0.7) : 1));
     if (l.down <= 0 && !(l.side === this.lame && this.kneel > 0)) K = 0;
     // crouched low, the knee has to fold further
     const open = Math.sqrt(L2 * L2 + L3 * L3 + 2 * L2 * L3 * Math.cos(fold + 0.06)), near = S.distanceTo(F) + L1 * 0.62, gap = Math.max(0, 0.8 - Math.abs(open - near)), span = Math.min(open, near) - (gap * gap) / 3.2;
@@ -695,7 +695,7 @@ export class Beast {
       p.copy(e.b).applyMatrix4(foot);
       const lie = k < 0 && this.kneel < 0.05 ? clamp((height(p.x, p.z) + 0.03 - p.y) / reach, -0.25, 0.25) : 0;
       // the roots let go of the soil one after another, hang stiffly, and spread before they land
-      const k2 = k - ((i * 2) % 5) * 0.035, hang = k < 0 || tipped > 0 ? 0 : 0.42 * smooth(0.02, 0.26, k2) * smooth(0.8, 0.52, k2) - 0.24 * smooth(0.6, 0.85, k);
+      const k2 = k - ((i * 2) % 5) * 0.035, hang = k < 0 || tipped > 0 ? 0 : (l.doing === 'stamp' ? 0.85 : 0.42) * smooth(0.02, 0.26, k2) * smooth(0.8, 0.52, k2) - 0.24 * smooth(0.6, 0.85, k);
       let turn = want * (0.85 + (i % 3) * 0.12) + hang * (0.75 + ((i * 3) % 5) * 0.14) - lie;
       if (tipped > 0) {
         // the foot lies on its side: a toe that would be driven into the soil is bent back by it instead

@@ -178,3 +178,15 @@ art director 8.4/8.6/8.4/8.7/7.6 - creature artist 8.5/8.7/8.6/8.8/7.9 - hunt de
 **Average 8.4/8.6/8.5/8.7/7.6** (round 7: 8.2/8.5/8.5/8.6/7.3)
 
 Round 9, in order: 1. sit, back half: thigh with a crease and a stifle point beside the belly, shank joined, hock above the soil, hooves flat. 2. Broken knee: closed splintered bowl, shards on the rim, one shaded run of sap; knee on the ground. 3. Root foot: stiff shin, one hinge, toes one after another, soil falling. 4. Walk: even four beats (lateness must speed the clock, not start legs early); shoulder drop; crown late. 5. Rise on the sound leg. 6. Head arrives last in the fall. 7. Ribbons and lanterns hang; nothing through the palm. 8. Bark side in 2-3 big roots. 9. Fur-to-bark border; heart with depth. 10. Lighter shadow mesh.
+
+## Round 9: the big change (dusk, blossom tree on its back, moon gate), scores (look / style / uniqueness / coolness / polish)
+art director 8.4/8.5/8.7/8.8/7.5 - creature artist 8.4/8.4/8.8/8.8/7.6 - hunt designer 8.3/8.3/8.7/8.6/7.6 - animator 8.2/8.3/8.4/8.4/7.3 - QA 8.3/8.2/8.8/8.8/7.3
+**Average 8.3/8.3/8.7/8.7/7.5**: hardly moved. So three fresh judges compared round 8 and round 9 blind, side by side, in both orders:
+all three clearly preferred the new one in look, style, uniqueness and coolness and would ship it (about 8.2-8.5 against 7.1-7.2), but found the old
+one slightly cleaner (7.1 against 6.8). The board anchors at about 8.5, whatever it is shown; the comparison shows whether a change is a gain.
+
+Round 10, done: antlers can no longer pass through its own tree or gate (new test; tree leans back in the call, head pose and gate chosen by
+measuring); you climb the tree you see; the call is a stream of leaves and petals; the right side is winter (white coat, icicles, ice eye, falling
+frost); the heart is dim amber until the animal is down, then the colour of its blossom, while the other knots dim; heavier hindquarters; roots that
+follow the hide; the gate turned so that it reads as a ring from the side, its missing stones floating; stamp with a wind-up; sit that gives at once.
+Next if needed: hind end acting in the front fall and rise, lighter distant model, more of the ring visible above the blossom.
