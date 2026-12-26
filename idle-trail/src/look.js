@@ -47,9 +47,9 @@ export function makeMats(env){const U=lookU(env);
         ${kind==='water'?`{vec3 v=normalize(vWp-cameraPosition);float up=abs(Nw.y);
           ${env.lite?`if(up>.6){float t=tm*.5,far=clamp(1.5-camD/90.,0.,1.);vec2 p=vWp.xz*.16;float w1=vn(p+vec2(t*.35,-t*.2)),w2=vn(p*2.1-vec2(t*.3,t*.45)+w1);
             float fl=clamp(1.25-camD/150.,.1,1.);vec3 n=normalize(vec3(((w1-.5)*.34+(w2-.5)*.26)*fl,1.,((w2-.5)*.34-(w1-.5)*.22)*fl));vec3 R=reflect(v,n);R.y=abs(R.y)+.02;float f=.05+.75*pow(1.-clamp(-dot(v,n),0.,1.),4.);
-            gl_FragColor.rgb*=mix(1.05,.8+.34*w1+.16*w2,fl);gl_FragColor.rgb=mix(gl_FragColor.rgb,skyBase(R),clamp(f,0.,.7));
+            gl_FragColor.rgb*=mix(1.05,.8+.34*w1+.16*w2,fl);gl_FragColor.rgb=mix(gl_FragColor.rgb,min(skyBase(R),vec3(.5,.58,.66)),clamp(f,0.,.7));gl_FragColor.rgb=min(gl_FragColor.rgb,vec3(.62,.7,.78));
             vec2 c=vWp.xz*.34;float r1=abs(vn(c+vec2(t*.5,t*.3)+w1*1.6)-.5),r2=abs(vn(c*1.7-vec2(t*.4,-t*.35)+w2)-.5);float ln=smoothstep(.045,.0,r1)*.75+smoothstep(.035,.0,r2)*.4;ln*=smoothstep(.42,.68,vn(vWp.xz*.09-t*.12));gl_FragColor.rgb+=(sA*.35+.22)*ln*far;
-            gl_FragColor.rgb+=sC*pow(max(dot(R,sD),0.),90.)*1.6*fl;}`:`if(up>.6){vec2 p=vWp.xz*.42;float e=.12,t=tm*.55;vec2 q=vec2(t,-t*.7);float a=vn(p+q)+.5*vn(p*2.3-q*1.4),b=vn(p+q+vec2(e,0.))+.5*vn((p+vec2(e,0.))*2.3-q*1.4),c=vn(p+q+vec2(0.,e))+.5*vn((p+vec2(0.,e))*2.3-q*1.4);
+            gl_FragColor.rgb+=min(sC*pow(max(dot(R,sD),0.),240.)*1.6*fl,vec3(.42,.38,.3));}`:`if(up>.6){vec2 p=vWp.xz*.42;float e=.12,t=tm*.55;vec2 q=vec2(t,-t*.7);float a=vn(p+q)+.5*vn(p*2.3-q*1.4),b=vn(p+q+vec2(e,0.))+.5*vn((p+vec2(e,0.))*2.3-q*1.4),c=vn(p+q+vec2(0.,e))+.5*vn((p+vec2(0.,e))*2.3-q*1.4);
             vec3 n=normalize(vec3((a-b)*.9,1.,(a-c)*.9));vec3 R=reflect(v,n);R.y=abs(R.y);float f=.06+.94*pow(1.-clamp(-dot(v,n),0.,1.),4.);vec3 sk=skyBase(R);gl_FragColor.rgb=mix(gl_FragColor.rgb*(.72+.5*(a-.6)),sk,clamp(f,0.,.85));
             gl_FragColor.rgb+=sC*pow(max(dot(R,sD),0.),180.)*7.;gl_FragColor.rgb+=(sA*.5+.35)*smoothstep(.985,1.05,a)*.5${env.lite?'*clamp(1.35-camD/105.,.12,1.)':''};}
           `}
