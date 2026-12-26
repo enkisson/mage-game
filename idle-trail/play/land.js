@@ -15,7 +15,7 @@ import {CLIPS} from '../src/clips.js';
 import {PLACE,MARK} from './worlds.js';
 import {soil,grow,litter,PAVE,FARC,FART,SEA,SAND} from './biome.js';
 import {sight,vistas} from './sights.js';
-import {growth} from './growth.js';import {crown} from '../src/goblin.js';
+import {growth} from './growth.js';import {cores,port} from './cores.js';import {crown} from '../src/goblin.js';
 
 const step=(t,a)=>{let v=a[0][1];for(const[k,x]of a)if(t>=k)v=x;return v};
 const curve=pts=>new THREE.CatmullRomCurve3(pts.map(([x,z])=>V(x,0,z)),false,'centripetal');
@@ -75,11 +75,11 @@ export function build(w,id,l=1){
   const clear=(x,z)=>grand&&(i===2?filmClear('tree',-24+x/s*2.8,-155+z/s*2.8):i?filmClear('goblin',24+x/s*2.8,-60+z/s*2.8):filmClear('gorge',x/s*2.8,28+z/s*2.8));
   // what this tier has built around it (src/extras.js), kept clear of the way the film route takes
   const skip=p=>grand&&(clear((p.x-p.r)*s,p.z*s)||clear((p.x+p.r)*s,p.z*s)||clear(p.x*s,(p.z-p.r)*s)||clear(p.x*s,(p.z+p.r)*s)||clear(p.x*s,p.z*s))||pd(p.x*s,p.z*s)<p.r*s*.8+pw,spots=mark?pieces(i,t).filter(p=>p.r&&!skip(p)):[];
-  let grown=[];if(def){const B=mk(13);B.drop=true;B.at(0,0,0,{s},()=>{grown=growth(B,Y,l)});spots.push(...grown)}
+  let grown=[];if(def){const B=mk(13);B.drop=true;B.at(0,0,0,{s},()=>{const c=cores(B,Y,l);grown=[...c,...growth(B,Y,l,c)]});spots.push(...grown)}
   if(mark){const B=mk(17);B.drop=true;B.at(0,0,0,{s},()=>extras(B,i,t,(x,z)=>h(x*s,z*s)/s,skip))}
   if(Y.zw){spots.push({x:0,z:Y.zw/s,r:(t<10?11:12.5)/s});(i===2?glade:wayside)(mk(19),Y,t)}
   // what the trail winds round, and what stands further off
-  {const B=mk(21);B.drop=true;for(const q of Y.sights){spots.push({x:q.x/s,z:q.z/s,r:q.r/s});sight(B,Y,q)}const V=vistas(B,Y,(x,z,r)=>pd(x,z)>r+6&&!grown.some(q=>Math.hypot(x-q.x*s,z-q.z*s)<r+q.r*s)&&!Y.sights.some(q=>Math.hypot(x-q.x,z-q.z)<r+q.r)&&!(def&&Math.hypot(x*.8,z)<s*(def.z0+1)+r)&&!(mark&&(i?Math.hypot(x,z)<s*(Y.L+6)+r:Math.abs(z)<s*(Y.hw+4)+r))&&!clear(x,z));for(const q of V)spots.push({x:q.x/s,z:q.z/s,r:q.r/s})}
+  {const B=mk(21);B.drop=true;for(const q of Y.sights){spots.push({x:q.x/s,z:q.z/s,r:q.r/s});if(!(sea&&port(B,Y,q)))sight(B,Y,q)}const V=vistas(B,Y,(x,z,r)=>pd(x,z)>r+6&&!grown.some(q=>Math.hypot(x-q.x*s,z-q.z*s)<r+q.r*s)&&!Y.sights.some(q=>Math.hypot(x-q.x,z-q.z)<r+q.r)&&!(def&&Math.hypot(x*.8,z)<s*(def.z0+1)+r)&&!(mark&&(i?Math.hypot(x,z)<s*(Y.L+6)+r:Math.abs(z)<s*(Y.hw+4)+r))&&!clear(x,z));for(const q of V)spots.push({x:q.x/s,z:q.z/s,r:q.r/s})}
   // houses first, so nothing grows through their roofs
   const H=!sea?[]:[[10,-9,-.4],[-10,-9.5,.5],[17,-11,-.5],[-17.5,-10.5,.4],[24.5,-11,-.4],[-25.5,-11.5,.3],[32,-12.5,-.5],[-33,-12,.4]].slice(0,t<5?1:t<10?3:t<20?6:8).map(([x,d,r])=>[x,Y.shore+d,r]).filter(([x,z])=>pd(x,z)>5.4);
   const ok=(x,z,m=0)=>{if(z<ZE+1||z>ZT-1)return false;if(spots.some(p=>Math.hypot(x-p.x*s,z-p.z*s)<p.r*s+Math.max(0,m)))return false;if(m>-5&&H.some(a=>Math.hypot(x-a[0],z-a[1])<4.4+Math.max(0,m)))return false;if(clear(x,z)||i===0&&t>=20&&!grand&&Math.abs(x)<s*3.8&&z<-s*7&&z>-s*19.5)return false;if(def&&def.keep(x/s,z/s,l))return false;if(m<-5)return true;if(pd(x,z)<=pwAt(z)+1+m||m>.4&&Y.seen(x,z))return false; // no trees between the ride camera and the trail
