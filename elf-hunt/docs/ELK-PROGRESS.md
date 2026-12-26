@@ -201,3 +201,7 @@ before it stands up; winter runs down the right legs, snow with mid-tones; stray
 bark shade is violet; heart amber at the core and coral at the rim; the gate has its own footing on the back, tips only half as far as the animal,
 and a thread of light closes the ring; blossom casts its true shadow; icicles no longer glow; lower, thinner dust.
 Open: solids thinner than the hide in places (up to 0.65 m), antler tines and floating stones without solids, no lighter far model.
+
+Round 11, also: 36 fitted capsules (`src/elk-solids.ts`, found by `tools/fit-solids.ts`, measured by `tools/fit.ts`) carry the solids out to the hide:
+95 % of the hide is now within 0.34 m of a solid (was 0.70), median 0.03; every antler tine can be hit. This exposed a real hitch of the hips
+1.5 s after standing up (a hard corner in `heave`), now rounded off (`above`).
