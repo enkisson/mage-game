@@ -9,7 +9,7 @@ const PI=Math.PI;
 const cell=(x,z,k=2)=>hash(Math.floor(x*k),Math.floor(z*k));
 // ground: the plain colour of the land before an obstacle spreads its own over it
 export function soil(w,x,y,z,ny,path){if(!w)return groundCol(x,y,z,ny,path);const p=path?path(x,z):0,n=noise(x*.19,z*.19),m=noise(x*.05+7,z*.05);
-  if(w===1){if(ny<.62){const b=Math.floor((y+n*.8)*.9);return['#a86248','#8a4c3e','#c08a62','#6e4a48'][((b%4)+4)%4]}if(ny<.8)return'#8e5a48';if(p>.5)return cell(x,z)>.5?'#f0d2a2':'#e6c493';if(p>.28)return'#b88c68';return m>.12?(n>0?'#776259':'#6d5a53'):m>.02?'#84695b':n>.25?'#ae8f6c':n<-.3?'#8d6b56':'#9a7a60'}
+  if(w===1){if(ny<.62){const b=Math.floor((y+n*.8)*.9);return['#a86248','#8a4c3e','#c08a62','#6e4a48'][((b%4)+4)%4]}if(ny<.8)return'#8e5a48';if(p>.5)return cell(x,z)>.5?'#f0d2a2':'#e6c493';if(p>.28)return'#b88c68';return m>.12?(n>0?'#76606a':'#6b5662'):m>.02?'#836a68':n>.25?'#b39474':n<-.3?'#8a6a62':'#9a7c6a'}
   if(ny<.62)return y<-1?'#3d4668':'#525c80';if(ny<.8)return'#4b6070';if(p>.5)return cell(x,z)>.5?'#dacfe6':'#c9bcda';if(p>.28)return'#78a097';return n>.25?'#5a9078':n<-.3?'#46746c':m>.25?'#6a7f94':'#4f8572'}
 // a tower of banded red rock
 export function hoodoo(B,x,y,z,s,seed=0){const lo=!!B.far?.(x,z),H=B.r(2.6,5.4)*s,n=lo?4:6,lean=B.r(-.25,.25)*s,col=['#b87a56','#935444','#d3a070','#75504a'];let r=B.r(.75,1.15)*s;for(let i=0;i<n;i++){const u=i/n,q=(i%2?.78:1)*(1-.42*u)*(i===n-1?1.35:1);B.cyl(r*q*.94,r*q,H/n+.05,lo?5:7,col[i%4],x+lean*u,y+H*u-.3,z,{jit:.09,ry:i})}}
