@@ -20,7 +20,7 @@ export const floor = (x, z) => { let g = land(x, z); if (Math.abs(x) < 12 && z >
 // how far forward the rock face comes at this place
 // the ribbon of light belongs to blows, not to taking the spear from the back
 const BLOWS = new Set(['thrust', 'cut', 'whirl', 'throw', 'plunge', 'parry', 'slide', 'kick', 'backflip']);
-const front = (x, y) => { for (let z = 13; z > -8; z -= .12) if (rockOnly.f(x, y, z) < .05) return z; return -9; }, ENV = { g: floor, front, stairs: STEPS, trail: TRAIL }, POD = [[-9.5, -22, 1, -.35], [5.2, 25.2, 1, .1], [-6, -40, 1, .2]], FREE = new Set(['palisade', 'wall', 'hanging', 'ivy', 'spring', 'rail', 'stairrail', 'paving', 'village', 'bridge', 'harbour', 'road', 'ropepost', 'shieldwall', 'medusa']);
+const front = (x, y) => { for (let z = 13; z > -8; z -= .12) if (rockOnly.f(x, y, z) < .05) return z; return -9; }, ENV = { g: floor, front, stairs: STEPS, trail: TRAIL }, POD = [[-9.5, -22, 1, -.35], [5.2, 25.2, 1, .1], [-6, -40, 1, .2]], FREE = new Set(['palisade', 'wall', 'hanging', 'ivy', 'spring', 'rail', 'stairrail', 'paving', 'village', 'bridge', 'harbour', 'road', 'ropepost', 'shieldwall', 'starshield']);
 const region = p => p.x > 34 ? 'next' : p.z > 10.5 ? 'front' : p.z < -12 ? 'fort' : 'top';
 
 function join(list) { // several models drawn as one
