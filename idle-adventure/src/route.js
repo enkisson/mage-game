@@ -36,7 +36,7 @@ Object.assign(UP, {
   arm: p => thigh(p).climb([[-.1, 10.3, 2.0], [.1, 11.4, 1.9], [-.4, 12.8, 2.4], [-1.3, 13.9, 2.3], [-2.0, 14.7, 1.9]], 'chest', { slip: .55 }).topout([-2.1, 15.2, .6], 'shoulder'),
 });
 UP.head = p => UP.arm(p).climb([[-1.3, 16.5, .1], [-1.6, 17.6, .1], [-1.7, 18.9, .1], [-1.2, 20.0, .2]], 'hair').topout([.2, 20.6, .6], 'crown');
-UP.whole = p => UP.chestB(p).run([[4.6, .2, 15.9], [5.8, .55, 16.2]], 'arm', { speed: 3 }).climb([[7.04, 16.96, 1.67], [6.59, 17.91, 1.76], [7.26, 19.02, 2.25], [7.03, 20.54, 1.87]], 'fist').topout([6.91, 21.36, 1.32], 'fist');
+UP.whole = p => UP.chestB(p).run([[4.6, .2, 15.9], [5.8, .55, 16.2]], 'arm', { speed: 3 }).climb([[7.04, 16.96, 1.67], [6.59, 17.91, 1.76], [7.3, 19.0, 2.3], [7.2, 20.0, 2.6], [7.05, 20.9, 2.2]], 'fist').topout([6.91, 21.4, 1.62], 'fist');
 UP.chestB = p => thigh(p).climb([[-.1, 10.3, 2.0], [.8, 11.4, 1.9], [1.6, 12.8, 2.3], [2.04, 14.15, 2.25], [3.29, 15.16, 1.57]], 'chest', { slip: .55 }).topout([3.55, 15.49, .23], 'shoulder');
 const ARM = p => p.run([[-3.2, 1.2, 14.8], [-4.2, 2.2, 14], [-5.3, 3.3, 13], [-6.4, 4.9, 12.7], [-7.4, 6.6, 12.4], [-7.9, 7.6, 12.2]], 'long arm', { speed: 4.2, arms: 'wide' });
 const DOWN = {
@@ -48,12 +48,13 @@ export { UP, thigh };
 // ---- the way in
 const L = LOWER, EAST = [[31, 11], [22, 10.4], [15.4, 12.6], [10.4, 15.3], [6.2, 16.5]], STAIRS = [[6.6, 15.1, -6.2], [9.0, 12.2, -4.9], [9.5, 8.6, -2.9], [8.6, 5.4, -.9], [7.0, 4.6, 0]], CLIFF = [[8.9, 13.2, -5.2], ...STAIRS.slice(1)];
 const foe = (p, name, x, z, y, face, o = {}) => new Foe(p, { post: [x, z], y, face, name, ...o });
-// by ship to the pier and along the shore to where the statue no longer hides it: one guard looks the other way, the second turns round too late
+// by ship to the pier, where the first guard looks the other way; then along the shore behind the statue, and the second one turns round too late right where the hero comes out again
 function harbour(p, rank) {
   const stand = (t, o) => { shipAt(t, o); o.x += SHIP.stand * SHIP.s; o.y += SEA + SHIP.deck * SHIP.s; return o; }; p.dir.set(1, 0, 0);
   p.ride(stand, 1.2, 'idle', 'ship', { hold: (o, k) => p.plant(o, 1), mould: (q, k, t) => q.turn(1, .05 * Math.sin(t * 1.3)) }); p.ride(stand, .35, 'crouch', 'ship', {});
-  const back = [[25.4, -35.4], [23, -31.6], [16.6, -32.6]], a = foe(p, 'shore', 13, -33.6, -2.6, [1, 0, .3], { from: back, born: 46 }), b = foe(p, 'shore', 17, -31.7, 0, [.9, 0, .4], { from: back.slice(0, 2), born: 44 });
-  p.jump([-10.3, -7.88, -29.5], 'pier', { high: .9, go: true, wind: false }).run([[-6.9, -29.6, PIER.y]], 'pier', { go: true, speed: 7.4 }).jump([-2.9, L, -30.7], 'shore', { high: .5, go: true }); (rank > 6 ? S.kick : S.thrust)(p, a, { via: [[2.6, -33.4], [8.4, -34.4]], pace: 8.4 }); const T = S.cut(p, b); alert(b, T - .5, .3); return p; }
+  const back = [[25.4, -35.4], [23, -31.6], [16.6, -32.6]], a = foe(p, 'pier', -8.4, -29.5, PIER.y + .4, [1, 0, .1], { from: [...back, [8.4, -34.2], [2.6, -33.2], [-2.9, -30.7], [-5.2, -29.7]], born: 38 }), b = foe(p, 'shore', 17.9, -32.1, 0, [.9, 0, .4], { from: back.slice(0, 2), born: 44 });
+  p.jump([-11, PIER.y, -29.5], 'pier', { high: .9, go: true, wind: false }); (rank > 6 ? S.kick : S.thrust)(p, a, { pace: 7 });
+  p.run([[-6.7, -29.6, PIER.y]], 'pier', { go: true, speed: 7.4 }).jump([-2.9, L, -30.7], 'shore', { high: .5, go: true }); const T = S.cut(p, b, { via: [[2.6, -33.4], [8.4, -34.4]], pace: 8.6 }); alert(b, T - .5, .3); return p; }
 // through the bushes to the camp gate: one from behind, one with a throw, the third comes running
 function camp(p) {
    p.run([[19.3, -31]], 'bush', { speed: 2.6, gait: 'sneak', rest: 'crouch' });
@@ -71,11 +72,11 @@ function posts(p, rank) {
   const a = foe(p, 'posts', 2.6, 16.5, L + 1, [1, 0, -.1], { from: EAST, born: 6 }), b = foe(p, 'posts', -6.9, 17.5, L + 1, [.5, 0, 1], { from: [...EAST, [1, 18.3], [-3.6, 18.5]], born: 3.5 }), c = foe(p, 'posts', -9.3, 18.7, L + 1, [-.6, 0, 1], { from: [...EAST, [1, 18.6], [-3, 18.8], [-6.6, 18.9]], born: 1 });
   let T = S.slide(p, a); alert(a, T - .7); p.run([[CRATE.x + 1.35, 17.1]], 'crates', { speed: 2.9, gait: 'sneak', rest: 'crouch' }); const t = p.time; p.act('crouch', { name: 'hide', part: 'crates', d: 1.5, face: [-1, 0, 0], fade: .3, mould: (q, k) => { q.p.y -= .1 * Math.sin(Math.min(1, k * 1.6) * Math.PI); q.turn(5, 0, .3 * Math.sin(k * 6)); } });
   b.then(t - 1.35, f => f.run([[-4.75, 17.35]], 'post', { speed: 1.9 })); b.then(t, f => f.act('look', { d: .85, fade: .25, face: [1, 0, -.05], part: 'post' })); b.then(t + .85, f => f.run([[-6.7, 17.5]], 'post', { speed: 1.9 })); b.at.set(-6.7, b.at.y, 17.5); p.vault([CRATE.x, L + CRATE.h, CRATE.z], [CRATE.x - 1.8, L, 17.5], 'crates'); T = S.kick(p, b); T = (rank > 7 ? S.cut : S.thrust)(p, c); alert(c, T - .55, .2);
-  return p.run([[-10.6, 18.0], [-11.2, 15.0], [-10.2, 10.4], [-10.1, 6.4]], 'cliff', { speed: 6.4 }).climb([[-9.0, -4.9, 4.9], [-8.7, -3, 4.9], [-8.3, -1.2, 4.8]], 'cliff', { speed: 3.1 }).topout([-7.1, .1, 4.8], 'cliff'); }
+  return p.run([[-10.6, 18.0], [-11.2, 15.0], [-10.2, 10.4], [-10.1, 6.4]], 'cliff', { speed: 6.4 }).climb([[-9.0, -4.9, 4.9], [-8.7, -3, 4.9], [-8.3, -1.2, 4.8]], 'cliff', { speed: 3.7 }).topout([-7.1, .1, 4.8], 'cliff'); }
 // the plaza before there is a captain: one guard, two, or three at once
 function plaza(p, n, left) {
   const born = 1e6, G = [[.6, 6.7], [2.6, 4.7], [4.6, 6.9]].slice(0, n), list = (left ? G : [...G].reverse()).map(([x, z], i) => foe(p, 'plaza', x, z, 1, [left ? -1 : 1, 0, .1 * i], { born, from: CLIFF })); if (left) p.run([[-6.1, 7.2], [-4, 7.9]], 'plaza', { go: true });
-  const how = n === 1 ? [S.thrust] : n === 2 ? [S.cut, S.kick] : [S.cut, S.whirl, S.kick]; list.forEach((f, i) => { const T = how[i](p, f, i && i < how.length ? {} : {}); alert(f, T - .75 + i * .1); }); return list; }
+  const how = n === 1 ? [S.thrust] : n === 2 ? [S.cut, S.parry] : [S.cut, S.whirl, S.parry]; let last = -99; list.forEach((f, i) => { const next = list.slice(i + 1), T = how[i](p, f, how[i] === S.parry ? { answer: S.kick } : {}); if (how[i] !== S.parry) alert(f, Math.max(T - .75, last + .45)); last = T; next.forEach((g, j) => S.flinch(p, g, T + .13 + j * .07, .25)); }); return list; }
 
 export function route(tier) {
   const stage = stageAt(tier), phase = phaseAt(tier), P = place(stage, tier), full = phase > 1, bow = V(); shipAt(0, bow); const p = new Plan(P, full ? [bow.x + SHIP.stand * SHIP.s, -7.5, SHIP.z] : [-25, L, 12.8], [1, 0, full ? 0 : .2]); p.moving = true; let late;
@@ -85,14 +86,14 @@ export function route(tier) {
   p.run([[-.2, 7.0], [-1.9, 7.1]], 'foot', { go: true }).jump([-3.9, 1.0, 6.1], 'foot', { high: .45, go: true, wind: false }).run([[-3.6, 5.95, 1.4]], 'foot', { speed: 2.4 }); for (const f of late) f.born = p.time + 1 + late.indexOf(f) * 1.6;
   UP[stage.id](p); p.sync('view', [-.35, 0, 1]); p.stage = stage; const trunk = fork(p); goOn(p, tier); p.trunk = trunk; return p; }
 // the same run with a secret way down
-export const secret = (plan, tier, kind) => goOn(fork(plan.trunk), tier, kind);
+export const secret = (plan, tier, kind, later) => goOn(Object.assign(fork(plan.trunk), { later }), tier, kind);
 // from the lookout to the ground, and on to the next place
 function goOn(p, tier, kind) {
   const phase = phaseAt(tier);
   // someone has come to see what the noise was
   const seek = () => { const f = foe(p, 'hay', -4.6, 17.9, L + 1, [-1, 0, -.35], { from: [...EAST, [2, 17.6], [-1.6, 18.7]], wait: 'look', born: 0 }); f.born = born = Math.max(3.5, p.time - 21); return f; }; let born;
   if (kind === 'crane') return SECRET.crane(p).finish(true); if (kind) SECRET[kind](p, seek); else { DOWN[p.stage.id]?.(p); p.dive(HAY, 'leap').rise(HAY, [-6.1, L, 17.1], 'hay', false); S.drop(p, seek(), { high: 1.2, go: true, quiet: true }); }
-  if (phase) { const g = foe(p, 'way on', 11.2, 15.0, L + 1, [-1, 0, .1], { from: EAST.slice(0, 3), born: born + 5 }); if (tier >= 5) { p.run([[CRATE.x - 1.6, 17.05]], 'way on', { go: true }); p.vault([CRATE.x, L + CRATE.h, CRATE.z], [CRATE.x + 1.7, L, 17.0], 'crates'); } const T = (STAGES.indexOf(p.stage) > 4 ? S.whirl : S.thrust)(p, g, { via: [[1.6, 16.8], [5.0, 17]] }); alert(g, T - .8); }
+  if (phase) { const g = foe(p, 'way on', 12.2, 14.5, L + 1, [-1, 0, .1], { from: EAST.slice(0, 3), born: born + 5 }); if (tier >= 5) { p.run([[CRATE.x - 1.6, 17.05]], 'way on', { go: true }); p.vault([CRATE.x, L + CRATE.h, CRATE.z], [CRATE.x + 1.7, L, 17.0], 'crates'); } const T = (STAGES.indexOf(p.stage) > 4 ? S.whirl : S.thrust)(p, g, { via: [[1.6, 16.8], [5.0, 17]] }); alert(g, T - .8); }
   p.run([...(phase ? [] : [[-2, 17.4], [2.6, 16.5], [6.2, 16.9], [10.4, 15.6]]), [15.4, 12.6], [19.8, 11]], 'way on', { go: true, bend: .04, proud: .16 }); return p.finish(true);
 }
 

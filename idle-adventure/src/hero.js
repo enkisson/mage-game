@@ -16,7 +16,8 @@ export class Hero {
     this.cape = new THREE.Mesh(cg, capeMaterial); this.cape.castShadow = true; this.cape.frustumCulled = false; g.add(this.cape);
     // whatever stands in front of the hero, the shape shines through: drawn after the land and before the hero, only where something nearer is in the way, each point once
     const M = this.veil = new THREE.MeshBasicMaterial({ color: '#ffb347', toneMapped: false, fog: false, side: THREE.DoubleSide, depthWrite: false, depthFunc: THREE.GreaterDepth, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, opacity: .62, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp }); M.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvec4 nearer=projectionMatrix*(mvPosition+vec4(0.,0.,.7,0.));gl_Position.z=nearer.z*gl_Position.w/nearer.w;'); };
-    const b = this.ghost = new THREE.SkinnedMesh(this.body.mesh.geometry, M); b.bindMode = 'detached'; b.bind(this.body.skeleton, new THREE.Matrix4()); const c = new THREE.Mesh(cg, M), t = this.shaft = new THREE.Mesh(this.spear.geometry, M); t.matrix = this.spear.matrix; for (const m of [b, c, t]) { m.frustumCulled = false; m.renderOrder = 1; if (m !== c) m.matrixAutoUpdate = false; } this.body.group.add(b, t); g.add(c); for (const m of [this.body.mesh, this.spear, this.cape]) m.renderOrder = 2;
+    // (the cape gets normals here, or it would need a shader of its own)
+    const b = this.ghost = new THREE.SkinnedMesh(this.body.mesh.geometry, M); b.bindMode = 'detached'; b.bind(this.body.skeleton, new THREE.Matrix4()); const vg = new THREE.BufferGeometry(); vg.setAttribute('position', cg.attributes.position); vg.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(COLS * ROWS * 3), 3)); vg.setIndex(cg.index); const c = new THREE.Mesh(vg, M), t = this.shaft = new THREE.Mesh(this.spear.geometry, M); t.matrix = this.spear.matrix; for (const m of [b, c, t]) { m.frustumCulled = false; m.renderOrder = 1; if (m !== c) m.matrixAutoUpdate = false; } this.body.group.add(b, t); g.add(c); for (const m of [this.body.mesh, this.spear, this.cape]) m.renderOrder = 2;
   }
   wear(kit) { this.body.wear(kit); this.ghost.geometry = this.body.mesh.geometry; }
   get visible() { return this.group.visible; } set visible(v) { this.group.visible = v; }
@@ -43,6 +44,7 @@ export class Hero {
         for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) { if (y < ROWS - 1) tie(at(x, y), at(x, y + 1), rest, y === 0); if (x < COLS - 1 && y) tie(at(x, y), at(x + 1, y), (.12 + y * .014) * K); }
         for (let y = 1; y < ROWS; y++) for (let x = 0; x < COLS; x++) { const c = at(x, y); if (y < 4) { const k = d.copy(c.p).sub(mid).dot(back), e = .16 * K; if (k < e) c.p.addScaledVector(back, e - k); } else { const k = d.copy(c.p).sub(hips).dot(low), e = .17 * K; if (k < e) c.p.addScaledVector(low, e - k); }
           if (y > 2) for (const l of legs) { d.copy(c.p).sub(l); const q = d.length(), e = .13 * K; if (q < e) c.p.addScaledVector(d, (e - q) / (q || 1)); } } } }
+    const fall = dt > 0 && this.midY !== undefined ? (mid.y - this.midY) / dt : 0; this.midY = mid.y; if (fall > -3) { const top = Math.max(...pins.map(p => p.y)) + .04; for (const c of cloth) if (c.p.y > top) c.p.y = top; } // only a fall blows it up over the head
     const a = this.cape.geometry.attributes.position; cloth.forEach((c, i) => a.setXYZ(i, c.p.x, c.p.y, c.p.z)); a.needsUpdate = true;
   }
 }

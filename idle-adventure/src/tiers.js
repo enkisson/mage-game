@@ -4,10 +4,10 @@ import { CRANES, CRANE_END, POST } from './decks.js';
 const { cos, sin, PI } = Math, ring = (a, b, r, n = 5) => Array.from({ length: n + 1 }, (_, i) => { const q = a + (b - a) * i / n; return [F.x + sin(q) * r, F.z + cos(q) * r]; }), f = (x, z) => [F.x + x, F.z + z], BLUE = '#2a4f9c';
 // place: [x, z, turn, [[name, builder, options, { s: size, y: height }], …]] ('sea' = on the water)
 export const PLACES = {
-  tree: [12.2, -9.8, 0, [['Olive tree', 'olive', { h: 5 }], ['Golden olive', 'olive', { h: 8, wide: 1.4, gold: 1 }]]],
+  tree: [16.9, -11.4, 0, [['Olive tree', 'olive', { h: 5 }], ['Golden olive', 'olive', { h: 8, wide: 1.4, gold: 1 }]]],
   mill: [-3.4, -22.6, .1, [['Windmill', 'mill', {}, { s: 1.25, y: -6.5 }], ['Windmill with red sails', 'mill', { red: 1 }, { s: 1.4, y: -6.4 }]]],
-  camp: [-4.8, 21.2, .35, [['Workers’ tent', 'tent', { w: 3.4, d: 3.2, h: 2.3 }], ['Fisher’s house', 'house', {}, { s: 1.2 }], ['Captain’s tent', 'tent', { w: 5, d: 4, h: 3, c: '#c23a2c', c2: '#e2cda0' }], ['Hero’s tent', 'tent', { w: 5.6, d: 4.2, h: 3.3, c: BLUE, c2: '#ffcf5a' }]]],
-  shore: [-.4, 20.7, 0, [['Camp fire', 'fire', { r: 1.6 }], ['Market stall', 'stall', {}, { s: 1.35 }], ['Fish market', 'market', {}, { x: 1.3 }], ['Bronze altar', 'altar', { r: 1.4 }], ['Treasure heap', 'gold', { r: 2.1 }]]],
+  camp: [-4.4, 21.7, .35, [['Workers’ tent', 'tent', { w: 3.4, d: 3.2, h: 2.3 }], ['Fisher’s house', 'house', {}, { s: 1.2 }], ['Captain’s tent', 'tent', { w: 4.8, d: 3.6, h: 2.7, c: '#c23a2c', c2: '#e2cda0' }], ['Hero’s tent', 'tent', { w: 5.2, d: 3.8, h: 2.9, c: BLUE, c2: '#ffcf5a' }]]],
+  shore: [.9, 21.3, 0, [['Camp fire', 'fire', { r: 1.6 }], ['Market stall', 'stall', {}, { s: 1.25 }], ['Fish market', 'market', {}, { x: .4, s: .9 }], ['Bronze altar', 'altar', { r: 1.4 }], ['Treasure heap', 'gold', { r: 2.1 }]]],
   market: [-5.6, 12.9, .1, [['Clay jars', 'jars', { n: 6, big: 1.7 }], ['Cloth market', 'clothstall', {}, { x: .5 }], ['Marble fountain', 'fountain', {}, { s: 1.1 }], ['Fountain of nectar', 'fountain', { gold: 1 }, { s: 1.15, x: -.2 }]]],
   guard: [3.9, 12.6, -.3, [['Stone lion', 'lion', { k: 1.6 }], ['Winged sphinx', 'sphinx', { k: 1.6 }], ['Bronze bull', 'bull', { k: 1.5 }], ['Golden lion', 'lion', { k: 2.6, c: '#ffc24a' }]]],
   hangL: [-6.4, 0, 0, [['Red hanging', 'hanging', { x: -6.4, w: 2.2, h: 4.6 }], ['Shield of Medusa', 'medusa', { x: -6.3 }], ['Cloth of the gods', 'hanging', { x: -6.4, w: 2.8, h: 5.4, sign: 1, c: BLUE }]]],
@@ -22,7 +22,7 @@ export const PLACES = {
   cypress: [-10.9, 20.4, 0, [['Young cypress', 'cypress', { h: 6 }], ['Grape arbour', 'arbour', {}, { x: -.1 }], ['Cypress grove', 'grove', {}, { x: -.6 }]]],
   stairs: [9, 10, 0, [['Torches on the stairs', 'stairrail', { lv: 1 }], ['Marble stairs', 'stairrail', { lv: 2 }], ['Golden lamps on the stairs', 'stairrail', { lv: 3 }]]],
   banL: [-3.0, 10.4, .1, [['Red banner', 'banner', { h: 4.6, w: 2 }], ['Spears and shields', 'rack', {}, { x: .1 }], ['Storm banner', 'banner', { h: 5.4, w: 3.5, sign: 1, c: '#5a2350' }], ['Banner of the gods', 'banner', { h: 5.9, w: 4, sign: 1, c: BLUE }]]],
-  banR: [12.35, 4.0, -.15, [['Herald’s banner', 'banner', { h: 6.6, w: 2.3, l: .45 }], ['Dovecote', 'dovecote', {}], ['Winged Victory', 'victory', { k: 1.25 }], ['Victory in gold', 'victory', { k: 1.35, c: '#ffc24a' }]]],
+  banR: [11.0, -.6, -.1, [['Herald’s banner', 'banner', { h: 6.6, w: 2.3, l: .45 }], ['Dovecote', 'dovecote', {}], ['Winged Victory', 'victory', { k: 1.25 }], ['Victory in gold', 'victory', { k: 1.6, c: '#ffc24a' }]]],
   colL: [-8.3, 1.2, 0, [['Marble column', 'columns', { h: 6, n: 1 }], ['Column of the sun', 'columns', { h: 10, n: 1, top: 'sun' }], ['Column of the sphinx', 'columns', { h: 14, n: 1, top: 'sphinx' }], ['Golden sky column', 'columns', { h: 15, n: 1, gold: 1 }]]],
   gate: [...f(-1, 12.6), 0, [['Fort gate', 'gate', { w: 5, h: 6 }, { s: 1.3 }], ['Gate of horns', 'gate', { w: 6, h: 8 }, { s: 1.45 }], ['Golden war gate', 'columns', { h: 14, gap: 9, gold: 3 }]]],
   towL: [...f(-9.6, 7.6), 0, [['Watchtower', 'tower', { h: 7, w: 2.6 }, { s: 1.3 }], ['Red-roofed tower', 'tower', { h: 9, w: 2.6, roof: 1 }, { s: 1.35 }], ['War tower', 'tower', { h: 11, w: 3, roof: 1, hung: 1 }, { s: 1.4 }], ['Tower of fire', 'lighthouse', { h: 17, gold: 1 }, { s: .95 }]]],
@@ -33,7 +33,7 @@ export const PLACES = {
   theatre: [21.5, -19, 0, [['Open-air theatre', 'theatre', { lv: 2 }], ['Theatre for the whole town', 'theatre', { lv: 3 }], ['Golden theatre', 'theatre', { lv: 4 }]]],
   dolphins: [-8.6, -21, 0, [['Dolphins in the bay', 'reef', {}, { y: 'sea' }]]],
   isle: [-4.6, -51, .15, [['Island shrine', 'tholos', { lv: 1 }], ['Round temple', 'tholos', { lv: 2 }, { s: 1.25 }], ['Temple with two crowns', 'tholos', { lv: 3, two: 1 }, { s: 1.3 }], ['Temple of the sun', 'tholos', { lv: 4, two: 1 }, { s: 1.45 }]]],
-  horse: [5.1, 20.3, -1.2, [['Fishing boat', 'fishboat', {}, { turn: .2, x: .3, z: .5 }], ['Stone horse', 'horse', { k: 1 }], ['Bronze horse', 'horse', { k: 1.15, c: '#b8772f' }], ['Golden Pegasus', 'horse', { k: 1.3, c: '#ffc24a', wings: 1 }]]],
+  horse: [5.1, 20.3, -1.2, [['Fishing boat', 'fishboat', {}, { turn: .2, x: .3, z: .5 }], ['Stone horse', 'horse', { k: 1 }], ['Bronze horse', 'horse', { k: 1.1, c: '#b8772f' }], ['Golden Pegasus', 'horse', { k: 1, c: '#ffc24a', wings: 1 }]]],
   harbour: [-6, -28, 0, [['Harbour', 'harbour', { lv: 2 }], ['Marble harbour', 'harbour', { lv: 3 }]]],
   light: [-9, -74, 0, [['Lighthouse', 'lighthouse', { h: 10 }, { y: 'sea' }], ['Striped lighthouse', 'lighthouse', { h: 15, bands: 1 }, { y: 'sea', s: 1.1 }], ['Golden lighthouse', 'lighthouse', { h: 18, gold: 1 }, { y: 'sea', s: 1.2 }]]],
   road: [-1, 17, 0, [['Stone path', 'paving', { lv: 1 }], ['Marble road', 'paving', { lv: 2 }], ['Mosaic road', 'paving', { lv: 3 }]]],
@@ -54,7 +54,7 @@ export const TIERS = [
   { big: 'Robe of stone', storm: .03, ships: 16, men: 11, build: [scaf(-7.3, -.6, 10, 4, 'left')], add: ['market', 'towR', 'fireL', 'spring'] },
   { big: 'Stone walls', storm: .04, ships: 15, men: 12, build: [['wall', 0, 0, 0, { pts: ring(.28, 1.9, 14, 6), h: 5 }, { slot: 'ringA' }], ['wall', 0, 0, 0, { pts: ring(-.42, -1.9, 14, 6), h: 5 }, { slot: 'ringB' }]], add: ['guard', 'flags', 'cypress', 'banL'] },
   { big: 'The waist is set', storm: .05, ships: 16, men: 13, build: [scaf(6.6, -2, 12, 4, 'right'), crane(2)], add: ['road', 'arch', 'dolphins', 'fireC'] },
-  { big: 'Red war hall', storm: .06, ships: 17, men: 15, build: [['hall', ...f(1, -4), 0, { lv: 1, w: 12, d: 9 }, { s: 1.4, slot: 'hall' }]], add: ['ivy', 'camp', 'horse', 'banR'] },
+  { big: 'Red war hall', storm: .06, ships: 17, men: 15, build: [['hall', ...f(1, -4), 0, { lv: 1, w: 12, d: 9 }, { s: 1.5, slot: 'hall' }]], add: ['ivy', 'camp', 'horse', 'banR'] },
   { big: 'The chest of a god', storm: .08, ships: 18, men: 16, build: [scaf(-7.6, -1.8, 15, 4, 'left')], add: ['hangL', 'harbour', 'colL', 'towL'] },
   { big: 'Town across the bay', storm: .1, ships: 19, men: 17, town: 1, add: ['fireR', 'rail', 'light', 'mill'] },
   { big: 'War fleet', storm: .12, ships: 39, men: 18, add: ['shore', 'towR', 'stairs', 'village'] },
@@ -76,7 +76,7 @@ export const TIERS = [
   { big: 'Zeus awakens', storm: 1, ships: 55, men: 38, bolt: 2, rays: 1, god: 5, add: [] },
 ];
 Object.assign(PLACES, {
-  trophy: [2.55, 20.3, -.1, [['Trophy of victories', 'trophy', {}]]],
+  trophy: [3.4, 20.2, -.1, [['Trophy of victories', 'trophy', {}]]],
   statueL: [-3.2, 12.9, .1, [['Column of heroes', 'columns', { h: 6.6, n: 1, gold: 3 }]]], statueR: [2.0, 12.4, -.1, [['Column of legends', 'columns', { h: 6.6, n: 1, gold: 3 }]]], hearth: [-13.0, 9.0, 0, [['Hearth of heroes', 'altar', { r: 1.9, tall: 1 }]]], crown: [8.9, 19.4, 0, [['Golden laurel', 'olive', { h: 6, wide: 1.2, gold: 1 }]]],
 });
 export const LAST = TIERS.length, CRATE = 5; // the crate on the trail that the hero vaults comes with this tier

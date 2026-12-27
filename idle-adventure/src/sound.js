@@ -1,5 +1,5 @@
 // Sound and music, all made on the fly. Nothing plays until the first tap, as phones require. Everything is in D major, so that no sound rubs against the music.
-let A = null, out, mus, verb, noise, wind, sea, last = {}, pluck = [];
+let A = null, out, mus, hall, verb, noise, wind, sea, last = {}, pluck = [];
 const N = m => 440 * 2 ** ((m - 69) / 12), SCALE = [0, 2, 4, 5, 7, 9, 11], pick = a => a[Math.random() * a.length | 0];
 const major = d => SCALE[((d % 7) + 7) % 7] + 12 * Math.floor(d / 7); // steps of the scale, 0 = D
 
@@ -16,10 +16,11 @@ export const sound = {
   start() {
     if (document.hidden || !this.on) return; if (A) { if (A.state !== 'running') A.resume().catch(() => {}); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
     try {
-      A = new C(); const c = A.createDynamicsCompressor(); c.threshold.value = -16; c.ratio.value = 5; c.connect(A.destination); out = A.createGain(); out.gain.value = .62; out.connect(c); mus = A.createGain(); mus.gain.value = 0; mus.connect(c);
+      A = new C(); const c = A.createDynamicsCompressor(); c.threshold.value = -16; c.ratio.value = 5; const all = A.createGain(); all.gain.value = 1.2; c.connect(all); all.connect(A.destination); out = A.createGain(); out.gain.value = .95; out.connect(c); mus = A.createGain(); mus.gain.value = 0; mus.connect(c); hall = A.createGain(); hall.gain.value = 0; // the part of the music that goes into the echo has to grow quiet with it
+     
       noise = A.createBuffer(1, A.sampleRate * 2, A.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       // a hall for the big sounds: noise that dies away
-      const L = A.sampleRate * 1.9 | 0, b = A.createBuffer(2, L, A.sampleRate); for (let k = 0; k < 2; k++) { const q = b.getChannelData(k); let y = 0; for (let i = 0; i < L; i++) { y += (Math.random() * 2 - 1 - y) * .4; q[i] = y * (1 - i / L) ** 3.2; } } verb = A.createConvolver(); verb.buffer = b; const w = A.createGain(); w.gain.value = .5; verb.connect(w); w.connect(c);
+      const L = A.sampleRate * 1.9 | 0, b = A.createBuffer(2, L, A.sampleRate); for (let k = 0; k < 2; k++) { const q = b.getChannelData(k); let y = 0; for (let i = 0; i < L; i++) { y += (Math.random() * 2 - 1 - y) * .4; q[i] = y * (1 - i / L) ** 3.2; } } verb = A.createConvolver(); verb.buffer = b; const w = A.createGain(); w.gain.value = .5; verb.connect(w); w.connect(c); hall.connect(verb);
       const bed = (f, q, type = 'lowpass') => { const s = A.createBufferSource(), l = A.createBiquadFilter(), g = A.createGain(); s.buffer = noise; s.loop = true; l.type = type; l.frequency.value = f; l.Q.value = q; g.gain.value = 0; s.connect(l); l.connect(g); s.start(0, Math.random()); return { g, l }; };
       wind = bed(420, .4); wind.g.connect(out); sea = bed(620, .3, 'bandpass'); const swell = A.createGain(), lfo = A.createOscillator(), lg = A.createGain(); swell.gain.value = .55; lfo.frequency.value = .13; lg.gain.value = .45; lfo.connect(lg); lg.connect(swell.gain); lfo.start(); sea.g.connect(swell); swell.connect(out);
       pluck = [50, 62, 74].map(m => string(m, m < 60 ? 2.6 : 1.9));
@@ -49,7 +50,7 @@ export const sound = {
       gull: () => { const n = 2 + (Math.random() * 3 | 0); for (let i = 0; i < n; i++) { const f = (1500 - i * 90) * J; tone(f, f * .72, .26, .05, 'triangle', i * .33, 1); tone(f * 2.01, f * 1.45, .22, .014, 'sawtooth', i * .33, 1); } },
       cricket: () => { for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) tone(4180, 4180, .03, .02, 'sine', i * .42 + j * .045); },
       step: () => { hiss(1500 * J, 500, .055, .3, 1.1); tone(190 * J, 90, .05, .2, 'triangle'); },
-      whoosh: () => hiss(400, 1700 * J, .42, .26, 1.4),
+      whoosh: () => hiss(400, 1700 * J, .42, .5, 1.2),
       splash: () => { hiss(2600, 420, .85, .28, .5, 0, 1); hiss(900, 260, .5, .26, .7); for (let i = 0; i < 8; i++) tone(700 + Math.random() * 1300, 350, .07, .03, 'sine', .15 + Math.random() * .6); },
       crash: () => { hiss(700, 180, .7, .35, .8, 0, 1); tone(85, 38, .45, .25); body(260, .35, .3); for (let i = 0; i < 5; i++) hiss(1500 * J, 500, .07, .2, 2, .08 + i * .09); },
       boom: () => { hiss(220, 60, .8, .3, .8, 0, 1); tone(76, 32, .7, .4); body(300, .5, .5); hiss(1400, 500, .12, .2, 1); },
@@ -68,17 +69,17 @@ export const sound = {
   // ---- music: a lyre all the time, soft strings, a flute for the tune, and a frame drum when it comes to a fight. One song of 32 bars lasts about as long as a run
   bar: 0, beat: 0, next: 0, heat: 0, lead: 78, tick: 0, call: 6,
   update(dt, { run = 0, fight = 0, mood = 0, storm = 0 }) {
-    if (!A) return; if (!this.on) { if (A.state === 'running' && (this.tick += dt) > 1) { this.tick = 0; this.hush(); } if (this.tick < .1) for (const b of [wind, sea]) b.g.gain.setTargetAtTime(0, A.currentTime, .1); mus.gain.setTargetAtTime(0, A.currentTime, .1); return; }
+    if (!A) return; if (!this.on) { if (A.state === 'running' && (this.tick += dt) > 1) { this.tick = 0; this.hush(); } if (this.tick < .1) for (const b of [wind, sea]) b.g.gain.setTargetAtTime(0, A.currentTime, .1); for (const g of [mus, hall]) g.gain.setTargetAtTime(0, A.currentTime, .1); return; }
     if (A.state !== 'running') return; const t = A.currentTime; this.quiet -= dt;
-    if ((this.tick += dt) > .25) { this.tick = 0; wind.g.gain.setTargetAtTime(.03 + .06 * storm, t, .8); wind.l.frequency.setTargetAtTime(380 + 200 * Math.sin(t * .23) + 260 * storm, t, .8); sea.g.gain.setTargetAtTime(.075 + .05 * storm, t, 1); mus.gain.setTargetAtTime(this.tune ? (this.quiet > 0 ? .2 : .32) : 0, t, this.quiet > 0 ? .06 : .7); }
+    if ((this.tick += dt) > .25) { this.tick = 0; wind.g.gain.setTargetAtTime(.014 + .03 * storm, t, .8); wind.l.frequency.setTargetAtTime(380 + 200 * Math.sin(t * .23) + 260 * storm, t, .8); sea.g.gain.setTargetAtTime(.03 + .022 * storm, t, 1); for (const g of [mus, hall]) g.gain.setTargetAtTime(this.tune ? (this.quiet > 0 ? .08 : .16) : 0, t, this.quiet > 0 ? .06 : .7); }
     // the bay lives: gulls by day, crickets at dusk
     if ((this.call -= dt) < 0) { this.call = mood === 3 ? 5 + Math.random() * 6 : 11 + Math.random() * 16; if (mood < 3) this.play('gull', .55 + Math.random() * .4); else if (mood === 3) this.play('cricket', .9); }
     this.heat += (Math.max(fight, run > .72 ? .75 : 0) - this.heat) * Math.min(1, dt * (fight > this.heat ? 2.5 : .5));
     if (!this.tune) { this.next = 0; return; } const st = 60 / 92 / 2; if (this.next < t) this.next = t + .08; while (this.next < t + .2) { this.note(this.next, st, mood, run); this.next += st; } },
   note(t, st, mood, run) {
     const b = this.beat++ % 8, bar = (this.beat - 1 >> 3) % 32, part = bar >> 3, k = bar % 8, h = this.heat, S = SONGS[mood], root = S[part > 1 ? 1 : 0][k], calm = part === 3 && h < .3;
-    const voice = (type, m, d, g, cut, att, wet, at = t) => { const o = A.createOscillator(), a = A.createGain(), l = A.createBiquadFilter(); o.type = type; o.frequency.value = N(m); l.type = 'lowpass'; l.frequency.value = cut; a.gain.setValueAtTime(0, at); a.gain.linearRampToValueAtTime(g, at + att); a.gain.setValueAtTime(g, at + Math.max(att, d * .6)); a.gain.linearRampToValueAtTime(0, at + d); o.connect(l); l.connect(a); a.connect(mus); if (wet) a.connect(verb); o.start(at); o.stop(at + d + .05); return o; };
-    const lyre = (m, g, at = t) => { const q = pluck[m < 57 ? 0 : m < 70 ? 1 : 2], s = A.createBufferSource(), a = A.createGain(); s.buffer = q.b; s.playbackRate.value = N(m) / q.f; a.gain.value = g; s.connect(a); a.connect(mus); a.connect(verb); s.start(at); };
+    const voice = (type, m, d, g, cut, att, wet, at = t) => { const o = A.createOscillator(), a = A.createGain(), l = A.createBiquadFilter(); o.type = type; o.frequency.value = N(m); l.type = 'lowpass'; l.frequency.value = cut; a.gain.setValueAtTime(0, at); a.gain.linearRampToValueAtTime(g, at + att); a.gain.setValueAtTime(g, at + Math.max(att, d * .6)); a.gain.linearRampToValueAtTime(0, at + d); o.connect(l); l.connect(a); a.connect(mus); if (wet) a.connect(hall); o.start(at); o.stop(at + d + .05); return o; };
+    const lyre = (m, g, at = t) => { const q = pluck[m < 57 ? 0 : m < 70 ? 1 : 2], s = A.createBufferSource(), a = A.createGain(); s.buffer = q.b; s.playbackRate.value = N(m) / q.f; a.gain.value = g; s.connect(a); a.connect(mus); a.connect(hall); s.start(at); };
     const drum = (f0, f1, d, g) => { const o = A.createOscillator(), a = A.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d); a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(a); a.connect(mus); o.start(t); o.stop(t + d + .03); }, tek = (f, d, g) => { const s = A.createBufferSource(), l = A.createBiquadFilter(), a = A.createGain(); s.buffer = noise; l.type = 'bandpass'; l.Q.value = 1.2; l.frequency.value = f; a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(.0008, t + d); s.connect(l); l.connect(a); a.connect(mus); s.start(t, Math.random()); s.stop(t + d + .03); };
     const D = 50, at = d => D + major(root + d); // d: steps above the chord's own note
     // lyre: broken chords, another pattern in every part, now and then a note left out
