@@ -1,0 +1,30 @@
+# Plan: the giant statue, next version
+
+Working notes for whoever continues. The player's wishes come first; tick things off here.
+
+## What the player asked for
+- Chill game, epic visuals, many cool moments. The view never turns, follows or moves by itself (stepping back at big upgrades is fine).
+- Two fingers slide up/down to tilt between the high view and a low one with lots of sky. It opens the way it was left; the first time half way.
+- **A run is a small video-game level:** clear the enemies, then climb to the lookout. About 90 s. Through everything: camp at the back, village, harbour, guard posts, the biggest fight at the statue's feet. The player just watches.
+- Sneaky first (bushes, roofs), then a short flashy fight. A beaten guard bursts into coins on the spot, a pile that falls to the ground; after a kick the coins fly the way of the kick. No blood.
+- Skills appear with the tiers and are never announced. Stronger enemies meet new skills. Soldiers, then a huge captain with a hammer, late a bronze giant that comes to life. The elite fight takes about 10 s, right before the climb to the lookout.
+- Same hero, another weapon each run (the route stays): spear (throw it and jump to it), sword (lightning), sword and shield (bull rush), bow (three arrows, fire arrow into jars). Attacks from the air for all.
+- Last tier: a small see-through grey bubble slows the bronze giant. The hero moves at normal speed, slides between its legs, slashes the back of its knees, it drops to its knees, the hero jumps up and stabs.
+- Between fights: zipline, rope swings, roofs, tents, masts, bushes, a whistle, a prisoner to free, a chest, a horse, a ship, the eagle.
+- Three routes taking turns, each with different fights. The hero's gear changes in a few big steps.
+- Slow motion about half a second, once or twice a run.
+- Down again always with a jump off the lookout, mostly into the hay. 1 run in 20 ends in a secret way, all equally likely (rope on a real crane to a ship, caught by the eagle, flip and hero landing). Nothing comes from nowhere.
+- **The animations make or break the game.** Take the time.
+- First one perfect route with the spear hero. The player tries it, then the rest is built to match.
+
+## Order
+1. [x] Bugs from the review, two-finger tilt, sky, haze
+2. [ ] Jointed hero playing recorded movement (blended, feet and hands locked to the ground and stone); guards use the same
+3. [ ] First route with fights, elite, lookout, dive
+4. [ ] Shows for the big upgrades: head lifted (18), lightning (22), awakening (30), stone grows, ships sail in (14), then the rest. Holding the button waits for them. New things show their name. Thunder once a run
+5. [ ] Light for each stage: dawn, morning, golden afternoon, red dusk, storm
+6. [ ] Two more routes, other weapons, bronze giant, secret endings, something to do after the last tier
+
+## Animation sources (free for any use, CC0)
+- Quaternius, Universal Animation Library 1 and 2 (opengameart.org/content/universal-animation-library, …-2): running, sneaking, sliding, rolling, sword, shield, hits, the body itself
+- KayKit Character Animations by Kay Lousberg (npm package @nice2dev/assets-3d-games, files/kaykit-animations): two-handed stabs, spins, kick, bow; a second skeleton for big heavy fighters

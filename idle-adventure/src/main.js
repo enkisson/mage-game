@@ -2,13 +2,13 @@ import * as THREE from 'three';
 import { World } from './world.js';
 import { U } from './look.js';
 import { V, clamp, lerp } from './shapes.js';
-import { setView, frameFor, along, LIMIT, VIEW, STOPS } from './view.js';
+import { setView, frameFor, along, LIMIT, VIEW, STOPS, pitchAt, nearer } from './view.js';
 import { TIERS, LAST, next } from './tiers.js';
 import * as E from './economy.js';
 import { sound } from './sound.js';
 import table from './models.json';
 const $ = id => document.getElementById(id), KEY = 'idle-adventure', TEST = !!window.__test, calm = matchMedia('(prefers-reduced-motion:reduce)').matches; let S, W, r, cam, frame, goal, runT = 0, last = 0, ready = false, dirty = true, panel = 150;
-const view = { zoom: 1, x: 0, y: 0 }, to = { ...view };
+const view = { zoom: 1, x: 0, y: 0, tilt: VIEW.start }, to = { ...view };
 
 // ---- loading
 const shot = {}, trip = { from: 0, to: 0, t: 1 }, ease = k => k * k * k * (k * (k * 6 - 15) + 10), look = () => { setView(cam, along(frame, trip.from, trip.to, ease(Math.min(1, trip.t)), shot), view, innerWidth, innerHeight, panel); W.light.at(shot.x - frame.x, shot.z - frame.z); };
@@ -18,8 +18,8 @@ async function unpack() { const t = $('models').textContent, z = Uint8Array.from
 async function boot(hot) {
   S = E.mend(hot?.S) || read() || E.fresh(); sound.on = S.sound; await document.fonts?.ready; await until(30);
   r = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' }); r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false; cam = new THREE.PerspectiveCamera(30, 1, 1, 1200);
-  const bin = await unpack(); bar(.35); await until(30); W = new World(r, table, bin); W.onStrike = () => sound.play('thunder', .5); bar(.6); await until(30);
-  W.apply(S.tier, S.n); goal = frameFor(S.tier); frame = { ...goal }; size(); W.update(1 / 60, 0, cam.position); bar(.75); await until(30); for (let t = 1; t <= LAST; t++) { const a = performance.now(); W.way1(t); if (performance.now() - a > 12) { bar(.75 + .2 * t / LAST); await until(0); } } r.shadowMap.needsUpdate = true; W.warm(cam); r.shadowMap.needsUpdate = true; draw(); bar(1); ui(); ready = true; await until(200); $('load').classList.add('gone'); setTimeout(() => $('load').remove(), 700);
+  const bin = await unpack(); bar(.35); await until(30); W = new World(r, table, bin); W.onStrike = () => sound.play('thunder', .5); if (calm) W.bright = .25; bar(.6); await until(30);
+  W.apply(S.tier, S.n); goal = frameFor(S.tier); frame = { ...goal }; view.tilt = to.tilt = S.tilt; ui(); size(); W.update(1 / 60, 0, cam.position); bar(.75); await until(30); for (let t = 1; t <= LAST; t++) { const a = performance.now(); W.way1(t); if (performance.now() - a > 12) { bar(.75 + .2 * t / LAST); await until(0); } } r.shadowMap.needsUpdate = true; W.warm(cam); r.shadowMap.needsUpdate = true; draw(); bar(1); ui(); ready = true; await until(200); $('load').classList.add('gone'); setTimeout(() => $('load').remove(), 700);
   if (S.at) home((Date.now() - S.at) / 1000); cloud(); r.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); save(true); location.reload(); }); if (!TEST) requestAnimationFrame(loop); }
 
 // ---- drawing
@@ -27,13 +27,24 @@ let dpr = Math.min(1.5, devicePixelRatio || 1);
 function size() { panel = innerWidth > innerHeight ? 0 : $('low').offsetHeight; r.setPixelRatio(dpr); r.setSize(innerWidth, innerHeight, false); look(); }
 addEventListener('resize', () => ready && size());
 const draw = () => r.render(W.scene, cam);
-let slow = 0, seen = 0, sum = 0, odd = 0;
+let odd = 0;
 function step(dt) {
   const t0 = runT; runT += dt; const T = W.plan.time; for (const e of W.plan.events) if (t0 < e.t && runT >= e.t) event(e); if (runT >= T) { runT -= T; W.hero.fresh = true; if (!W.stop) S.runs++; }
-  for (const k in frame) frame[k] = lerp(frame[k], goal[k], Math.min(1, dt * 2.2)); for (const k in view) view[k] = lerp(view[k], to[k], Math.min(1, dt * (trip.t < 1 ? 5 : 14))); look(); { if (trip.t < 1) trip.t = Math.min(1, trip.t + dt / 1.25); const at = trip.t < .5 ? trip.from : trip.to; if (W.go(at)) { runT = 0; dirty = true; } if (at) S.coins += E.rate(S.tier, S.n) / 60 * mult() * dt; } W.update(dt, runT, cam.position); r.shadowMap.needsUpdate = odd++ % 2 === 0; sound.update(dt, { chain: runT / T, max: 1, ride: 0, night: W.storm * .7, storm: W.storm, site: 0 }); hold(dt); if ((shown -= dt) < 0 || dirty) ui(); }
+  for (const k in frame) frame[k] = lerp(frame[k], goal[k], Math.min(1, dt * 2.2)); for (const k in view) view[k] = lerp(view[k], to[k], Math.min(1, dt * (trip.t < 1 ? 5 : glide > 0 ? 6 : 14))); glide -= dt; look(); { if (trip.t < 1) trip.t = Math.min(1, trip.t + dt / 1.25); const at = trip.t < .5 ? trip.from : trip.to; if (W.go(at)) { runT = 0; dirty = true; } if (at) S.coins += E.rate(S.tier, S.n) / 60 * mult() * dt; } W.raysAt = 1 - .62 * view.tilt; W.update(dt, runT, cam.position); r.shadowMap.needsUpdate = odd++ % 2 === 0; sound.update(dt, { chain: runT / T, max: 1, ride: 0, night: W.storm * .7, storm: W.storm, site: 0 }); hold(dt); if ((shown -= dt) < 0 || dirty) ui(); }
 let shown = 0;
-function loop(now) { requestAnimationFrame(loop); if (document.hidden) return; const ms = Math.min(100, now - (last || now)); last = now; step(Math.min(.05, ms / 1000)); draw();
-  if (ms > 0 && ms < 100) { sum += ms; if (++seen === 90) { const a = sum / 90; if (!$('fps').hidden) $('fps').textContent = Math.round(1000 / a) + ' fps'; if (a > 21 && ++slow > 1 && dpr > 1) { dpr = Math.max(1, dpr - .25); slow = 0; size(); } else if (a <= 21) slow = 0; seen = sum = 0; } } }
+function loop(now) {
+  requestAnimationFrame(loop); if (document.hidden) { last = 0; return; }
+  const gone = now - (last || now); last = now; if (gone > 20e3) home(gone / 1000); // the page was frozen without being told
+  const ms = Math.min(100, gone), busy = $('set').open || $('back').open; if (busy && ++idle % 3) return void (owed += ms); // rest behind a window
+  step(Math.min(.05, (ms + owed) / 1000)); owed = 0; draw(); if (!busy) sharpness(ms); }
+let idle = 0, owed = 0;
+// sharp as long as the phone keeps up. Phones that save power show 30 pictures a second by choice: that is not a reason to blur
+let seen = 0, sum = 0, least = 1e3, slow = 0, fast = 0, top = Math.min(2, devicePixelRatio || 1);
+function sharpness(ms) {
+  if (ms <= 0 || ms >= 100) return; sum += ms; least = Math.min(least, ms); if (++seen < 90) return;
+  const a = sum / 90, capped = a > 31 && a < 35.5 && least > 25; seen = sum = 0; least = 1e3; if (!$('fps').hidden) $('fps').textContent = Math.round(1000 / a) + ' fps';
+  if (a > 21 && !capped) { fast = 0; if (++slow > 1 && dpr > 1.25) { dpr -= .25; top = dpr; slow = 0; size(); } } // too much: one step down, and not up again
+  else { slow = 0; if (a < 18 && ++fast > 6 && dpr < top) { dpr = Math.min(top, dpr + .25); fast = 0; size(); } } }
 
 // ---- coins
 const mult = () => S.fast ? 100 : 1, perRun = () => E.rate(S.tier, S.n) / 60 * W.statue.time * mult();
@@ -44,39 +55,76 @@ function gain(n, at) { n = Math.max(1, Math.round(n)); S.coins += n; dirty = tru
 function buy() { if (W.stop) return null; const kind = E.buy(S); if (!kind) return null; const k = runT / W.plan.time, was = W.plan, o = was.move(runT); const at = W.apply(S.tier, S.n, true); // the run goes on from the same move if the way has changed
   if (Math.abs(was.time - W.plan.time) > .01) { const m = W.plan.moves.find(q => q.name === o.name && q.part === o.part); runT = m ? m.t + Math.min(m.d * .98, (runT - o.t) / o.d * m.d) : W.plan.time * k; W.hero.fresh = true; }
   if (kind === 'tier') { goal = frameFor(S.tier); say(TIERS[S.tier - 1].big, 'Tier ' + S.tier); sound.play('big'); if (TIERS[S.tier - 1].storm > .4) setTimeout(() => sound.play('thunder', .7), 500); } else sound.play('build'); dirty = true; save(kind === 'tier'); return kind; }
-let down = false, wait = 0; const btn = $('buy'); const press = () => { sound.start(); down = true; btn.classList.add('down'); const k = buy(); if (!k) { sound.play('no'); wait = .3; } else wait = k === 'tier' ? .9 : .38; }, lift = () => { down = false; btn.classList.remove('down'); };
-btn.addEventListener('pointerdown', e => { e.preventDefault(); btn.setPointerCapture?.(e.pointerId); press(); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) btn.addEventListener(n, lift); btn.addEventListener('keydown', e => { if (!e.repeat && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); press(); } }); btn.addEventListener('keyup', lift); btn.addEventListener('contextmenu', e => e.preventDefault());
-function hold(dt) { if (!down) return; if ((wait -= dt) < 0) { const k = buy(); wait = k === 'tier' ? .9 : k ? .2 : .15; } }
+let down = false, wait = 0; const btn = $('buy'); const press = () => { sound.start(); down = true; btn.classList.add('down'); const k = buy(); if (!k) { sound.play('no'); wait = .3; } else wait = k === 'tier' ? 1.6 : .55; }, lift = () => { down = false; btn.classList.remove('down'); };
+btn.addEventListener('pointerdown', e => { e.preventDefault(); btn.setPointerCapture?.(e.pointerId); press(); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) btn.addEventListener(n, lift); addEventListener('pointerup', () => sound.start()); btn.addEventListener('keydown', e => { if (!e.repeat && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); press(); } }); btn.addEventListener('keyup', lift); btn.addEventListener('contextmenu', e => e.preventDefault());
+function hold(dt) { if (!down) return; if ((wait -= dt) < 0) { const k = buy(); wait = k === 'tier' ? 1.6 : k ? .45 : .15; } }
+// long names get smaller letters, so the panel always keeps its height
+function label(t) { const e = $('name'); if (e.textContent === t) return; e.textContent = t; e.style.fontSize = ''; for (let k = 20; k > 14 && e.scrollWidth > e.clientWidth; k--) e.style.fontSize = k + 'px'; }
 function say(t, s) { const e = $('say'); e.replaceChildren(); if (s) { const m = document.createElement('small'); m.textContent = s; e.append(m); } e.append(t); e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
-function ui() { shown = .25; dirty = false; $('coins').textContent = E.fmt(S.coins); const here = W.stop || 0; [...$('stops').children].forEach((e, i) => e.classList.toggle('on', i === here)); $('fwd').hidden = here === STOPS.length - 1; $('bwd').hidden = !here; $('pips').hidden = !!here; if (here) { $('name').textContent = STOPS[here].name; $('what').textContent = 'The next adventure'; $('when').textContent = 'It will be built here'; $('cost').textContent = ''; $('fill').style.transform = 'scaleX(0)'; btn.className = 'poor'; btn.disabled = true; return; } const q = next(S.tier, S.n); $('name').textContent = 'Tier ' + S.tier + ': ' + TIERS[S.tier - 1].big; const P = $('pips'); if (P.childElementCount !== E.STEPS) P.innerHTML = '<i></i>'.repeat(E.STEPS); [...P.children].forEach((e, i) => e.classList.toggle('on', i < S.n || !q)); P.setAttribute('aria-label', S.n + ' of ' + E.STEPS + ' built');
+function ui() { shown = .25; dirty = false; $('coins').textContent = E.fmt(S.coins); const here = W.stop || 0; [...$('stops').children].forEach((e, i) => e.classList.toggle('on', i === here)); $('fwd').hidden = here === STOPS.length - 1; $('bwd').hidden = !here; $('pips').hidden = !!here; if (here) { label(STOPS[here].name); $('what').textContent = 'The next adventure'; $('when').textContent = 'It will be built here'; $('cost').textContent = ''; $('fill').style.transform = 'scaleX(0)'; btn.className = 'poor'; btn.disabled = true; return; } const q = next(S.tier, S.n); label('Tier ' + S.tier + ': ' + TIERS[S.tier - 1].big); const P = $('pips'); if (P.childElementCount !== E.STEPS) P.innerHTML = '<i></i>'.repeat(E.STEPS); [...P.children].forEach((e, i) => e.classList.toggle('on', i < S.n || !q)); P.setAttribute('aria-label', S.n + ' of ' + E.STEPS + ' built');
   if (!q) { $('what').textContent = 'Everything is built'; $('when').textContent = 'More adventures are on their way'; $('cost').textContent = ''; btn.className = 'poor'; btn.disabled = true; return; } btn.disabled = false; const c = E.price(S.tier, S.n), can = S.coins >= c, left = (c - S.coins) / (E.rate(S.tier, S.n) / 60 * mult()); $('what').textContent = q.name; $('when').textContent = can ? (q.big ? 'Tier ' + (S.tier + 1) : 'Hold to keep building') : 'Ready in ' + E.wait(left); $('cost').innerHTML = '<i class="coin"></i>'; $('cost').append(E.fmt(c)); btn.classList.toggle('big', q.big); btn.classList.toggle('poor', !can); $('fill').style.transform = `scaleX(${can ? 0 : clamp(S.coins / c)})`; }
 
-// ---- looking around: drag to move over the land, pinch to zoom. The view never turns
-const fingers = new Map(); let gap = 0; const cv = $('c'), scale = z => 2 * Math.tan(VIEW.fov * Math.PI / 360) * (goal.w / 2 / Math.tan(VIEW.fov * Math.PI / 360) / Math.min(cam.aspect, 1)) / z / innerHeight, deep = 1 / Math.sin(VIEW.pitch);
-function zoom(k, px, py) { const z = clamp(to.zoom * k, ...LIMIT.zoom), s = scale(to.zoom) - scale(z); to.x += (px - innerWidth / 2) * s; to.y += (py - (innerHeight - panel) / 2) * s * deep; to.zoom = z; fence(); }
+// ---- looking around: one finger moves over the land, two fingers pinch to zoom or slide up and down to tilt. The view never turns
+const fingers = new Map(), cv = $('c'); let path = [], many = false, stop = 0, pair = null, glide = 0;
+// how much land one point of the screen covers, and how much more of it when moving away over the slanted ground
+const scale = z => 2 * Math.tan(VIEW.fov * Math.PI / 360) * (goal.w * nearer(to.tilt) / 2 / Math.tan(VIEW.fov * Math.PI / 360) / Math.min(cam.aspect, 1)) / z / innerHeight, deep = () => 1 / Math.max(.34, Math.sin(pitchAt(to.tilt)));
+function zoom(k, px, py) { const z = clamp(to.zoom * k, ...LIMIT.zoom), s = scale(to.zoom) - scale(z); to.x += (px - innerWidth / 2) * s; to.y += (py - (innerHeight - panel) / 2) * s * deep(); to.zoom = z; fence(); }
+function tilt(d) { to.tilt = clamp(to.tilt + d); S.tilt = Math.round(to.tilt * 100) / 100; }
 function fence() { const [l, r, b, f] = STOPS[stop].room, q = clamp(1.25 - .25 / to.zoom, .8, 1.15); to.x = clamp(to.x, l * q, r * q); to.y = clamp(to.y, b * q, f * q + (to.zoom > 1 ? 8 : 0)); }
-for (const el of [cv, $('fwd'), $('bwd')]) el.addEventListener('pointerdown', e => { sound.start(); fingers.set(e.pointerId, [e.clientX, e.clientY]); if (el === cv) cv.setPointerCapture?.(e.pointerId); gap = 0; if (fingers.size > 1) many = true; else { many = false; path = [[e.timeStamp, e.clientX, e.clientY]]; } });
-addEventListener('pointermove', e => { const a = fingers.get(e.pointerId); if (!a) return; const dx = e.clientX - a[0], dy = e.clientY - a[1]; fingers.set(e.pointerId, [e.clientX, e.clientY]); if (fingers.size === 1) { const s = scale(to.zoom); to.x -= dx * s; to.y -= dy * s * deep; path.push([e.timeStamp, e.clientX, e.clientY]); fence(); } else if (fingers.size === 2) { const [p, q] = [...fingers.values()], g = Math.hypot(p[0] - q[0], p[1] - q[1]); if (gap) zoom(g / gap, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); gap = g; } });
-for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) addEventListener(n, e => { if (!fingers.delete(e.pointerId)) return; gap = 0; if (!fingers.size) settle(e.timeStamp); });
-// moving the finger looks around; a quick swipe to the side, lifted while still moving, goes on to the next place (or back)
-let path = [], many = false, stop = 0; const visitStop = i => { i = clamp(i, 0, STOPS.length - 1); if (i !== stop) { trip.from = stop; trip.to = i; trip.t = 0; } stop = i; Object.assign(to, { zoom: 1, x: 0, y: 0 }); };
-function settle(t) { if (many || path.length < 2 || trip.t < .6) return; const a = path[0], z = path.at(-1), late = path.find(p => p[0] > z[0] - 90) || a, dx = z[1] - a[1], dy = z[2] - a[2], v = (z[1] - late[1]) / Math.max(8, z[0] - late[0]); if (z[0] - a[0] < 420 && t - z[0] < 60 && Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.6 && Math.abs(v) > .32 && v * dx > 0) { const i = stop - Math.sign(dx); if (i >= 0 && i < STOPS.length) visitStop(i); } } $('fwd').onclick = () => visitStop(stop + 1); $('bwd').onclick = () => visitStop(stop - 1);
-cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * .0015), e.clientX, e.clientY); }, { passive: false }); for (const n of ['gesturestart', 'dblclick']) document.addEventListener(n, e => e.preventDefault());
+function shift(dx, dy) { const s = scale(to.zoom); to.x -= dx * s; to.y -= dy * s * deep(); fence(); }
+for (const el of [cv, $('fwd'), $('bwd')]) el.addEventListener('pointerdown', e => {
+  sound.start(); fingers.set(e.pointerId, [e.clientX, e.clientY]); if (el === cv) cv.setPointerCapture?.(e.pointerId); pair = null; glide = 0;
+  if (fingers.size > 1) many = true; else { many = false; path = [[e.timeStamp, e.clientX, e.clientY]]; } });
+addEventListener('pointermove', e => {
+  const a = fingers.get(e.pointerId); if (!a) return; const dx = e.clientX - a[0], dy = e.clientY - a[1]; fingers.set(e.pointerId, [e.clientX, e.clientY]);
+  if (fingers.size === 1) { shift(dx, dy); path.push([e.timeStamp, e.clientX, e.clientY]); }
+  else if (fingers.size === 2) {
+    const [p, q] = [...fingers.values()], gap = Math.hypot(p[0] - q[0], p[1] - q[1]), x = (p[0] + q[0]) / 2, y = (p[1] + q[1]) / 2; pair ??= { gap, x, y, gap0: gap, y0: y, does: '' };
+    // the first few points of movement decide what the two fingers do until they are lifted
+    if (!pair.does) { const wide = Math.abs(gap - pair.gap0), up = Math.abs(y - pair.y0); if (wide > 14 && wide > up) pair.does = 'zoom'; else if (up > 10 && up > wide * .8) pair.does = 'tilt'; }
+    if (pair.does === 'zoom') { zoom(gap / pair.gap, x, y); shift(x - pair.x, y - pair.y); } else if (pair.does === 'tilt') tilt((pair.y - y) / (innerHeight * .42));
+    if (pair.does) Object.assign(pair, { gap, x, y }); } });
+for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) addEventListener(n, e => { if (!fingers.delete(e.pointerId)) return; if (pair?.does === 'tilt') save(); pair = null; if (!fingers.size) settle(e.timeStamp, n === 'pointerup'); });
+const visitStop = i => { i = clamp(i, 0, STOPS.length - 1); if (i !== stop) { trip.from = stop; trip.to = i; trip.t = 0; } stop = i; Object.assign(to, { zoom: 1, x: 0, y: 0 }); };
+// a finger lifted while moving: a quick swipe to the side goes to the next place (never while zoomed in), anything else glides on a little
+function settle(t, lifted) {
+  if (many || path.length < 2 || trip.t < .6 || !lifted) return; const a = path[0], z = path.at(-1), late = path.find(p => p[0] > z[0] - 80) || a, long = Math.max(8, z[0] - late[0]);
+  if (t - z[0] > 60) return; const dx = z[1] - a[1], dy = z[2] - a[2], vx = (z[1] - late[1]) / long, vy = (z[2] - late[2]) / long;
+  if (to.zoom < 1.15 && z[0] - a[0] < 320 && Math.abs(dx) > 84 && Math.abs(dx) > Math.abs(dy) * 1.8 && Math.abs(vx) > .4 && vx * dx > 0) { const i = stop - Math.sign(dx); if (i >= 0 && i < STOPS.length) return visitStop(i); }
+  if (Math.hypot(vx, vy) > .15) { glide = .7; shift(clamp(vx, -2, 2) * 110, clamp(vy, -2, 2) * 110); } }
+$('fwd').onclick = () => visitStop(stop + 1); $('bwd').onclick = () => visitStop(stop - 1);
+// a computer: the wheel zooms, two fingers on its pad tilt, pinching the pad zooms
+cv.addEventListener('wheel', e => { e.preventDefault(); if (e.ctrlKey || e.deltaMode || Math.abs(e.deltaY) >= 90) zoom(Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0015)), e.clientX, e.clientY); else tilt(e.deltaY * .0016); }, { passive: false });
+for (const n of ['gesturestart', 'dblclick']) document.addEventListener(n, e => e.preventDefault());
+// a finger that starts at the very edge would make the browser leave the page
+cv.addEventListener('touchstart', e => { if (e.touches[0].clientX < 22 || e.touches[0].clientX > innerWidth - 22) e.preventDefault(); }, { passive: false });
 
 // ---- coming back
-let pile = 0; function home(sec) { if (sec < 20 || $('back').open) return; const n = E.away(S, sec); if (n < 1) return; if (sec < 90) { S.coins += n; dirty = true; return; } pile = n; $('pilen').textContent = E.fmt(n); $('backt').textContent = `Your hero kept climbing for ${E.wait(Math.min(sec, E.AWAY)).replace(/ h$/, ' hours').replace(/ min$/, ' minutes')}${sec > E.AWAY ? ', the longest they go alone' : ''}.`; $('back').showModal(); }
+let pile = 0, apart = 0;
+function home(sec) {
+  const open = $('back').open; if (sec < 20 && !open) return; const n = E.away(S, Math.min(sec, open ? Math.max(0, E.AWAY - apart) : sec)); if (n < 1) return; if (sec < 90 && !open) { S.coins += n; dirty = true; return; }
+  pile = open ? pile + n : n; apart = open ? apart + sec : sec; $('pilen').textContent = E.fmt(pile); const time = E.wait(Math.min(apart, E.AWAY)).replace(/\.0 h$/, ' h').replace(/^1 h$/, 'an hour').replace(/ h$/, ' hours').replace(/ min$/, ' minutes');
+  $('backt').textContent = `Your hero kept climbing for ${time}${apart > E.AWAY ? ', the longest they go alone' : ''}.`; if (!open) $('back').showModal(); }
 const take = () => { if (pile) { S.coins += pile; pile = 0; dirty = true; sound.start(); sound.play('chime'); save(true); } }; $('take').onclick = () => $('back').close(); $('back').addEventListener('close', take);
 
 // ---- settings
 const sync = () => { $('osound').setAttribute('aria-checked', S.sound); $('ofast').setAttribute('aria-checked', S.fast); $('ofps').setAttribute('aria-checked', !$('fps').hidden); }; $('gear').onclick = () => { sound.start(); sync(); $('wipet').textContent = 'Start over'; $('set').showModal(); }; $('done').onclick = () => $('set').close(); $('osound').onclick = () => { S.sound = sound.on = !S.sound; sync(); save(true); }; $('ofast').onclick = () => { S.fast = !S.fast; sync(); dirty = true; save(true); }; $('ofps').onclick = () => { $('fps').hidden = !$('fps').hidden; $('fps').textContent = '…'; sync(); };
-$('wipe').onclick = () => { if ($('wipet').textContent === 'Start over') { $('wipet').textContent = 'Tap again to erase everything'; return; } const { sound: a, fast } = S; S = { ...E.fresh(), sound: a, fast, born: Date.now() }; use(); save(true); $('set').close(); };
+$('wipe').onclick = () => { if ($('wipet').textContent === 'Start over') { $('wipet').textContent = 'Tap again to erase everything'; return; } const { sound: a, fast } = S; S = { ...E.fresh(), sound: a, fast, tilt: to.tilt, born: Date.now() }; use(); save(true); $('set').close(); };
 function use() { visitStop(0); W.apply(S.tier, S.n); goal = frameFor(S.tier); runT = 0; W.hero.fresh = true; dirty = true; Object.assign(to, { zoom: 1, x: 0, y: 0 }); }
 
 // ---- saving: on this phone, and with the page when it offers a place for it. A newer start-over wins, then the further game
-let ref = null, wrote = 0; const pack = () => ({ ...S, coins: Math.floor(S.coins + pile), at: Date.now() }), ahead = (a, b) => (a.born || 0) - (b.born || 0) || E.further(a, b);
-function read() { try { return E.mend(JSON.parse(localStorage.getItem(KEY))); } catch { return null; } }
-function save(now) { if (!S) return; try { localStorage.setItem(KEY, JSON.stringify(pack())); } catch { /* private window */ } if (ref && (now || Date.now() - wrote > 45e3)) { wrote = Date.now(); ref.set(pack()).catch(() => {}); } }
-async function cloud() { try { const c = window.claude; if (!c?.use) return; const [d, u] = await Promise.all([c.use('db'), c.use('user')]); if (!d || !u) return; const id = await u.id(); if (!id) return; const f = d.doc('data/users/' + id + '/game'), s = await f.get(); if (s.metadata?.fromCache) return; const o = s.exists && E.mend(JSON.parse(JSON.stringify(s.data()))); if (o && ahead(o, S) > 0) { S = o; sound.on = S.sound; use(); home((Date.now() - o.at) / 1000); } ref = f; save(true); } catch { /* plays on without it */ } }
+let ref = null, wrote = 0, writing = false; const pack = () => ({ ...S, coins: Math.floor(S.coins + pile), at: Date.now() }), ahead = (a, b) => (a.born || 0) - (b.born || 0) || E.further(a, b);
+function read() {
+  let raw = null; try { raw = localStorage.getItem(KEY); const o = E.mend(JSON.parse(raw)); if (!o && raw) localStorage.setItem(KEY + '-unread', raw); return o; } catch { try { if (raw) localStorage.setItem(KEY + '-unread', raw); } catch { /* no room */ } return null; } } // never throw away what cannot be read
+function save(now) { if (!S) return; try { localStorage.setItem(KEY, JSON.stringify(pack())); } catch { /* private window */ } if (ref && !writing && (now || Date.now() - wrote > 45e3)) share(); }
+// the page's own copy may have been moved on by another device: look first, and keep whatever is further
+async function share() {
+  writing = true; wrote = Date.now(); try { const s = await ref.get(); if (s.metadata?.fromCache) return; const raw = s.exists && JSON.parse(JSON.stringify(s.data())), o = raw && E.mend(raw); if (raw && !o) { ref = null; return; } // made by a newer version of the game
+    if (o && ahead(o, S) > 0 && o.tier + o.n / 9 > S.tier + S.n / 9) { S = { ...o, tilt: to.tilt }; sound.on = S.sound; use(); home((Date.now() - o.at) / 1000); } await ref.set(pack()); } catch { /* next time */ } finally { writing = false; } }
+async function cloud(tries = 0) {
+  try { const c = window.claude; if (!c?.use) return; const [d, u] = await Promise.all([c.use('db'), c.use('user')]); if (!d || !u) return; const id = await u.id(); if (!id) return; const f = d.doc('data/users/' + id + '/game'), s = await f.get(); if (s.metadata?.fromCache) throw 0;
+    const raw = s.exists && JSON.parse(JSON.stringify(s.data())), o = raw && E.mend(raw); if (raw && !o) return; if (o && ahead(o, S) > 0) { S = { ...o, tilt: to.tilt }; sound.on = S.sound; use(); home((Date.now() - o.at) / 1000); } ref = f; share();
+  } catch { if (tries < 6) setTimeout(() => cloud(tries + 1), 30e3); /* plays on without it meanwhile */ } }
 let hid = 0; document.addEventListener('visibilitychange', () => { if (!ready) return; if (document.hidden) { hid = Date.now(); lift(); fingers.clear(); sound.hush(); save(true); } else { last = 0; sound.start(); if (hid) home((Date.now() - hid) / 1000); hid = 0; } }); addEventListener('pagehide', () => ready && save(true));
 window.claude?.hot?.snapshot?.(() => ({ S: pack() }));
 if (TEST) window.__g = { THREE, E, VIEW, visitStop, reframe() { goal = frameFor(S.tier); }, step, draw, buy, press, lift, home, view: to, fence, get S() { return S; }, set S(v) { S = v; use(); }, get W() { return W; }, get cam() { return cam; }, r: () => r, get runT() { return runT; }, set runT(v) { runT = v; }, get ready() { return ready; }, snap() { Object.assign(frame, goal); Object.assign(view, to); trip.t = 1; trip.from = trip.to; size(); if (W.go(stop)) runT = 0; ui(); } };
