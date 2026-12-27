@@ -10,7 +10,7 @@ export const PLACES = {
   guard: [3.9, 12.6, -.3, [['Stone lion', 'lion', { k: 1.6 }], ['Great lion', 'lion', { k: 2.1 }], ['Bronze lion', 'lion', { k: 2.3, c: '#b8772f' }], ['Golden lion', 'lion', { k: 2.75, c: '#ffc24a' }]]],
   hangL: [-6.4, 0, 0, [['Red hanging', 'hanging', { x: -6.4, w: 2.2, h: 4.6 }], ['Lightning cloth', 'hanging', { x: -6.4, w: 2.4, h: 5, sign: 1 }], ['Cloth of the gods', 'hanging', { x: -6.4, w: 2.8, h: 5.4, sign: 1, c: BLUE }]]],
   ivy: [0, 0, 0, [['Ivy on the cliff', 'ivy', { n: 26 }], ['Flowers on the cliff', 'ivy', { n: 40, c: '#e8527c' }], ['Hanging gardens', 'ivy', { n: 64, c: '#ffb43a' }]]],
-  spring: [2.9, 0, 0, [['Spring in the rock', 'spring', { x: 3.1, w: .9 }], ['Waterfall', 'spring', { x: 3.1, w: 1.7 }]]],
+  spring: [2.9, 0, 0, [['Spring in the rock', 'spring', { x: 3.1, w: .9 }], ['Waterfall', 'spring', { x: 3.1, w: 2.2 }]]],
   fireL: [-6.9, 5.9, 0, [['Fire basket', 'brazier', { h: 1.8, r: .95 }], ['Fire bowl', 'brazier', { h: 2.3, r: 1.2 }], ['Great brazier', 'brazier', { h: 2.8, r: 1.4 }], ['Olympian flame', 'brazier', { h: 3.2, r: 1.6, gold: 1 }]]],
   fireC: [2.6, 8.8, 0, [['Second fire basket', 'brazier', { h: 1.8, r: .95 }], ['Second fire bowl', 'brazier', { h: 2.3, r: 1.2 }], ['Second great brazier', 'brazier', { h: 2.8, r: 1.4 }], ['Second Olympian flame', 'brazier', { h: 3.2, r: 1.6, gold: 1 }]]],
   fireR: [7.6, 1.2, 0, [['Third fire basket', 'brazier', { h: 2.3, r: 1.2 }], ['Third fire bowl', 'brazier', { h: 2.8, r: 1.5 }], ['Third great brazier', 'brazier', { h: 3.3, r: 1.75 }], ['Third Olympian flame', 'brazier', { h: 3.8, r: 2, gold: 1 }]]],
