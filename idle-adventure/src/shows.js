@@ -26,7 +26,7 @@ export class Shows {
     const w = this.w, high = l => l.reduce((m, p) => Math.max(m, p.pop.geometry.boundingBox.max.y + .28 * wide(p)), 1), wide = p => { const b = p.pop.geometry.boundingBox; return Math.max(-b.min.x, b.max.x); }, dust = (l, k) => { if (w.t < (this.rate || 0)) return; this.rate = w.t + .07; const p = l[Math.floor(w.rand() * l.length)], b = p.pop?.geometry.boundingBox; if (!b) return; const flat = b.max.x - b.min.x > 12; w.puff(p.at.clone().add(flat ? edge(p, w.rand()) : V(lerp(b.min.x, b.max.x, w.rand()), .2, lerp(b.min.z, b.max.z, w.rand()))), 1.3 + k); };
     const edge = (p, r) => { const a = p.pop.geometry.attributes.position, i = Math.floor(r * a.count); return V(a.getX(i), .2, a.getZ(i)); };
     if (gone.length) { const h = high(gone); w.M.fall.cut.set(0, 1, 0, h); this.add(t0, fall, k => { w.M.fall.cut.w = lerp(h, -1, k * k * .4 + k * .6); if (k < 1) dust(gone, 1); }, () => gone.forEach(p => w.drop(p))); }
-    if (fresh.length) { const h = high(fresh), a = t0 + (gone.length ? fall * .35 : 0); w.M.grow.cut.set(0, 1, 0, -1.4); this.add(a, d, k => { w.M.grow.cut.w = lerp(-1.4, h + 2, 1 - (1 - k) ** 1.7); if (k < .85) dust(fresh, .8); }, () => { fresh.forEach(p => w.settle(p)); w.remeshLate(); }); }
+    if (fresh.length) { const h = high(fresh), a = t0 + (gone.length ? fall * .35 : 0); w.M.grow.cut.set(0, 1, 0, -1.4); this.add(a, d, k => { w.M.grow.cut.w = lerp(-1.4, h + 2, 1 - (1 - k) ** 1.7); if (k < .85) dust(fresh, .8); }, () => { fresh.forEach(p => w.settle(p)); }); }
   }
   // the statue grows out of its old form. way: which way the new stone spreads, from and to: along it
   stone(old, now, { way = [0, 1, 0], from = 0, to = 20, t0 = .25, d = 2.1 } = {}) {
