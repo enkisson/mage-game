@@ -4,7 +4,7 @@ import { POST } from './decks.js';
 const { cos, sin, PI } = Math, ring = (a, b, r, n = 5) => Array.from({ length: n + 1 }, (_, i) => { const q = a + (b - a) * i / n; return [F.x + sin(q) * r, F.z + cos(q) * r]; }), f = (x, z) => [F.x + x, F.z + z], BLUE = '#2a4f9c';
 // place: [x, z, turn, [[name, builder, options, { s: size, y: height }], …]] ('sea' = on the water)
 export const PLACES = {
-  tree: [21.6, 7.4, 0, [['Olive tree', 'olive', { h: 4.2 }], ['Old olive', 'olive', { h: 5.4, wide: 1.2 }], ['Ancient olive', 'olive', { h: 6.6, wide: 1.35 }], ['Golden olive', 'olive', { h: 7.2, wide: 1.4, gold: 1 }]]],
+  tree: [12.4, -4.6, 0, [['Olive tree', 'olive', { h: 5 }], ['Old olive', 'olive', { h: 6.4, wide: 1.2 }], ['Ancient olive', 'olive', { h: 7.6, wide: 1.35 }], ['Golden olive', 'olive', { h: 8, wide: 1.4, gold: 1 }]]],
   camp: [-4.8, 21.2, .35, [['Workers’ tent', 'tent', { w: 3.4, d: 3.2, h: 2.3 }], ['Fisher’s house', 'house', {}, { s: 1.2 }], ['Captain’s tent', 'tent', { w: 5, d: 4, h: 3, c: '#c23a2c', c2: '#e2cda0' }], ['Hero’s tent', 'tent', { w: 5.6, d: 4.2, h: 3.3, c: BLUE, c2: '#ffcf5a' }]]],
   shore: [-.4, 20.7, 0, [['Camp fire', 'fire', { r: 1.6 }], ['Market stall', 'stall', {}, { s: 1.35 }], ['Fish market', 'market', {}], ['Bronze altar', 'altar', { r: 1.4 }], ['Treasure heap', 'gold', { r: 2.8 }]]],
   market: [-5.6, 12.9, .1, [['Clay jars', 'jars', { n: 6, big: 1.7 }], ['Cloth market', 'market', {}], ['Marble fountain', 'fountain', {}, { s: 1.1 }], ['Golden fountain', 'fountain', { gold: 1 }, { s: 1.4 }]]],
@@ -12,20 +12,20 @@ export const PLACES = {
   hangL: [-6.4, 0, 0, [['Red hanging', 'hanging', { x: -6.4, w: 2.2, h: 4.6 }], ['Lightning cloth', 'hanging', { x: -6.4, w: 2.4, h: 5, sign: 1 }], ['Cloth of the gods', 'hanging', { x: -6.4, w: 2.8, h: 5.4, sign: 1, c: BLUE }]]],
   ivy: [0, 0, 0, [['Ivy on the cliff', 'ivy', { n: 26 }], ['Flowers on the cliff', 'ivy', { n: 40, c: '#e8527c' }], ['Hanging gardens', 'ivy', { n: 64, c: '#ffb43a' }]]],
   spring: [2.9, 0, 0, [['Spring in the rock', 'spring', { x: 3.1, w: .9 }], ['Waterfall', 'spring', { x: 3.1, w: 2.2 }]]],
-  fireL: [-6.4, 8.1, 0, [['Fire basket', 'brazier', { h: 1.8, r: .95 }], ['Fire bowl', 'brazier', { h: 2.3, r: 1.2 }], ['Great brazier', 'brazier', { h: 2.8, r: 1.4 }], ['Olympian flame', 'brazier', { h: 3.2, r: 1.6, gold: 1 }]]],
-  fireC: [5.6, 9.0, 0, [['Second fire basket', 'brazier', { h: 1.8, r: .95 }], ['Second fire bowl', 'brazier', { h: 2.3, r: 1.2 }], ['Second great brazier', 'brazier', { h: 2.8, r: 1.4 }], ['Second Olympian flame', 'brazier', { h: 3.2, r: 1.6, gold: 1 }]]],
+  fireL: [-6.4, 8.1, 0, [['Fire basket', 'brazier', { h: 1.8, r: .95 }], ['Fire bowl', 'brazier', { h: 2.4, r: 1.5 }], ['Great brazier', 'brazier', { h: 2.8, r: 1.8 }], ['Olympian flame', 'brazier', { h: 3.2, r: 2, gold: 1 }]]],
+  fireC: [6.5, 13.7, 0, [['Second fire basket', 'brazier', { h: 1.8, r: .95 }], ['Second fire bowl', 'brazier', { h: 2.3, r: 1.2 }], ['Second great brazier', 'brazier', { h: 2.8, r: 1.4 }], ['Second Olympian flame', 'brazier', { h: 3.2, r: 1.6, gold: 1 }]]],
   fireR: [7.6, 1.2, 0, [['Third fire basket', 'brazier', { h: 2.3, r: 1.2 }], ['Third fire bowl', 'brazier', { h: 2.8, r: 1.5 }], ['Third great brazier', 'brazier', { h: 3.3, r: 1.75 }], ['Third Olympian flame', 'brazier', { h: 3.8, r: 2, gold: 1 }]]],
-  offer: [-14.8, 5.0, 0, [['Offering altar', 'altar', { r: 1.3 }], ['Marble altar', 'altar', { r: 1.4, tall: 1 }], ['Gold for Zeus', 'gold', { r: 2.2 }]]],
+  offer: [-12.0, 2.7, 0, [['Offering altar', 'altar', { r: 1.3 }], ['Marble altar', 'altar', { r: 1.4, tall: 1 }], ['Gold for Zeus', 'gold', { r: 2.2 }]]],
   rail: [0, 9, 0, [['Rope fence', 'rail', { lv: 1 }], ['Marble railing', 'rail', { lv: 2 }], ['Golden railing', 'rail', { lv: 3 }]]],
   arch: [9.2, 4.6, -1, [['Two columns', 'columns', { h: 4.6 }], ['Marble arch', 'arch', { w: 3.8, h: 5, t: .85 }], ['Great arch', 'arch', { w: 4.2, h: 6.8, t: 1.1 }], ['Hero’s gate', 'columns', { h: 8, n: 2, gap: 4.2, gold: 1 }]]],
-  cypress: [15.9, 6.4, 0, [['Young cypress', 'cypress', { h: 6 }], ['Tall cypress', 'cypress', { h: 8.6 }], ['Giant cypress', 'cypress', { h: 11.5 }]]],
+  cypress: [-12.1, 20, 0, [['Young cypress', 'cypress', { h: 6 }], ['Tall cypress', 'cypress', { h: 8.6 }], ['Giant cypress', 'cypress', { h: 11.5 }]]],
   stairs: [9, 10, 0, [['Torches on the stairs', 'stairrail', { lv: 1 }], ['Marble stairs', 'stairrail', { lv: 2 }], ['Fires on the stairs', 'stairrail', { lv: 3 }]]],
-  banL: [-17.6, 8, .2, [['Red banner', 'banner', { h: 6.6, w: 2 }], ['Tall banner', 'banner', { h: 8.4, w: 2.5 }], ['Storm banner', 'banner', { h: 9.4, w: 2.4, sign: 1 }], ['Banner of the gods', 'banner', { h: 11, w: 2.8, sign: 1, c: BLUE }]]],
-  banR: [17.9, 8.4, -.2, [['Second red banner', 'banner', { h: 6.6, w: 2.1 }], ['Second tall banner', 'banner', { h: 8.6, w: 2.7 }], ['Second storm banner', 'banner', { h: 10.4, w: 3.2, sign: 1 }], ['Second banner of the gods', 'banner', { h: 11, w: 2.8, sign: 1, c: BLUE }]]],
+  banL: [-3.0, 10.4, .1, [['Red banner', 'banner', { h: 4.6, w: 2 }], ['Tall banner', 'banner', { h: 4.9, w: 2.7 }], ['Storm banner', 'banner', { h: 4.9, w: 3.2, sign: 1 }], ['Banner of the gods', 'banner', { h: 5, w: 3.4, sign: 1, c: BLUE }]]],
+  banR: [5.5, 10.9, -.1, [['Second red banner', 'banner', { h: 4.8, w: 1.9 }], ['Second tall banner', 'banner', { h: 5.1, w: 2.4 }], ['Second storm banner', 'banner', { h: 5.3, w: 3.1, sign: 1 }], ['Second banner of the gods', 'banner', { h: 5.2, w: 3, sign: 1, c: BLUE }]]],
   colL: [-8.3, 1.2, 0, [['Marble column', 'columns', { h: 6, n: 1 }], ['High column', 'columns', { h: 10, n: 1 }], ['Sky column', 'columns', { h: 14, n: 1 }], ['Golden sky column', 'columns', { h: 15, n: 1, gold: 1 }]]],
   gate: [...f(-1, 12.6), 0, [['Fort gate', 'gate', { w: 5, h: 6 }, { s: 1.3 }], ['Gate of horns', 'gate', { w: 6, h: 8 }, { s: 1.45 }], ['Golden war gate', 'columns', { h: 14, gap: 9, gold: 1 }]]],
   towL: [...f(-9.6, 7.6), 0, [['Watchtower', 'tower', { h: 7, w: 2.6 }, { s: 1.3 }], ['High watchtower', 'tower', { h: 9, w: 2.6, roof: 1 }, { s: 1.35 }], ['War tower', 'tower', { h: 11, w: 3, roof: 1 }, { s: 1.4 }], ['Tower of fire', 'lighthouse', { h: 17, gold: 1 }, { s: .95 }]]],
-  towR: [...f(8.6, 8.4), 0, [['Second watchtower', 'tower', { h: 8, w: 2.8 }, { s: 1.35 }], ['Second high watchtower', 'tower', { h: 9, w: 2.6, roof: 1 }, { s: 1.4 }], ['Second war tower', 'tower', { h: 11, w: 3, roof: 1 }, { s: 1.45 }], ['Second tower of fire', 'lighthouse', { h: 17, gold: 1 }, { s: 1 }]]],
+  towR: [...f(6.4, 9.6), 0, [['Second watchtower', 'tower', { h: 8, w: 2.8 }, { s: 1.35 }], ['Second high watchtower', 'tower', { h: 9, w: 2.6, roof: 1 }, { s: 1.4 }], ['Second war tower', 'tower', { h: 11, w: 3, roof: 1 }, { s: 1.45 }], ['Second tower of fire', 'lighthouse', { h: 17, gold: 1 }, { s: 1 }]]],
   flags: [...f(-1, 6), 0, [['War banners', 'flags', { h: 9, w: 3.2, gap: 5 }], ['High war banners', 'flags', { h: 11, w: 4, gap: 5.4, sign: 1 }], ['Black war banners', 'flags', { h: 13.5, w: 4.8, gap: 5.8, sign: 1, c: '#5d1512' }], ['Banners of Olympus', 'flags', { h: 15, w: 5.4, gap: 6, sign: 1, c: BLUE }]]],
   village: [20, -4, 0, [['Farm houses', 'village', { lv: 1 }], ['Hill village', 'village', { lv: 2 }], ['Village temple', 'village', { lv: 3 }], ['Golden village', 'village', { lv: 4 }]]],
   theatre: [21.5, -19, 0, [['Dance circle', 'theatre', { lv: 1 }], ['Open-air theatre', 'theatre', { lv: 2 }], ['Great theatre', 'theatre', { lv: 3 }], ['Golden theatre', 'theatre', { lv: 4 }]]],
@@ -74,7 +74,7 @@ export const TIERS = [
 ];
 Object.assign(PLACES, {
   gold: [2.2, 19.8, 0, [['Spoils of the sea', 'gold', { r: 2.5 }]]],
-  statueL: [-3.9, 12.6, .1, [['Column of heroes', 'columns', { h: 6.6, n: 1, gold: 1 }]]], statueR: [2.0, 12.4, -.1, [['Second column of heroes', 'columns', { h: 6.6, n: 1, gold: 1 }]]], hearth: [-16.8, 11.2, 0, [['Hearth of heroes', 'altar', { r: 1.9, tall: 1 }]]], crown: [-13.6, 20.2, 0, [['Golden laurel', 'olive', { h: 6, wide: 1.2, gold: 1 }]]],
+  statueL: [-3.9, 12.6, .1, [['Column of heroes', 'columns', { h: 6.6, n: 1, gold: 1 }]]], statueR: [2.0, 12.4, -.1, [['Second column of heroes', 'columns', { h: 6.6, n: 1, gold: 1 }]]], hearth: [-13.0, 9.0, 0, [['Hearth of heroes', 'altar', { r: 1.9, tall: 1 }]]], crown: [8.9, 19.4, 0, [['Golden laurel', 'olive', { h: 6, wide: 1.2, gold: 1 }]]],
 });
 export const LAST = TIERS.length, CRATE = 5; // the crate on the trail that the hero vaults comes with this tier
 // which level of which place every purchase is

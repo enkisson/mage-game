@@ -36,7 +36,7 @@ const inside = (x, a, b) => x >= a && x <= b;
 const parts = (o) => (f, c) => { const b = f.bone, y = c.y, ax = Math.abs(c.x), torso = b <= B.spine3 || b === B.clavL || b === B.clavR, side = c.x > 0 ? 1 : 0;
   if (b === B.head || b === B.neck) return [o.skin || SKIN, o.skinFin || 'skin'];
   if (torso && y > .9) { if (o.chest && y > 1.03 && ax < .2 && !(y > 1.575 && ax < .1)) return [o.chest === 'muscle' && f.n.z > .3 && inside(y, 1.1, 1.24) && Math.round(y * 26) % 2 ? '#c98a35' : o.plate || BRONZE, o.plateFin || 'bronze', .016]; return [o.tunic || '#f3ead6', 'cloth', .008]; }
-  if (torso || ((b === B.thighL || b === B.thighR) && y > .74)) return [o.tunic || '#f3ead6', 'cloth', .006];
+  if (torso || ((b === B.thighL || b === B.thighR) && y > .74)) return [o.hose || o.tunic || '#f3ead6', 'cloth', .006];
   if (b === B.armL || b === B.armR) return ax < (o.sleeve || .3) ? [o.tunic || '#f3ead6', 'cloth', .014] : [o.skin || SKIN, o.skinFin || 'skin'];
   if (b === B.foreL || b === B.foreR) return inside(ax, .545, .73) && (o.bracers === 2 || (o.bracers && (o.bracers !== 'one' || !side))) ? [o.bracer || LEATHER, o.bracer ? 'bronze' : 'cloth', .011] : [o.skin || SKIN, o.skinFin || 'skin'];
   if (b === B.shinL || b === B.shinR) return o.greaves && y < .5 && y > .13 ? [f.n.z > .2 ? o.greaves : new THREE.Color(o.greaves).multiplyScalar(.8), 'bronze', .012] : y < .3 && o.boots ? [o.boots, 'cloth', .008] : [o.skin || SKIN, o.skinFin || 'skin'];
@@ -47,8 +47,8 @@ const parts = (o) => (f, c) => { const b = f.bone, y = c.y, ax = Math.abs(c.x), 
 export const KITS = {
   // the hero, in four steps
   hero1: s => { dress(s, parts({ bracers: 'one' })); skirt(s, { a: '#efe4cc', b: '#e2d3b2', tip: null, under: '#d8c9a6' }); belt(s); face(s); s.on(B.spine3, () => { s.tube([[-.13, 1.5, -.08], [-.16, 1.52, .02], [-.05, 1.38, .13], [.1, 1.17, .13], [.17, 1.06, .02]], .016, 4, LEATHER, 'cloth'); }); },
-  hero2: s => { dress(s, parts({ chest: 'muscle', bracers: 2, bracer: BRONZE, greaves: BRONZE })); skirt(s); belt(s); face(s); shoulders(s); },
-  hero3: s => { dress(s, parts({ chest: 'muscle', bracers: 2, bracer: '#e6ab4a', greaves: '#e6ab4a', plate: '#e6ab4a' })); skirt(s, { a: '#a3231d', b: '#7d1a15' }); belt(s, '#7d1a15'); face(s, { hair: null }); shoulders(s, '#e6ab4a', .095); helmet(s, { c: '#e6ab4a' }); },
+  hero2: s => { dress(s, parts({ hose: '#7a231e', chest: 'muscle', bracers: 2, bracer: BRONZE, greaves: BRONZE })); skirt(s); belt(s); face(s); shoulders(s); },
+  hero3: s => { dress(s, parts({ hose: '#651510', chest: 'muscle', bracers: 2, bracer: '#e6ab4a', greaves: '#e6ab4a', plate: '#e6ab4a' })); skirt(s, { a: '#a3231d', b: '#7d1a15' }); belt(s, '#7d1a15'); face(s, { hair: null }); shoulders(s, '#e6ab4a', .095); helmet(s, { c: '#e6ab4a' }); },
   hero4: s => { dress(s, parts({ chest: 'muscle', bracers: 2, bracer: GOLD, greaves: GOLD, plate: GOLD, plateFin: 'gold', tunic: '#22335c' })); skirt(s, { a: '#22335c', b: '#1a2747', under: null }); belt(s, '#e8edf8'); face(s, { hair: null }); shoulders(s, GOLD, .1); helmet(s, { c: GOLD, trim: '#f4f7ff', crest: '#3f7be0', tall: 1.25, fin: 'gold' }); },
   // soldiers of the camp
   guard: s => { dress(s, parts({ skin: '#b87a50', chest: 1, plate: '#54606c', plateFin: 'cloth', tunic: '#3f4a55', greaves: '#8a6a3a', bracers: 2 })); skirt(s, { a: '#39434e', b: '#46525f', tip: '#9aa3a8', under: null }); belt(s, '#2f363e', '#9aa3a8'); face(s, { hair: null }); helmet(s, { c: '#a9803f', trim: '#7f6030', crest: '#2f3f55' }); },
