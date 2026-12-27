@@ -5,6 +5,7 @@ import { land, stepAt, LOWER, NEXT, SEA } from './land.js';
 import { Plan } from './moves.js';
 import { Foe, alert } from './fight.js';
 import * as S from './skills.js';
+import { SECRET, fork } from './endings.js';
 import { decksAt, block, postBase, shipAt, ridge, HOUSES, POST, ROPE, SHIP } from './decks.js';
 export const HAY = [-8.3, LOWER + 1.35, 16.0], CRATE = { x: -2.6, z: 17.1, w: 1.5, d: .9, h: .95 };
 export const stageAt = tier => STAGES.filter(s => s.tier <= tier).at(-1);
@@ -76,16 +77,22 @@ function plaza(p, n, left) {
   const how = n === 1 ? [S.thrust] : n === 2 ? [S.cut, S.kick] : [S.cut, S.whirl, S.kick]; list.forEach((f, i) => { const T = how[i](p, f, i && i < how.length ? {} : {}); alert(f, T - .75 + i * .1); }); return list; }
 
 export function route(tier) {
-  const stage = stageAt(tier), phase = phaseAt(tier), P = place(stage, tier), down = [-6.1, L, 17.1], full = phase > 1, bow = V(); shipAt(0, bow); const p = new Plan(P, full ? [bow.x + SHIP.stand * SHIP.s, -7.5, SHIP.z] : [-25, L, 12.8], [1, 0, full ? 0 : .2]); p.moving = true; let late;
+  const stage = stageAt(tier), phase = phaseAt(tier), P = place(stage, tier), full = phase > 1, bow = V(); shipAt(0, bow); const p = new Plan(P, full ? [bow.x + SHIP.stand * SHIP.s, -7.5, SHIP.z] : [-25, L, 12.8], [1, 0, full ? 0 : .2]); p.moving = true; let late;
   if (full) { harbour(p); camp(p); if (phase > 2) village(p); road(p, phase < 3); posts(p); }
   else p.run([[-16, 15], [-11.6, 17.4], [-7.8, 18.1], [-4.2, 17.1], [-2, 17.1], [2.6, 16.2], [6.0, 15.4, -6.2]], 'path', { go: true }).run([[9.0, 12.2, -4.9], [9.5, 8.6, -2.9], [8.6, 5.4, -.9], [7.4, 4.8, 0]], 'stairs', { go: true, speed: 5.4 });
   if (phase >= 4) { p.run([[-6.1, 7.2], [-4, 7.9]], 'plaza', { go: true }); late = [phase === 4 ? S.captain(p, [2.7, 5.5], [-1, 0, .1], { from: CLIFF }) : S.captain(p, [3.6, 6.2], [-1, 0, .06], { from: CLIFF, kit: 'bronze', size: 2, still: true, coins: 150, bubble: phase === 6 })]; } else late = plaza(p, [1, 2, 3, 3][phase], full);
   p.run([[-.2, 7.0], [-1.9, 7.1]], 'foot', { go: true }).jump([-3.9, 1.0, 6.1], 'foot', { high: .45, go: true, wind: false }).run([[-3.6, 5.95, 1.4]], 'foot', { speed: 2.4 }); for (const f of late) f.born = p.time + 1 + late.indexOf(f) * 1.6;
-  UP[stage.id](p); p.sync('view', [-.35, 0, 1]); DOWN[stage.id]?.(p); p.dive(HAY, 'leap').rise(HAY, down, 'hay', false);
+  UP[stage.id](p); p.sync('view', [-.35, 0, 1]); p.stage = stage; const trunk = fork(p); goOn(p, tier); p.trunk = trunk; return p; }
+// the same run with a secret way down
+export const secret = (plan, tier, kind) => goOn(fork(plan.trunk), tier, kind);
+// from the lookout to the ground, and on to the next place
+function goOn(p, tier, kind) {
+  const phase = phaseAt(tier);
   // someone has come to see what the noise was
-  const seek = foe(p, 'hay', -4.6, 17.9, L + 1, [-1, 0, -.35], { from: [...EAST, [2, 17.6], [-1.6, 18.7]], wait: 'look', born: 0 }); seek.born = Math.max(3.5, p.time - 21); S.drop(p, seek, { high: 1.2, go: true, quiet: true });
-  if (phase) { const g = foe(p, 'way on', 6.4, 16.5, L + 1, [-1, 0, .1], { from: EAST.slice(0, 4), born: seek.born + 5 }); if (tier >= 5) { p.run([[CRATE.x - 1.6, 17.05]], 'way on', { go: true }); p.vault([CRATE.x, L + CRATE.h, CRATE.z], [CRATE.x + 1.7, L, 17.0], 'crates'); } const T = S.thrust(p, g, { via: [[1.6, 16.6]] }); alert(g, T - .8); }
-  p.run([...(phase ? [] : [[-2, 17.4], [2.6, 16.3], [6.2, 16.6]]), [10.4, 15.6], [15.4, 12.6], [22, 10.4], [28, 10.8]], 'way on', { go: true }); p.stage = stage; return p.finish(true);
+  const seek = () => { const f = foe(p, 'hay', -4.6, 17.9, L + 1, [-1, 0, -.35], { from: [...EAST, [2, 17.6], [-1.6, 18.7]], wait: 'look', born: 0 }); f.born = born = Math.max(3.5, p.time - 21); return f; }; let born;
+  if (kind === 'crane') return SECRET.crane(p).finish(true); if (kind) SECRET[kind](p, seek); else { DOWN[p.stage.id]?.(p); p.dive(HAY, 'leap').rise(HAY, [-6.1, L, 17.1], 'hay', false); S.drop(p, seek(), { high: 1.2, go: true, quiet: true }); }
+  if (phase) { const g = foe(p, 'way on', 6.4, 16.5, L + 1, [-1, 0, .1], { from: EAST.slice(0, 4), born: born + 5 }); if (tier >= 5) { p.run([[CRATE.x - 1.6, 17.05]], 'way on', { go: true }); p.vault([CRATE.x, L + CRATE.h, CRATE.z], [CRATE.x + 1.7, L, 17.0], 'crates'); } const T = S.thrust(p, g, { via: [[1.6, 16.6]] }); alert(g, T - .8); }
+  p.run([...(phase ? [] : [[-2, 17.4], [2.6, 16.3], [6.2, 16.6]]), [10.4, 15.6], [15.4, 12.6], [22, 10.4], [28, 10.8]], 'way on', { go: true }); return p.finish(true);
 }
 
 // the next place: in from the left, up to the sealed gate for a look, and on to the right

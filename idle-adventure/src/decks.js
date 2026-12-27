@@ -13,6 +13,10 @@ export const ridge = i => roofs[i].ridge;
 // what is there: pier from the harbour on, roofs and rope post with the village
 export const decksAt = tier => { const out = []; if (tier >= 5) out.push({ x: PIER.x, z: PIER.z, r: 5, y: (x, z) => abs(x - PIER.x) < PIER.w / 2 && abs(z - PIER.z) < PIER.d / 2 ? PIER.y : -99 }); if (tier >= 7) { out.push(...roofs.slice(0, 3)); const top = postBase() + POST.h + .16; out.push({ x: POST.x, z: POST.z, r: 1.6, y: (x, z) => { const [u, v] = turned(x, z, POST); return abs(u) < POST.w * .6 && abs(v) < POST.w * .6 ? top : -99; } }); }
   return (x, z, y) => { let g = -99; for (const d of out) if (abs(x - d.x) < d.r && abs(z - d.z) < d.r) { const h = d.y(x, z); if (h > g && h <= y) g = h; } return g; }; };
+// the cranes that lift the stones: from which tier, place, resting direction, height and reach. The last one goes with the scaffolds
+export const CRANES = [[2, .4, -1.4, 2.7, 9, 5], [5, 1.2, -4.6, 2.2, 13, 6], [10, 1.6, -5.6, 2.1, 19, 7]], CRANE_END = 19, craneAt = tier => tier >= CRANE_END ? null : CRANES.filter(c => c[0] <= tier).at(-1);
+// where the end of its arm is when it points in direction a
+export const tipOf = ([, x, z, , h, r], a, out = V()) => out.set(x + cos(a) * r * .97, h - .04, z - sin(a) * r * .97);
 // a block to climb on: distance, direction and nearest point of its surface
 export function block({ x, z, yaw = 0, w, d, y0, y1 }) {
   const c = { x, z, yaw }, f = (px, py, pz) => { const [u, v] = turned(px, pz, c), a = abs(u) - w / 2, b = abs(v) - d / 2, e = max(y0 - py, py - y1); return hypot(max(a, 0), max(b, 0), max(e, 0)) + min(max(a, b, e), 0); }, h = .01;

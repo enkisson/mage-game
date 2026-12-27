@@ -23,7 +23,8 @@ Working notes for whoever continues. The player's wishes come first; tick things
 3. [x] First route with fights, elite, lookout, dive
 4. [x] Shows for the big upgrades: head lifted (18), lightning (22), awakening (30), stone grows, ships sail in (14), then the rest. Holding the button waits for them. New things show their name. Thunder once a run
 5. [x] Light for each stage: dawn, morning, golden afternoon, red dusk, storm
-6. [ ] Two more routes, other weapons, secret endings, something to do after the last tier
+6. [x] Secret ways down (`endings.js`): the eagle catches the hero (from tier 5), a ride on the stone under the crane (5 to 18, while the crane stands), somersaults and a landing that shakes the ground (from 3). A ship at the end of a rope would be outside an upright screen, so the crane swings the hero round the statue instead. 1 run in 20; with the fast coins on every third run, in turn
+7. [ ] Two more routes, other weapons, something to do after the last tier
 
 ## Animation sources (free for any use, CC0)
 - Quaternius, Universal Animation Library 1 and 2 (opengameart.org/content/universal-animation-library, …-2): running, sneaking, sliding, rolling, sword, shield, hits, the body itself
