@@ -47,7 +47,7 @@ function foot(x, y, z, a, t) {
   const dx = t[0] - a[0], dz = t[2] - a[2], l = hypot(dx, dz), ux = dx / l, uz = dz / l, f = (x - a[0]) * ux + (z - a[2]) * uz, s = (x - a[0]) * uz - (z - a[2]) * ux, v = y - t[1] + .2;
   if (f < -2 || f > 4 || abs(s) > 2 || v > 2) return 1.2;
   let d = bone(f, v, s, [-.22, .3, 0], [.95, .3, 0], .33, .34); d = join(d, bone(f, v, s, [.05, .7, 0], [1.0, .35, 0], .3, .24), .3); d = join(d, egg(f, v, s, [-.35, .26, 0], [.3, .28, .27]), .15);
-  for (let i = 0; i < 5; i++) { const q = -.36 + i * .18, L = 1.42 - i * .1 - (i === 0 ? .02 : 0), r = i ? .1 : .15; d = join(d, bone(f, v, s, [1.0, .24, q], [L, .13, q * 1.08], r, r * .92), .07); }
+  for (let i = 0; i < 5; i++) { const q = [-.44, -.14, .1, .32, .52][i], L = [1.62, 1.6, 1.5, 1.38, 1.24][i], r = [.2, .13, .125, .115, .11][i]; d = join(d, join(bone(f, v, s, [.85, .3, q * .72], [L - .16, .2, q], r * .8, r * .86), egg(f, v, s, [L, .16, q * 1.04], [r * 1.25, r * 1.1, r * 1.02]), .03), .025); }
   return max(d, -v);
 }
 function legB(x, y, z) {
@@ -87,7 +87,7 @@ function armB(x, y, z) {
   d = join(d, bone(x, y, z, J.elbowB, J.wristB, .42, .25), .16); d = join(d, egg(x, y, z, [3.6, 8.4, .28], [.42, .62, .42]), .2);
   // the fist round the bolt: q goes along the shaft, p across it, away from the wrist when negative
   if (y < 9.2) return d; const at = (q, p, f) => [3.45 + .717 * q + .697 * p, 10.24 + .697 * q - .717 * p, .6 + f], rod = (a, b, r0, r1) => bone(x, y, z, a, b, r0, r1); let h = egg(x, y, z, at(0, .04, .02), [.38, .38, .32]);
-  for (let i = 0; i < 4; i++) { const q = (i - 1.5) * .235, r = i === 0 ? .108 : .122, A = at(q, -.26, -.08), B = at(q, -.34, .24), C = at(q, -.1, .47), D = at(q * .94, .16, .42); h = join(h, min(rod(A, B, r, r), rod(B, C, r, r), rod(C, D, r, r * .86)), .02); }
+  for (let i = 0; i < 4; i++) { const q = (i - 1.5) * .25, r = i === 0 ? .118 : .13, A = at(q, -.26, -.08), B = at(q, -.34, .24), C = at(q, -.1, .47), D = at(q * .94, .16, .42); h = join(h, join(join(rod(A, B, r, r), rod(B, C, r, r), .16), rod(C, D, r, r * .9), .16), .03); }
   { const A = at(-.3, .4, .06), B = at(-.12, .4, .36), C = at(.2, .3, .5); h = join(h, join(rod(A, B, .16, .14), rod(B, C, .14, .11), .04), .03); }
   return join(d, h, .14);
 }

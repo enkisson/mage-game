@@ -17,7 +17,7 @@ export const sound = {
   start() {
     if (document.hidden || !this.on) return; if (A) { if (A.state !== 'running') A.resume().catch(() => {}); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
     try {
-      A = new C(); const c = A.createDynamicsCompressor(); c.threshold.value = -16; c.ratio.value = 5; const all = A.createGain(); all.gain.value = 1.2; c.connect(all); all.connect(A.destination); out = A.createGain(); out.gain.value = .95; out.connect(c); mus = A.createGain(); mus.gain.value = 0; mus.connect(c); hall = A.createGain(); hall.gain.value = 0; // the part of the music that goes into the echo has to grow quiet with it
+      A = new C(); const c = A.createDynamicsCompressor(); c.threshold.value = -16; c.ratio.value = 5; const all = A.createGain(); all.gain.value = 1.2; c.connect(all); const top = A.createDynamicsCompressor(); top.threshold.value = -3; top.ratio.value = 20; top.attack.value = .001; top.release.value = .12; top.knee.value = 0; all.connect(top); top.connect(A.destination); /* the loudest moments stay clean */ out = A.createGain(); out.gain.value = .95; out.connect(c); mus = A.createGain(); mus.gain.value = 0; mus.connect(c); hall = A.createGain(); hall.gain.value = 0; // the part of the music that goes into the echo has to grow quiet with it
      
       noise = A.createBuffer(1, A.sampleRate * 2, A.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       // a hall for the big sounds: noise that dies away
@@ -42,7 +42,7 @@ export const sound = {
     const chord = (l, gap, d, g, at = 0, type = 'triangle') => l.forEach((m, i) => tone(N(m), N(m), d, g, type, at + i * gap, 1));
     ({
       coin: () => { const f = N(69 + [0, 2, 5, 7, 9, 12, 14, 17, 19, 21, 24, 26, 29][clampI((v | 0) - 1, 12)]); v = 1; tone(f, f, .09, .11, 'triangle'); tone(f * 1.5, f * 1.5, .24, .11, 'triangle', .06); },
-      no: () => tone(196, 147, .14, .14, 'triangle'),
+      no: () => tone(330, 247, .16, .2, 'triangle'),
       build: () => { hiss(420, 160, .3, .3); tone(240, 90, .2, .3, 'triangle'); chord([74, 78, 81], .07, .32, .11, .1); },
       big: () => { this.quiet = 2; hiss(500, 90, 1, .4, .8, 0, 1); tone(90, 38, .9, .5); body(330, .5, .4); const r = [0, 3, 1, 5, 4][this.mood] - (this.mood > 2 ? 7 : 0), l = [-3, 0, 2, 4, 7].map(d => 74 + major(d + r)); chord(l, .09, .75, .11, .12); chord(l.map(m => m - 12), .09, .6, .05, .12, 'sawtooth'); },
       chime: () => chord([86, 90, 93], .05, .45, .07, 0, 'sine'),
@@ -62,6 +62,11 @@ export const sound = {
       horn: () => { for (const k of [1, 1.5, 2]) tone(146.8 * k, 146.8 * k, .95, .1, 'sawtooth', 0, 1); },
       clang: () => { tone(1980 * J, 1800, .35, .15, 'square', 0, 1); tone(2960 * J, 2800, .55, .11, 'triangle', 0, 1); hiss(5200, 2600, .09, .34, 2); },
       thud: () => { hiss(700, 220, .14, .5, .9); tone(130 * J, 55, .16, .3); body(290, .13, .45); },
+      // a point that goes in, a spear that flies and one that sticks, a hand on stone
+      stab: () => { hiss(900 * J, 260, .09, .55, 1.1); tone(235 * J, 95, .11, .38, 'triangle'); hiss(2600, 1500, .03, .2, 2); },
+      whizz: () => { hiss(1500 * J, 3200, .26, .34, 3); tone(620 * J, 980, .24, .035, 'triangle'); },
+      knock: () => { hiss(1300, 420, .07, .5, 1.4); tone(310 * J, 175, .13, .42, 'triangle'); tone(470 * J, 300, .09, .2, 'triangle', .012); },
+      grip: () => { hiss(1250 * J, 480, .07, .42, 1); tone(250 * J, 150, .06, .2, 'triangle'); },
       pile: () => { for (let i = 0; i < 10; i++) { const f = N(93 + pick([0, 2, 5, 7, 9, 12])) * (.99 + Math.random() * .02); tone(f, f * .98, .14, .075, 'triangle', .02 + i * .045 + Math.random() * .03); } },
       // one voice for each part of the statue, so that a big step can be told apart with closed eyes
       chisel: () => { for (let i = 0; i < 5; i++) { tone((2637 + 220 * (i % 2)) * J, 2500, .11, .11, 'triangle', i * .17, 1); hiss(3400, 1800, .04, .22, 2, i * .17); } },
@@ -78,7 +83,7 @@ export const sound = {
   update(dt, { run = 0, fight = 0, mood = 0, storm = 0 }) {
     this.mood = mood; if (!A) return; if (!this.on) { if (A.state === 'running' && (this.tick += dt) > 1) { this.tick = 0; this.hush(); } if (this.tick < .1) for (const b of [wind, sea]) b.g.gain.setTargetAtTime(0, A.currentTime, .1); for (const g of [mus, hall]) g.gain.setTargetAtTime(0, A.currentTime, .1); return; }
     if (A.state !== 'running') return; const t = A.currentTime; this.quiet -= dt;
-    if ((this.tick += dt) > .25) { this.tick = 0; wind.g.gain.setTargetAtTime(.014 + .03 * storm, t, .8); wind.l.frequency.setTargetAtTime(380 + 200 * Math.sin(t * .23) + 260 * storm, t, .8); sea.g.gain.setTargetAtTime(.03 + .022 * storm, t, 1); for (const g of [mus, hall]) g.gain.setTargetAtTime(this.tune ? (this.quiet > 0 ? .08 : .16) : 0, t, this.quiet > 0 ? .06 : .7); }
+    if ((this.tick += dt) > .25) { this.tick = 0; wind.g.gain.setTargetAtTime(.014 + .03 * storm, t, .8); wind.l.frequency.setTargetAtTime(380 + 200 * Math.sin(t * .23) + 260 * storm, t, .8); sea.g.gain.setTargetAtTime(.03 + .022 * storm, t, 1); for (const g of [mus, hall]) g.gain.setTargetAtTime(this.tune ? (this.quiet > 0 ? .065 : .125) : 0, t, this.quiet > 0 ? .06 : .7); }
     // the bay lives: gulls by day, crickets at dusk
     if ((this.call -= dt) < 0) { this.call = mood === 3 ? 5 + Math.random() * 6 : 11 + Math.random() * 16; if (mood < 3) this.play('gull', .55 + Math.random() * .4); else if (mood === 3) this.play('cricket', .9); }
     this.heat += (Math.max(fight, run > .72 ? .75 : 0) - this.heat) * Math.min(1, dt * (fight > this.heat ? 2.5 : .5));
