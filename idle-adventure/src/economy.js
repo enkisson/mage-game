@@ -6,13 +6,13 @@ const MIN = [.7, 1.5, 3, 5, 8, 13, 20, 32, 48, 70, 95, 120, 150, 180, 205, 225, 
 export const index = (tier, n) => (tier - 1) * STEPS + n;
 export const rate = (tier, n) => 60 * 1.097 ** index(tier, n); // drachmas per minute
 const nice = x => { if (x < 20) return Math.max(1, Math.round(x)); const p = 10 ** (Math.floor(Math.log10(x)) - 1); return Math.round(x / p) * p; };
-export const price = (tier, n) => tier >= LAST ? Infinity : nice(rate(tier, n) * MIN[tier - 1] * (n < STEPS - 1 ? .125 : .5));
+export const price = (tier, n) => tier >= LAST ? Infinity : nice(rate(tier, n) * MIN[tier - 1] * (n < STEPS - 1 ? .17 : .32));
 export const FAST = 100; // what the test mode earns, times
-export const fresh = (fast = false) => ({ v: 1, tier: 1, n: 0, coins: 6, runs: 0, at: 0, fast, sound: true, tilt: .5, extra: 0, rest: null });
+export const fresh = (fast = false) => ({ v: 1, tier: 1, n: 0, coins: 6, runs: 0, at: 0, fast, sound: true, tilt: .6, extra: 0, rest: null });
 export const buy = s => { const c = price(s.tier, s.n); if (s.coins < c) return null; s.coins -= c; if (s.n < STEPS - 1) { s.n++; return 'piece'; } s.tier++; s.n = 0; return 'tier'; };
 export const away = (s, seconds) => Math.floor(rate(s.tier, s.n) / 60 * Math.min(AWAY, Math.max(0, seconds)) * (s.fast ? FAST : 1));
 // Coming back pays a part of it at once. The rest comes with the next runs, so a visit goes on having something to buy
-export const PILE = .35, HAUL = .32;
+export const PILE = .3, HAUL = .25;
 // what the next run brings of it: most of it soon, and small remains all at once
 export const haul = s => s.extra > rate(s.tier, s.n) * (s.fast ? FAST : 1) * 3 ? s.extra * HAUL : s.extra;
 // The real game and the test game (100 times the drachmas) each keep their own progress: one is played, the other waits in `rest`
@@ -21,10 +21,10 @@ export const parked = (s, now) => ({ ...s, coins: Math.floor(s.coins), at: now, 
 // changes from one to the other. The first test game starts where the real one is
 export const swap = (s, now) => ({ ...(s.rest || (s.fast ? { ...fresh(false), born: now } : { ...s, fast: true, at: now, born: now })), sound: s.sound, tilt: s.tilt, rest: parked(s, now) });
 // a save from anywhere is only taken if it makes sense
-export function mend(o, inner) { if (!o || typeof o !== 'object' || o.v !== 1) return null; const int = (x, a, b) => Number.isInteger(x) && x >= a && x <= b; if (!int(o.tier, 1, LAST) || !int(o.n, 0, STEPS - 1) || !Number.isFinite(o.coins) || o.coins < 0) return null; const fast = o.fast === true, rest = inner ? null : mend(o.rest, true); return { ...fresh(), ...o, rest: rest && rest.fast !== fast ? rest : null, runs: int(o.runs, 0, 1e9) ? o.runs : 0, extra: Number.isFinite(o.extra) && o.extra > 0 ? o.extra : 0, at: Number.isFinite(o.at) ? o.at : 0, fast, sound: o.sound !== false, tilt: o.tilt >= 0 && o.tilt <= 1 ? o.tilt : .5 }; }
+export function mend(o, inner) { if (!o || typeof o !== 'object' || o.v !== 1) return null; const int = (x, a, b) => Number.isInteger(x) && x >= a && x <= b; if (!int(o.tier, 1, LAST) || !int(o.n, 0, STEPS - 1) || !Number.isFinite(o.coins) || o.coins < 0) return null; const fast = o.fast === true, rest = inner ? null : mend(o.rest, true); return { ...fresh(), ...o, rest: rest && rest.fast !== fast ? rest : null, runs: int(o.runs, 0, 1e9) ? o.runs : 0, extra: Number.isFinite(o.extra) && o.extra > 0 ? o.extra : 0, at: Number.isFinite(o.at) ? o.at : 0, fast, sound: o.sound !== false, tilt: o.tilt >= 0 && o.tilt <= 1 && o.tilt !== .5 ? o.tilt : .6 }; }
 export const further = (a, b) => index(a.tier, a.n) - index(b.tier, b.n) || a.coins - b.coins;
 const U = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx'];
 export const fmt = x => { x = Math.floor(x); if (x < 10000) return x.toLocaleString('en-US'); let i = 0; while (x >= 999.5 && i < U.length - 1) { x /= 1000; i++; } return (x < 9.995 ? x.toFixed(2) : x < 99.95 ? x.toFixed(1) : Math.round(x)) + U[i]; };
 export const short = x => fmt(x).replace(/\.0+(?=\D)|(\.\d*?[1-9])0+(?=\D)/, '$1'); // 36K for a price; the purse keeps its places, so that it does not jump about
-export const wait = s => s < 60 ? Math.max(1, Math.ceil(s)) + ' s' : s < 5400 ? Math.ceil(s / 60) + ' min' : (s / 3600).toFixed(1) + ' h';
+export const wait = s => s < 100 ? Math.max(1, Math.ceil(s)) + ' s' : s < 5400 ? Math.ceil(s / 60) + ' min' : (s / 3600).toFixed(1).replace('.0', '') + ' h';
 if (TIERS.length !== MIN.length + 1) throw new Error('every tier needs a length');

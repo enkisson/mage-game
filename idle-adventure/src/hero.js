@@ -28,8 +28,10 @@ export class Hero {
     if (o.gear !== this.gear) { this.away.p.copy(at.p); this.away.q.copy(at.q); this.gear = o.gear; this.mixed = this.fresh ? 1 : 0; } this.mixed = Math.min(1, this.mixed + dt * 4.5); if (this.fresh) this.mixed = 1;
     if (o.gear === 'back') this.slung(at.p, at.q); else if (o.gear === 'free' && o.spear) { at.p.copy(o.spear.p); at.q.copy(o.spear.q); } else this.body.hold(0, at.p, at.q); if (o.gear !== 'free' && this.mixed < 1) { const w = this.mixed * this.mixed * (3 - 2 * this.mixed); at.p.lerp(this.away.p, 1 - w); at.q.slerp(this.away.q, 1 - w); }
     this.spear.matrix.compose(at.p, at.q, one.setScalar(o.size)); this.spear.matrixWorldNeedsUpdate = true;
-    r.point(B.spine3, CHEST, this.chestAt); const a = r.at(B.footL), b = r.at(B.footR); this.feetAt.copy(a.y < b.y ? a : b); this.feetAt.y -= REST[B.footL].y * o.size; this.drape(dt);
+    r.point(B.spine3, CHEST, this.chestAt); const a = r.at(B.footL), b = r.at(B.footR); this.feetAt.copy(a.y < b.y ? a : b); this.feetAt.y -= REST[B.footL].y * o.size; if (dt > 0 && this.onStep) this.listen(a.y, b.y, r.at(0).y, dt, o.size); this.drape(dt);
   }
+  // a foot that was coming down and stops below the body has touched something
+  listen(l, r, hips, dt, k) { const f = this.feet ??= { y: [l, r], v: [0, 0], wait: 0 }; f.wait -= dt; [l, r].forEach((y, i) => { const v = (y - f.y[i]) / dt; if (!this.fresh && f.v[i] < -1.1 && v > -.35 && Math.abs(v) < 6 && hips - y > .55 * k && f.wait < 0) { f.wait = .15; this.onStep(Math.min(1, -f.v[i] / 5)); } f.y[i] = y; f.v[i] = v; }); }
   // cape: points on springs, pinned at the shoulders, kept behind back and legs
   drape(dt) {
     const { cloth, body: { rig } } = this, rest = REACH, back = V(0, 0, -1).applyQuaternion(rig.spin(B.spine3, qa)), low = V(0, 0, -1).applyQuaternion(rig.spin(0, qb)), mid = rig.point(B.spine3, NECK), hips = rig.point(0, WAIST), legs = [B.shinL, B.shinR].map(i => rig.at(i)), at = (x, y) => cloth[y * COLS + x], pins = Array.from({ length: COLS }, (_, x) => rig.point(B.spine3, V((x / (COLS - 1) - .5) * .33, 1.565 - .03 * Math.abs(x / (COLS - 1) - .5), -.135)));

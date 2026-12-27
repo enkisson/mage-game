@@ -3,7 +3,7 @@
 import { lerp, clamp, smooth } from './shapes.js';
 import { land } from './land.js';
 import { stageAt } from './route.js';
-export const VIEW = { fov: 50, yaw: -.2, wide: 34, high: .56, low: .17, start: .5 };
+export const VIEW = { fov: 50, yaw: -.2, wide: 34, high: .56, low: .17, start: .6 };
 export const pitchAt = tilt => lerp(VIEW.high, VIEW.low, tilt);
 // the lower the view, the closer it comes, so that the statue towers over the land
 export const nearer = tilt => lerp(1, .83, smooth(0, .55, tilt));
@@ -16,8 +16,10 @@ export const STOPS = [{ name: 'The giant statue', room: [-15, 23, -44, 5] }, { n
 export const along = (statue, from, to, k, out = {}) => { const a = STOPS[from].frame || statue, b = STOPS[to].frame || statue; for (const q of ['x', 'y', 'z', 'w']) out[q] = lerp(a[q], b[q], k); out.w *= 1 + .5 * Math.sin(k * Math.PI) ** 2; return out; };
 export const LIMIT = { zoom: [.85, 3.6] };
 export function setView(cam, f, v, w, h, panel) {
-  const free = (h - panel) / h, a = w / h, half = Math.tan(VIEW.fov * Math.PI / 360), wide = f.w * nearer(v.tilt), d = Math.max(wide / 2 / (half * a), wide * .95, wide * 1.5 / 2 / (half * free)) / v.zoom; // short phones step back until the ground at the front clears the panel
-  const pitch = pitchAt(v.tilt), c = Math.cos(VIEW.yaw), s = Math.sin(VIEW.yaw), x = f.x + v.x * c + v.y * s, z = f.z - v.x * s + v.y * c;
+  const free = (h - panel) / h, a = w / h, half = Math.tan(VIEW.fov * Math.PI / 360), wide = f.w * nearer(v.tilt), d0 = Math.max(wide / 2 / (half * a), wide * .95, wide * 1.5 / 2 / (half * free));
+  // short phones: the camp at the water has to stay above the panel. The view moves to the front first, then steps back
+  let front = 0, d1 = d0; if (panel && f.x < 21) { const p = pitchAt(v.tilt), C = Math.cos(p), S = Math.sin(p), over = () => { const q = (22.4 - f.z - front) * Math.cos(VIEW.yaw), dy = -6.4 - f.y; return h * free / 2 - (dy * C - q * S) / (d1 - q * C - dy * S) / half * h / 2 > h * free - 10; }; for (let i = 0; i < 24 && over(); i++) if (i < 8) front += .8; else d1 *= 1.025; } const near = clamp(1 - (f.x - 1.5) / 20); front *= near; const d = lerp(d0, d1, near) / v.zoom;
+  const pitch = pitchAt(v.tilt), c = Math.cos(VIEW.yaw), s = Math.sin(VIEW.yaw), x = f.x + v.x * c + v.y * s, z = f.z + front / Math.max(1, v.zoom) - v.x * s + v.y * c;
   // close up, look at the ground people walk on rather than at the middle of the statue
   const y = lerp(f.y, Math.min(f.y, 2), clamp((v.zoom - 1.2) / 2) * .7);
   cam.fov = VIEW.fov; cam.aspect = a; cam.position.set(x + s * Math.cos(pitch) * d, y + Math.sin(pitch) * d, z + c * Math.cos(pitch) * d);

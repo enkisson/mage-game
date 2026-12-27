@@ -85,7 +85,10 @@ function armB(x, y, z) {
   if (x < 1 || y < 5.6) return 9;
   let d = egg(x, y, z, [2.1, 7.2, -.08], [.7, .68, .66]); d = join(d, bone(x, y, z, J.shoulderB, J.elbowB, .52, .38), .3); d = join(d, egg(x, y, z, [2.95, 7.68, .1], [.56, .46, .46]), .22);
   d = join(d, bone(x, y, z, J.elbowB, J.wristB, .42, .25), .16); d = join(d, egg(x, y, z, [3.6, 8.4, .28], [.42, .62, .42]), .2);
-  let h = egg(x, y, z, [J.fistB[0], J.fistB[1] - .02, J.fistB[2]], [.36, .38, .34]); for (let i = 0; i < 4; i++) { const q = i * .185 - .29; h = join(h, bone(x, y, z, [3.2 + q * .1, 10.2 + q, .88], [3.62 + q * .1, 10.24 + q, .86], .12, .12), .04); } h = join(h, bone(x, y, z, [3.75, 10.0, .75], [3.4, 10.5, 1.0], .12, .1), .06);
+  // the fist round the bolt: q goes along the shaft, p across it, away from the wrist when negative
+  if (y < 9.2) return d; const at = (q, p, f) => [3.45 + .717 * q + .697 * p, 10.24 + .697 * q - .717 * p, .6 + f], rod = (a, b, r0, r1) => bone(x, y, z, a, b, r0, r1); let h = egg(x, y, z, at(0, .04, .02), [.38, .38, .32]);
+  for (let i = 0; i < 4; i++) { const q = (i - 1.5) * .235, r = i === 0 ? .108 : .122, A = at(q, -.26, -.08), B = at(q, -.34, .24), C = at(q, -.1, .47), D = at(q * .94, .16, .42); h = join(h, min(rod(A, B, r, r), rod(B, C, r, r), rod(C, D, r, r * .86)), .02); }
+  { const A = at(-.3, .4, .06), B = at(-.12, .4, .36), C = at(.2, .3, .5); h = join(h, join(rod(A, B, .16, .14), rod(B, C, .14, .11), .04), .03); }
   return join(d, h, .14);
 }
 function head(x, y, z) {
