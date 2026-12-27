@@ -8,13 +8,16 @@ export const FORT = { x: 27, z: -46, r: 12.5, y: -1.2 }, THEATRE = { x: 21.5, z:
 const seg = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); };
 export const ROAD = [[9.4, 9], [13, 3], [13.6, -8], [13.8, -20], [20, -32]];
 export const roadAt = (x, z) => { let d = 1e9; for (let i = 0; i < ROAD.length - 1; i++) d = Math.min(d, seg(x, z, ROAD[i], ROAD[i + 1])); return d; };
+// a path up from the shore, and the trodden yard before the camp gate: x, z, height
+const YARD = [[8.4, -34.6, -5.1], [17.6, -32, -1.5], [33.4, -31.6, -1.5]];
+export const yardAt = (x, z) => { let d = 1e9, y = 0; for (let i = 0; i < 2; i++) { const a = YARD[i], b = YARD[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)), q = Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) - (i ? 1.7 : .3); if (q < d) { d = q; y = lerp(a[2], b[2], t); } } return [d, y]; };
 export const trailAt = (x, z) => { let d = 1e9; for (let i = 0; i < TRAIL.length - 1; i++) d = Math.min(d, seg(x, z, TRAIL[i], TRAIL[i + 1])); return d; };
 export function shore(x, z) { // above 0 on land
   const n = fbm(x * .06, 3, z * .06, 3) * 8, e = (cx, cz, rx, rz, k) => (1 - Math.hypot((x - cx) / rx, (z - cz) / rz)) * k; return Math.max(e(1, 8, 17, 15, 14), e(27, -44, 23, 25, 20), e(20, -10, 17, 25, 15), e(4, -26, 11, 15, 9), e(-28, 9, 21, 10, 10), e(32, 6, 26, 12, 11), e(67, -6, 27, 27, 18), e(104, 4, 26, 13, 12)) + n; }
 export const isle = (x, z) => (1 - Math.hypot((x - ISLE.x) / 8.5, (z - ISLE.z) / 9.5)) * 8 + fbm(x * .16, 7, z * .16, 3) * 4;
 // stepped fields on the slope to the right: 0 at the road, one more for every wall
 export const field = (x, z) => { const k = (x - 16 + noise(x * .07, 5, z * .07) * 2.6 + (z + 8) * .04) / 2.9; return clamp(k, 0, 4); };
-const inFields = (x, z) => smooth(15.2, 17, x) * smooth(9, 5, z) * smooth(-31, -27, z);
+const inFields = (x, z) => smooth(15.2, 17, x) * smooth(9, 5, z) * smooth(-25.5, -21, z);
 export function land(x, z) {
   const o = isle(x, z), s = Math.max(shore(x, z), o), n = fbm(x * .16, 1, z * .16, 3); let y = SEA - 2.5 + smooth(-3, 4.5, s) * (LOWER - SEA + 2.5) + n * .5 * smooth(2, 8, s);
   y += smooth(4, 13, s) * smooth(4, -16, z) * 3.4; if (o > 0) y = lerp(y, ISLE.y, (1 - smooth(ISLE.r, ISLE.r + 3, Math.hypot(x - ISLE.x, z - ISLE.z))) * .95);
@@ -22,6 +25,8 @@ export function land(x, z) {
   if (x > 44) { y += 11 * (1 - smooth(4, 15, Math.hypot((x - 69) / 1.35, z + 21))) + 3.5 * (1 - smooth(2, 9, Math.hypot(x - 86, z + 8))); y = lerp(y, LOWER + .5, 1 - smooth(8, 11.5, Math.hypot(x - NEXT.x, z - NEXT.z + 1))); }
   const f = Math.hypot(x - FORT.x, z - FORT.z); y = lerp(y, FORT.y, 1 - smooth(FORT.r - 1, FORT.r + 5, f));
   const r = roadAt(x, z); if (r < 4) { const k = clamp((9 - z) / 38), h = lerp(-3.4, FORT.y, smooth(0, 1, k)); y = lerp(y, h, 1 - smooth(1.4, 4, r)); }
+  if (x > 8 && x < 17 && z > 2 && z < 17) { const t = clamp((z - 5.2) / 7.6), d = Math.hypot(x - lerp(12.9, 11.6, t), Math.max(0, 5.2 - z, z - 12.8)); if (d < 3) y = lerp(y, lerp(-3.35, LOWER, smooth(0, 1, t)), 1 - smooth(1, 3, d)); }
+  if (z < -24 && z > -39) { const [d, h] = yardAt(x, z); if (d < 4.2) y = lerp(y, h, 1 - smooth(1.1, 4.2, d)); }
   if (trailAt(x, z) < 5) y = lerp(y, LOWER, (1 - smooth(2.2, 5, trailAt(x, z))));
   const [d, h] = onStairs(x, z); if (d < 4) y = lerp(y, h - .06, 1 - smooth(1.5, 4, d)); return y;
 }

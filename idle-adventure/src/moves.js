@@ -48,13 +48,13 @@ export class Plan {
     const xz = s => { const q = clamp(s / L) * M, i = Math.min(M - 1, Math.floor(q)), p = xs[i].clone().lerp(xs[i + 1], q - i); if (s > L) p.addScaledVector(xs[M].clone().sub(xs[M - 1]).normalize(), s - L); if (s < 0) p.addScaledVector(xs[1].clone().sub(xs[0]).normalize(), s); return p; }, dirAt = s => xz(Math.min(L, s + .5)).sub(xz(Math.max(0, s - .5))).normalize();
     const a = 15, from = this.moving ? speed : 0, to = go ? speed : 0, t1 = (speed - from) / a, t2 = (speed - to) / a, d1 = (from + speed) / 2 * t1, d2 = (to + speed) / 2 * t2, top = Math.max(0, L - d1 - d2), mid = top / speed, k = d1 + d2 > L ? L / (d1 + d2) : 1, D = (t1 + t2) * k + mid;
     const dist = t => { if (k < 1) return L * ease(t / D); if (t < t1) return from * t + a * t * t / 2; if (t < t1 + mid) return d1 + speed * (t - t1); const u = t - t1 - mid; return d1 + top + speed * u - a * u * u / 2; };
-    G ??= speed > 6 ? 'sprint' : speed > 2.6 ? 'jog' : 'walk'; const clip = CLIPS[G], stance = gait(G), reach = Math.sqrt(speed / (clip.stride / clip.d * size)), S = clip.stride * size * reach, ph0 = this.moving ? this.phase || 0 : .05, prints = {}, sn = LEGS.map((_, i) => stance[i]);
+    G ??= speed > 6 ? 'sprint' : speed > 2.6 ? 'jog' : 'walk'; const clip = CLIPS[G], stance = gait(G), reach = Math.sqrt(speed / (clip.stride / clip.d * size)), S = clip.stride * size * reach, ph0 = this.moving ? this.phase || 0 : .05, prints = {}, sn = LEGS.map((_, i) => stance[i]), sole = REST[B.footL].y * size;
     // the place where foot i stands in circle n
     const print = (n, i) => prints[n * 2 + i] ??= (() => { const { a, b, at } = sn[i], s = (n + (a + b) / 2 - ph0) * S, p = xz(clamp(s, -1, L + 1)), d = dirAt(clamp(s, 0, L)), x = at.x * size, z = at.z * size * reach, f = V(p.x + d.z * x + d.x * z, 0, p.z - d.x * x + d.z * z), r = pick(ys, s), g = P.ground(f.x, f.z, r + .55); f.y = Math.abs(g - r) < .6 ? g : r; return f; })();
     this.add(name, part, D, (kk, t, o) => {
       const s = dist(t), p = xz(s), d = dirAt(s), yaw = yawOf(d), v = clamp((dist(t + .02) - dist(t - .02)) / .04 / speed), ph = s / S + ph0, f = ((ph % 1) + 1) % 1, base = pick(flat, s), rise = (pick(flat, s + .5) - pick(flat, s - .5)), A = near(yaw, yawOf(dirAt(s + .8))), curve = (A - yaw) / .8 * (speed * v) ** 2 / GRAVITY; sample(G, f * clip.d, o.pose); if (v < 1) { sample('idle', t, T); o.pose.blend(T, (1 - v) * .85); }
       o.pose.turn(0, clamp(rise, -.4, .6) * .14 + bend * v, 0, -clamp(curve * .5, -.38, .38)); if (look) { const l = clamp(near(yaw, yawOf(dirAt(s + 3))) - yaw, -.8, .8) * look; o.pose.turn(B.neck, 0, l * .4); o.pose.turn(B.head, -.12 * v, l * .5); }
-      o.pose.place(va.set(p.x, base - .1 * Math.min(1, Math.abs(rise)), p.z), yaw, size); const r = o.rig.solve(o.pose), goals = [0, 1].map(i => { const { a, b } = sn[i], n = Math.floor(ph - a), u = ph - a - n, span = b - a, foot = r.at(LEGS[i][2]), lx = (foot.x - p.x) * d.x + (foot.z - p.z) * d.z; foot.x += d.x * lx * (reach - 1); foot.z += d.z * lx * (reach - 1); const E = .09, A = print(n, i), C = print(n + 1, i), w = u < span ? 1 : Math.max(1 - (u - span) / E, 1 - (1 - u) / E, 0), at = u > .5 + span / 2 ? C : A, h = u < span ? A.y : lerp(A.y, C.y, smooth(.1, .75, (u - span) / (1 - span))), up = u < span ? 0 : Math.sin(clamp((u - span) / (1 - span)) * Math.PI) * Math.abs(C.y - A.y) * .35; foot.x = lerp(foot.x, at.x, ease(w)); foot.z = lerp(foot.z, at.z, ease(w)); foot.y += h - base + .1 * Math.min(1, Math.abs(rise)) + up; return foot; });
+      o.pose.place(va.set(p.x, base - .1 * Math.min(1, Math.abs(rise)), p.z), yaw, size); const r = o.rig.solve(o.pose), goals = [0, 1].map(i => { const { a, b } = sn[i], n = Math.floor(ph - a), u = ph - a - n, span = b - a, foot = r.at(LEGS[i][2]), lx = (foot.x - p.x) * d.x + (foot.z - p.z) * d.z; foot.x += d.x * lx * (reach - 1); foot.z += d.z * lx * (reach - 1); const E = .09, A = print(n, i), C = print(n + 1, i), w = u < span ? 1 : Math.max(1 - (u - span) / E, 1 - (1 - u) / E, 0), at = u > .5 + span / 2 ? C : A, h = u < span ? A.y : lerp(A.y, C.y, smooth(.2, .88, (u - span) / (1 - span))), up = u < span ? 0 : Math.sin(clamp((u - span) / (1 - span)) * Math.PI) * Math.abs(C.y - A.y) * .2; foot.x = lerp(foot.x, at.x, ease(w)); foot.z = lerp(foot.z, at.z, ease(w)); foot.y += h - base + .1 * Math.min(1, Math.abs(rise)) + up; if (u >= span) { const c = s + lx * reach, e = (u - span) / (1 - span), g = Math.max(pick(ys, c), pick(ys, c + .16)); foot.y = Math.max(foot.y, Math.min(g, Math.max(A.y, C.y) + .3) + sole + .1 * Math.sin(Math.PI * clamp(e))); } return foot; });
       this.legs(o, goals); if (this.gear === 'hand' || carry) this.level(o, carry * (.35 + .65 * v), yaw, ph); r.save(o.pose); }, { fade: .22 });
     const m = this.moves.at(-1); if (m.gear !== 'hand') { const fn = m.fn; m.fn = fn; } this.phase = (((L / S + ph0) % 1) + 1) % 1; const e = xz(L); this.at.set(e.x, ys[M], e.z); this.dir.copy(dirAt(L)); this.moving = go; return this;
   }
@@ -72,7 +72,7 @@ export class Plan {
     this.at.set(goal.x, y1, goal.z); this.dir.set(Math.sin(yaw1 + (c.loop ? 0 : ry)), 0, Math.cos(yaw1 + (c.loop ? 0 : ry))); this.moving = go; return this;
   }
   // feet find the real ground
-  settle(o, h, floor) { if (!floor) return; const r = o.rig, f = LEGS.map(l => r.at(l[2])), g = f.map((p, i) => { const up = p.y - h - REST[B.footL].y * o.size; return (floor(p.x, p.z) - h) * (1 - smooth(.25, .9, up)); }), dy = clamp(Math.min(g[0], g[1]), -.35, .35); o.pose.p.y += dy; r.solve(o.pose); f.forEach((p, i) => { p.y += g[i]; }); this.legs(o, f); }
+  settle(o, h, floor) { if (!floor) return; const r = o.rig, f = LEGS.map(l => r.at(l[2])), g = f.map((p, i) => { const up = p.y - h - REST[B.footL].y * o.size; return (floor(p.x, p.z) - h) * (1 - smooth(.25, .9, up)); }), dy = clamp(Math.min(g[0], g[1]), -.35, .35); o.pose.p.y += dy; r.solve(o.pose); f.forEach((p, i) => { p.y = Math.max(p.y + g[i], floor(p.x, p.z) + REST[B.footL].y * o.size); }); this.legs(o, f); }
   // stands or waits until the clock shows t
   until(t, clip = 'idle', o = {}) { const d = t - this.time; return d > .001 ? this.act(clip, { d, name: 'wait', part: 'wait', fade: .3, ...o }) : this; }
 
@@ -95,9 +95,9 @@ export class Plan {
     this.at.copy(E); this.dir.copy(dir); this.moving = true; this.phase = .3; return this;
   }
   // hand over hand up (or along) the stone through rough points; every hold is found on the surface
-  climb(points, part, { speed = 2.7, name = 'climb' } = {}) {
-    this.sling('back');
-    const K = this.size, { snap, normal, free } = this.place, c = new THREE.CatmullRomCurve3(points.map(p => V(...p)), false, 'centripetal'), n0 = Math.ceil(c.getLength() / .12), raw = []; for (let i = 0; i <= n0; i++) raw.push(V(...snap(c.getPointAt(i / n0).toArray())));
+  climb(points, part, { speed = 2.7, name = 'climb', on = null } = {}) {
+    this.sling('back'); this.grip = on || this.place;
+    const K = this.size, { snap, normal, free } = this.grip, c = new THREE.CatmullRomCurve3(points.map(p => V(...p)), false, 'centripetal'), n0 = Math.ceil(c.getLength() / .12), raw = []; for (let i = 0; i <= n0; i++) raw.push(V(...snap(c.getPointAt(i / n0).toArray())));
     const S = []; let L = 0; raw.forEach((p, i) => { if (i) L += p.distanceTo(raw[i - 1]); const n = V(); for (let j = -6; j <= 6; j++) n.add(V(...normal(...raw[clamp(i + j, 0, n0)].toArray()))); n.normalize(); S.push({ s: L, p, n }); });
     for (const q of S) { const u = UP.clone().addScaledVector(q.n, -q.n.y); if (u.lengthSq() < .05) u.copy(this.dir).addScaledVector(q.n, -q.n.dot(this.dir)); q.u = u.normalize(); q.b = q.p.clone().addScaledVector(q.n, .4 * K).addScaledVector(q.u, -.33 * K); }
     for (let r = 0; r < 7; r++) { const B = S.map(q => q.b.clone()); S.forEach((q, i) => { if (i && i < S.length - 1) q.b.copy(B[i - 1]).add(B[i]).add(B[i + 1]).divideScalar(3); this.clear(q.b, [[V(), .3 * K], [q.u.clone().multiplyScalar(.38 * K), .27 * K], [q.u.clone().multiplyScalar(.75 * K), .25 * K]]); }); }
@@ -111,10 +111,10 @@ export class Plan {
     const e = find(L); this.last = e; this.at.copy(e.b); this.dir.copy(e.n).negate().setY(0).normalize(); this.moving = false; return this;
   }
   // pushes a body point away until every part listed as [offset, room] has its room
-  clear(p, parts) { const { free, normal } = this.place; for (let i = 0; i < 10; i++) { let ok = true; for (const [o, room] of parts) { const q = p.clone().add(o), d = free(q); if (d < room) { ok = false; p.addScaledVector(V(...normal(q.x, q.y, q.z)), Math.min(.25, (room - d) * .8 + .005)); } } if (ok) break; } return p; }
+  clear(p, parts) { const { free, normal } = this.grip || this.place; for (let i = 0; i < 10; i++) { let ok = true; for (const [o, room] of parts) { const q = p.clone().add(o), d = free(q); if (d < room) { ok = false; p.addScaledVector(V(...normal(q.x, q.y, q.z)), Math.min(.25, (room - d) * .8 + .005)); } } if (ok) break; } return p; }
   // from hanging on the stone to standing on the edge above, then on to `to`
   topout(to, part) {
-    const K = this.size, { ground, normal, snap } = this.place, e = this.last, goal = V(to[0], 0, to[2]), a = e.b.clone(), way = goal.clone().sub(a).setY(0), far = way.length(), dir = way.normalize(), good = (x, z) => { const y = ground(x, z, a.y + 1.25 * K); return y > a.y - .1 && y < a.y + 1.3 * K && normal(x, y, z)[1] > .5 ? y : null; }; let E = null;
+    const K = this.size, { ground } = this.place, { normal, snap } = this.grip, e = this.last, goal = V(to[0], 0, to[2]), a = e.b.clone(), way = goal.clone().sub(a).setY(0), far = way.length(), dir = way.normalize(), good = (x, z) => { const y = ground(x, z, a.y + 1.25 * K); return y > a.y - .1 && y < a.y + 1.3 * K && normal(x, y, z)[1] > .5 ? y : null; }; let E = null;
     for (let d = .2; d <= far + .01 && !E; d += .06) { const x = a.x + dir.x * d, z = a.z + dir.z * d, y = good(x, z); if (y !== null && good(x + dir.x * .2, z + dir.z * .2) !== null) E = V(x, y, z).addScaledVector(dir, .12); } E ??= goal.clone(); E.y = ground(E.x, E.z, E.y ? E.y + .6 : to[1] + .8);
     const side = V(dir.z, 0, -dir.x), q0 = wall(e.n, e.u), q1 = turn(yawOf(dir)), h = SIZE.stand - .05, M = 24, D = Math.max(.85, a.distanceTo(E) * .5), end = E.clone().setY(E.y + h), over = a.clone().lerp(end, .3).setY(end.y - .2), Q = k => q0.clone().slerp(q1, smooth(.15, .8, k)), bow = k => .8 * Math.sin(smooth(0, 1, k) * Math.PI);
     const path = Array.from({ length: M + 1 }, (_, i) => { const w = i / M, p = a.clone().lerp(over, w).lerp(over.clone().lerp(end, w), w); return p; }), chest = (i, l) => V(0, l, 0).applyAxisAngle(V(1, 0, 0), bow(i / M)).applyQuaternion(Q(i / M));
@@ -124,6 +124,8 @@ export class Plan {
       for (let i = 0; i < 2; i++) { const m = i ? .06 : 0; o.hands[i].copy(hang[i]).lerp(press[i], smooth(.08 + m, .3 + m, k)); o.hands[i].lerp(local(o, (i ? -1 : 1) * .3, -.02, .06, V()), smooth(.6, .9, k)); const s = i ? .48 : .28, f = smooth(s, s + .3, k), knee = local(o, (i ? -1 : 1) * .14, -.62, -.12, V()); o.feet[i].copy(toes[i]).lerp(knee, smooth(.05, s, k)).lerp(land[i], f); } limbs(o); }, { fade: .2 });
     this.at.copy(E); this.dir.copy(dir); this.moving = false; this.sling('hand'); if (E.distanceTo(goal.setY(E.y)) > .45) this.run([[to[0], to[2], to[1]]], part, { speed: 3.4 }); return this;
   }
+  // stands on something that moves: at(t) is where the feet are at that time of the run
+  ride(at, d, clip, part, { mould, hold } = {}) { const t0 = this.time, yaw = yawOf(this.dir), s = this.size, p0 = V(), p1 = V(), sole = REST[B.footL].y * s; this.add('ride', part, d, (k, t, o) => { sample(clip, t, o.pose); mould?.(o.pose, k, t); at(t0 + t, p0); o.pose.place(p0, yaw, s); const r = o.rig.solve(o.pose); this.legs(o, LEGS.map(l => { const f = r.at(l[2]); f.y = p0.y + sole; return f; })); hold?.(o, k, t, { yaw }); r.save(o.pose); }, { fade: .35 }); this.at.copy(at(t0 + d, p1)); this.moving = false; return this; }
   // hangs from a line and slides down it: from A to E (points of the rope)
   zip(A, E, part, { speed = 11, name = 'zipline' } = {}) {
     const K = this.size, L = A.distanceTo(E), D = L / speed + .25, dir = E.clone().sub(A).setY(0).normalize(), q = turn(yawOf(dir)), side = V(dir.z, 0, -dir.x), sag = L * .035, rope = k => A.clone().lerp(E, k).add(V(0, -sag * 4 * k * (1 - k), 0)), along = k => { const x = clamp(k); return x < .22 ? x * x / .44 / .89 : (x - .11) / .89; };
@@ -146,10 +148,10 @@ export class Plan {
     this.mark('hay'); this.at.copy(E); this.dir.copy(dir); this.moving = false; return this;
   }
   // under the hay for a moment, up again, and over the side
-  rise(hay, to, part) {
+  rise(hay, to, part, out = true) {
     const K = this.size, H = V(...hay), E = V(...to), dir = E.clone().sub(H).setY(0).normalize(), q0 = turn(yawOf(this.dir)).multiply(turn(0, 4.72)), floor = H.y - .35;
     this.add('buried', part, .8, (k, t, o) => { const s = Math.sin(Math.min(1, k * 3) * Math.PI) * .25 * (1 - k); o.p.copy(H); o.p.y -= .42 * smooth(0, .15, k) - s * .3; o.q.copy(q0); o.bend = .3; o.free = true; for (let i = 0; i < 2; i++) { const sd = i ? -1 : 1; local(o, sd * .42, .5, .2, o.hands[i]); local(o, sd * .1, -.7, .3, o.feet[i]); } limbs(o); }, { fade: .1 });
-    this.mark('hay', .05, { small: true }); this.at.set(H.x, floor, H.z); this.dir.copy(dir); this.act('ninjaLand', { name: 'rise', part, from: .22, till: .9, d: .5, fade: .3, y: floor }); this.at.set(H.x, floor, H.z); this.sling('hand'); return this.jump(to, part, { high: .8, name: 'hop', go: true });
+    this.mark('hay', .05, { small: true }); this.at.set(H.x, floor, H.z); this.dir.copy(dir); this.act('ninjaLand', { name: 'rise', part, from: .22, till: .9, d: .5, fade: .3, y: floor }); this.at.set(H.x, floor, H.z); this.sling('hand'); return out ? this.jump(to, part, { high: .8, name: 'hop', go: true }) : this;
   }
   // joins the moves: what is left of the last pose fades out inside the next. cut: the run starts and ends off the screen
   finish(cut) { for (const f of this.foes) f.finish(this.time); const o = this.act_, n = this.moves.length; this.moves.forEach((m, i) => { const b = this.moves[(i + n - 1) % n]; this.play(b, 1, b.d, o); const end = new Pose().copy(o.pose); this.play(m, 0, 0, o); m.fix = i || !cut ? { end, by: end.p.clone().sub(o.pose.p) } : null; if (m.fix && m.fix.by.length() > 3) m.fix = null; m.before = b.gear; }); return this; }

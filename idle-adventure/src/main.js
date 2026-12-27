@@ -31,7 +31,7 @@ addEventListener('resize', () => ready && size());
 const draw = () => r.render(W.scene, cam);
 let odd = 0;
 function step(dt) {
-  const t0 = runT; runT += dt; const T = W.plan.time; for (const e of W.plan.events) if (t0 < e.t && runT >= e.t) event(e); if (runT >= T) { runT -= T; W.hero.fresh = true; if (!W.stop) S.runs++; }
+  const t0 = runT; runT += dt * (W.stop ? 1 : W.plan.rate(runT)); const T = W.plan.time; for (const e of W.plan.events) if (t0 < e.t && runT >= e.t) event(e); if (runT >= T) { runT -= T; W.hero.fresh = true; if (!W.stop) S.runs++; }
   for (const k in frame) frame[k] = lerp(frame[k], goal[k], Math.min(1, dt * 2.2)); for (const k in view) view[k] = lerp(view[k], to[k], Math.min(1, dt * (trip.t < 1 ? 5 : glide > 0 ? 6 : 14))); glide -= dt; look(); { if (trip.t < 1) trip.t = Math.min(1, trip.t + dt / 1.25); const at = trip.t < .5 ? trip.from : trip.to; if (W.go(at)) { runT = 0; dirty = true; } if (at) S.coins += E.rate(S.tier, S.n) / 60 * mult() * dt; } W.raysAt = 1 - .62 * view.tilt; W.update(dt, runT, cam.position); r.shadowMap.needsUpdate = odd++ % 2 === 0; sound.update(dt, { chain: runT / T, max: 1, ride: 0, night: W.storm * .7, storm: W.storm, site: 0 }); hold(dt); if ((shown -= dt) < 0 || dirty) ui(); }
 let shown = 0;
 function loop(now) {
@@ -50,7 +50,10 @@ function sharpness(ms) {
 
 // ---- coins
 const mult = () => S.fast ? 100 : 1, perRun = () => E.rate(S.tier, S.n) / 60 * W.statue.time * mult();
-function event(e) { if (W.stop) return; if (e.kind === 'sync') { W.synced(); sound.play('chime'); gain(perRun() * .6, W.hero.chestAt); } else if (e.kind === 'leap') sound.play('whoosh'); else if (e.kind === 'hay') { W.hay(e.small); if (!e.small) { sound.play('splash', .35); gain(perRun() * .4, V(-8.6, -4, 16)); } } }
+// what a run pays is shared out: the view from the top, the hay, and every beaten enemy
+const part = e => e.kind === 'sync' ? 5 : e.kind === 'hay' ? e.small ? 0 : 2 : e.kind === 'coins' ? e.n > 40 ? 5 : 1 : 0, pay = e => perRun() * part(e) / (W.plan.whole ??= W.plan.events.reduce((n, q) => n + part(q), 0));
+function event(e) { if (W.stop) return; if (e.kind === 'sync') { W.synced(); sound.play('chime'); gain(pay(e), W.hero.chestAt); } else if (e.kind === 'leap') sound.play('whoosh'); else if (e.kind === 'hay') { W.hay(e.small); if (!e.small) { sound.play('splash', .35); gain(pay(e), V(-8.6, -4, 16)); } }
+  else if (e.kind === 'hit') { W.fx.hit(W.struck(e), e.heavy ? 1.25 : .85); sound.play(e.spark ? 'clang' : 'slash', .6); if (e.heavy || !e.spark) sound.play('thud', .7); } else if (e.kind === 'clash') { W.fx.hit(W.struck(e), .75, 14); sound.play('clang', .6); } else if (e.kind === 'coins') { gain(pay(e), W.coins(e)); sound.play('pile', .8); } else if (e.kind === 'slam') { W.slam(e); sound.play('boom', .7); } else if (e.kind === 'swing') sound.play('whoosh', .8); else if (e.kind === 'step') W.puff(W.hero.feetAt.clone().add(V(0, -.4, 0)), .9); }
 function gain(n, at) { n = Math.max(1, Math.round(n)); S.coins += n; dirty = true; save(); const p = at.clone().add(V(0, 1.6, 0)).project(cam), e = document.createElement('b'); e.className = 'gain'; e.textContent = '+' + E.fmt(n); document.body.append(e); const w = e.offsetWidth, x = clamp((p.x + 1) / 2 * innerWidth - w / 2, 8, innerWidth - w - 8), y = clamp((1 - p.y) / 2 * innerHeight, 80, innerHeight - panel - 30); e.animate([{ transform: `translate(${x}px,${y}px) scale(.6)`, opacity: 0 }, { transform: `translate(${x}px,${y - 14}px)`, opacity: 1, offset: .15 }, { transform: `translate(${x}px,${y - 26}px)`, opacity: 1, offset: .7 }, { transform: `translate(${x}px,${y - 44}px)`, opacity: 0 }], { duration: 1500, easing: 'ease-out' }).onfinish = () => e.remove(); sound.play('coin', 3); }
 
 // ---- the one button

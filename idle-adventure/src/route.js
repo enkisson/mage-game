@@ -1,17 +1,23 @@
-// Where the hero goes at each building stage of the colossus. All points are rough: moves.js puts hands and feet on the real stone.
+// Where the hero goes, and who stands in the way. All points are rough: moves.js puts hands and feet on real ground and stone, fight.js the weapon on the enemy.
+import { V } from './shapes.js';
 import { touch, STAGES } from './sculpt.js';
-import { land, stepAt, LOWER, NEXT } from './land.js';
+import { land, stepAt, LOWER, NEXT, SEA } from './land.js';
 import { Plan } from './moves.js';
+import { Foe, alert } from './fight.js';
+import * as S from './skills.js';
+import { decksAt, block, postBase, shipAt, ridge, HOUSES, POST, ROPE, SHIP } from './decks.js';
 export const HAY = [-8.3, LOWER + 1.35, 16.0], CRATE = { x: -2.6, z: 17.1, w: 1.5, d: .9, h: .95 };
 export const stageAt = tier => STAGES.filter(s => s.tier <= tier).at(-1);
-const cache = {};
-export function place(stage) {
-  return cache[stage.id] ??= (() => {
-    const t = touch(stage), V3 = p => p.isVector3 ? [p.x, p.y, p.z] : p;
+// the run grows in steps: a first guard · two · the ship, harbour and camp · rope and village · the captain
+export const PHASES = [1, 2, 5, 7, 10], phaseAt = tier => PHASES.findLastIndex(t => t <= tier), wayAt = tier => stageAt(tier).id + phaseAt(tier);
+const cache = {}, stones = {};
+export function place(stage, tier = 1) {
+  return cache[wayAt(tier) + stage.id] ??= (() => {
+    const t = stones[stage.id] ??= touch(stage), V3 = p => p.isVector3 ? [p.x, p.y, p.z] : p, deck = decksAt(tier);
     return {
       ground(x, z, y) {
         let g = -99; if (Math.abs(x) < 13 && z > -11 && z < 13) { let s = y; for (let i = 0; i < 20 && t.f(x, s, z) < .01; i++) s += .1; g = t.under(x, s, z); }
-        const a = land(x, z), b = stepAt(x, z); if (a > g && a < y + 1) g = a; if (b > g && b < y + .6) g = b; return g; },
+        const a = land(x, z), b = stepAt(x, z), c = deck(x, z, y); if (a > g && a < y + 1) g = a; if (b > g && b < y + .6) g = b; return c > g ? c : g; },
       snap: p => t.snap(V3(p)), normal: t.normal, free: p => t.f(p.x, p.y, p.z), f: t.f };
   })();
 }
@@ -29,7 +35,7 @@ Object.assign(UP, {
   arm: p => thigh(p).climb([[-.1, 10.3, 2.0], [.1, 11.4, 1.9], [-.4, 12.8, 2.4], [-1.3, 13.9, 2.3], [-2.0, 14.7, 1.9]], 'chest').topout([-2.1, 15.2, .6], 'shoulder'),
 });
 UP.head = p => UP.arm(p).climb([[-1.3, 16.5, .1], [-1.6, 17.6, .1], [-1.7, 18.9, .1], [-1.2, 20.0, .2]], 'hair').topout([.2, 20.6, .6], 'crown');
-UP.whole = p => UP.chestB(p).run([[4.6, .4, 15.6], [5.73, 1.08, 16]], 'arm', { speed: 3 }).climb([[7.04, 16.96, 1.67], [6.59, 17.91, 1.76], [7.26, 19.02, 2.25], [7.03, 20.54, 1.87]], 'fist').topout([6.91, 21.36, 1.32], 'fist');
+UP.whole = p => UP.chestB(p).run([[4.6, .2, 15.9], [5.8, .55, 16.2]], 'arm', { speed: 3 }).climb([[7.04, 16.96, 1.67], [6.59, 17.91, 1.76], [7.26, 19.02, 2.25], [7.03, 20.54, 1.87]], 'fist').topout([6.91, 21.36, 1.32], 'fist');
 UP.chestB = p => thigh(p).climb([[-.1, 10.3, 2.0], [.8, 11.4, 1.9], [1.6, 12.8, 2.3], [2.04, 14.15, 2.25], [3.29, 15.16, 1.57]], 'chest').topout([3.55, 15.49, .23], 'shoulder');
 const ARM = p => p.run([[-3.2, 1.2, 14.8], [-4.2, 2.2, 14], [-5.3, 3.3, 13], [-6.4, 4.9, 12.7], [-7.4, 6.6, 12.4], [-7.9, 7.6, 12.2]], 'long arm', { speed: 4.2, arms: 'wide' });
 const DOWN = {
@@ -37,12 +43,49 @@ const DOWN = {
   arm: ARM, head: p => ARM(p.jump([-2.7, 14.9, 1.0], 'shoulder', { high: .8 })),
 };
 export { UP, thigh };
-export function route(tier, { crate = false } = {}) {
-  const stage = stageAt(tier), P = place(stage), down = [-6.1, LOWER, 17.1], IN = [[-16, 15], [-11.6, 17.4], [-7.8, 18.1]], p = new Plan(P, [-25, LOWER, 12.8], [1, 0, .2]); p.moving = true;
-  if (crate) { p.run([...IN, [CRATE.x - 1.6, 17.05]], 'trail', { go: true }); p.vault([CRATE.x, LOWER + CRATE.h, CRATE.z], [CRATE.x + 1.7, LOWER, 17.0], 'crates'); p.run([[2.6, 16.2], [6.4, 15.2, -6.2], [9.0, 12.2, -4.9], [9.5, 8.6, -2.9], [8.6, 5.4, -.9], [7.0, 4.6, 0], [4.8, 6.4, 0], [.6, 7.1, 0], [-1.9, 7.1, 0]], 'stairs', { go: true }); }
-  else p.run([...IN, [-4.2, 17.1], [-2, 17.1], [2.6, 16.2], [6.4, 15.2, -6.2], [9.0, 12.2, -4.9], [9.5, 8.6, -2.9], [8.6, 5.4, -.9], [7.0, 4.6, 0], [4.8, 6.4, 0], [.6, 7.1, 0], [-1.9, 7.1, 0]], 'stairs', { go: true });
-  p.jump([-3.9, 1.0, 6.1], 'foot', { high: .45, go: true, wind: false }).run([[-3.55, 5.6, 1.5]], 'foot', { speed: 2.4 });
-  UP[stage.id](p); p.sync('view', [-.35, 0, 1]); DOWN[stage.id]?.(p); p.dive(HAY, 'leap').rise(HAY, down, 'hay'); p.moving = true; if (crate) { p.run([[CRATE.x - 1.6, 17.05]], 'way on', { go: true }); p.vault([CRATE.x, LOWER + CRATE.h, CRATE.z], [CRATE.x + 1.7, LOWER, 17.0], 'crates'); } p.run([[2.6, 16.3], [6.2, 16.6], [10.4, 15.6], [15.4, 12.6], [22, 10.4], [28, 10.8]], 'way on', { go: true }); p.stage = stage; return p.finish(true);
+
+// ---- the way in
+const L = LOWER, EAST = [[31, 11], [22, 10.4], [15.4, 12.6], [10.4, 15.3], [6.2, 16.5]], STAIRS = [[6.6, 15.1, -6.2], [9.0, 12.2, -4.9], [9.5, 8.6, -2.9], [8.6, 5.4, -.9], [7.0, 4.6, 0]], CLIFF = [[8.9, 13.2, -5.2], ...STAIRS.slice(1)];
+const foe = (p, name, x, z, y, face, o = {}) => new Foe(p, { post: [x, z], y, face, name, ...o });
+// by ship to the pier; one guard looks the other way, the second turns round too late
+function harbour(p) {
+  const stand = (t, o) => { shipAt(t, o); o.x += SHIP.stand * SHIP.s; o.y += SEA + SHIP.deck * SHIP.s; return o; }; p.dir.set(1, 0, 0);
+  p.ride(stand, 3.5, 'idle', 'ship', { hold: (o, k) => p.plant(o, 1), mould: (q, k, t) => q.turn(1, .05 * Math.sin(t * 1.3)) }); p.ride(stand, .4, 'crouch', 'ship', {});
+  const back = [[25.4, -35.4], [23, -31.6], [15, -33.4], [8, -34.2], [2, -32.8]], a = foe(p, 'pier', -5.2, -29.5, L - 1.2, [1, 0, .1], { from: [...back, [-1.6, -30.2]], born: 46 }), b = foe(p, 'pier', -1.0, -31.4, L, [.6, 0, -1], { from: back, born: 44 });
+  p.jump([-10.7, -7.88, -29.5], 'pier', { high: .9, go: true, wind: false }); S.thrust(p, a); const T = S.cut(p, b); alert(b, T - .5); return p; }
+// through the bushes to the camp gate: one from behind, one with a throw, the third comes running
+function camp(p) {
+  p.run([[3.4, -33.6], [8.4, -34.5], [14.6, -32.9]], 'shore', { go: true, speed: 8.4 }); p.run([[18.9, -31]], 'bush', { speed: 2.6, gait: 'sneak' });
+  const yard = [[23.6, -37.2], [24.8, -34.6]], a = foe(p, 'camp', 22.7, -31.1, 0, [1, 0, .12], { from: [...yard, [24.4, -31.4]], born: 38, patrol: [25.8, -30.4] }), b = foe(p, 'camp', 29.0, -31.9, 0, [-.2, 0, 1], { from: [...yard, [27.2, -32.6]], born: 41 }), c = foe(p, 'camp', 25.2, -35.6, 0, [-.2, 0, 1], { from: [[23, -38], [24, -36.8]], born: 44, wait: 'guard' });
+  p.act('crouch', { name: 'hide', part: 'bush', d: 1.3, face: [1, 0, -.05], fade: .3 }); S.ambush(p, a); const w = S.spearAt(p, b); p.run([[24.4, -31.2]], 'camp', { go: true }); S.fetch(p, w); c.charge(p.time - .7, [[25.6, -33.6], [26.6, -31.6]]); S.parry(p, c); return p; }
+// up the post, down the rope, over the roofs, and from the last eave onto the guard below
+function village(p) {
+  const y = postBase(), n = [Math.sin(POST.yaw), Math.cos(POST.yaw)], at = (d, h) => [POST.x + n[0] * d, h, POST.z + n[1] * d], on = block({ x: POST.x, z: POST.z, yaw: POST.yaw, w: 1.5, d: POST.w + .16, y0: y - 1, y1: y + POST.h + .16 }), f = at(1.75, 0), { a, b } = ROPE();
+  p.run([[f[0] - .6, f[2] + .7], [f[0], f[2]]], 'post', { speed: 5.4 }); p.climb([at(.95, y + 1.5), at(.95, y + 4), at(.95, y + POST.h - .55)], 'post', { on, speed: 3.6 }).topout([POST.x, y + POST.h, POST.z], 'post'); p.sling('back').zip(a, b, 'rope', { speed: 12 }); p.sling('hand');
+  const [h0, h1] = [HOUSES[0], HOUSES[1]]; p.jump([h0[0], ridge(0), h0[1] - .9], 'roofs', { high: .15, go: true, wind: false, name: 'let go' }).run([[h0[0], h0[1] + 1.9]], 'roofs', { go: true, speed: 6.2 }).jump([h1[0], ridge(1), h1[1] - 1.7], 'roofs', { high: .5, go: true });
+  const v = foe(p, 'road', 14.9, -2.7, -1, [-.3, 0, 1], { from: [[18.3, -5.2, -4.2], [16.2, -5.1]], born: 44 }), w = foe(p, 'road', 13.7, 3.4, -1, [0, 0, -1], { from: [[18.1, .75, -4.2], [15.6, .9]], born: 47 }); p.run([[19.2, -4.4], [18.0, -3.6]], 'roofs', { go: true, speed: 5.4 }); S.drop(p, v, { go: true, high: .9 }); const T = S.kick(p, w); alert(w, T - .7); return p; }
+function road(p, far) { p.run(far ? [[17, -31], [15.4, -25], [13.7, -19], [13.7, -8], [13.4, 1.6]] : [[12.9, 5.4]], 'road', { go: true }); return p.run([...(far ? [[12.9, 5.4]] : []), [12.1, 9.8], [11.2, 13.2], [8.6, 15.6], [6.4, 16.3]], 'bank', { go: true }); }
+// three posts on the path by the water, from right to left
+function posts(p) {
+  const a = foe(p, 'posts', 1.9, 16.4, L + 1, [1, 0, -.1], { from: EAST, born: 6 }), b = foe(p, 'posts', -.7, 17.3, L + 1, [.3, 0, 1], { from: [...EAST, [2, 17]], born: 3.5 }), c = foe(p, 'posts', -7.0, 18.5, L + 1, [.4, 0, 1], { from: [...EAST, [1, 18.3], [-3, 18.6]], born: 1 });
+  let T = S.slide(p, a); alert(a, T - .8); T = S.thrust(p, b); alert(b, T - .7); p.run([[CRATE.x + 1.7, 17.1]], 'crates', { go: true }).vault([CRATE.x, L + CRATE.h, CRATE.z], [CRATE.x - 1.8, L, 17.5], 'crates'); T = S.kick(p, c); alert(c, T - .6);
+  return p.run([[-10.6, 18.0], [-11.2, 15.0], [-10.2, 10.4], [-10.1, 6.4]], 'cliff', { speed: 6.4 }).climb([[-9.0, -4.9, 4.9], [-8.7, -3, 4.9], [-8.3, -1.2, 4.8]], 'cliff', { speed: 3.1 }).topout([-7.1, .1, 4.8], 'cliff'); }
+// the plaza before there is a captain: one guard, two, or three at once
+function plaza(p, n, left) {
+  const born = 1e6, G = [[.6, 6.7], [2.6, 4.7], [4.6, 6.9]].slice(0, n), list = (left ? G : [...G].reverse()).map(([x, z], i) => foe(p, 'plaza', x, z, 1, [left ? -1 : 1, 0, .1 * i], { born, from: CLIFF })); if (left) p.run([[-6.1, 7.2], [-4, 7.9]], 'plaza', { go: true });
+  const how = n === 1 ? [S.thrust] : n === 2 ? [S.cut, S.kick] : [S.cut, S.whirl, S.kick]; list.forEach((f, i) => { const T = how[i](p, f, i && i < how.length ? {} : {}); alert(f, T - .75 + i * .1); }); return list; }
+
+export function route(tier) {
+  const stage = stageAt(tier), phase = phaseAt(tier), P = place(stage, tier), down = [-6.1, L, 17.1], full = phase > 1, bow = V(); shipAt(0, bow); const p = new Plan(P, full ? [bow.x + SHIP.stand * SHIP.s, -7.5, SHIP.z] : [-25, L, 12.8], [1, 0, full ? 0 : .2]); p.moving = true; let late;
+  if (full) { harbour(p); camp(p); if (phase > 2) village(p); road(p, phase < 3); posts(p); }
+  else p.run([[-16, 15], [-11.6, 17.4], [-7.8, 18.1], [-4.2, 17.1], [-2, 17.1], [2.6, 16.2], [6.0, 15.4, -6.2]], 'path', { go: true }).run([[9.0, 12.2, -4.9], [9.5, 8.6, -2.9], [8.6, 5.4, -.9], [7.4, 4.8, 0]], 'stairs', { go: true, speed: 5.4 });
+  if (phase === 4) { p.run([[-6.1, 7.2], [-4, 7.9]], 'plaza', { go: true }); late = [S.captain(p, [2.7, 5.5], [-1, 0, .1], { from: CLIFF })]; } else late = plaza(p, [1, 2, 3, 3][phase], full);
+  p.run([[-.2, 7.0], [-1.9, 7.1]], 'foot', { go: true }).jump([-3.9, 1.0, 6.1], 'foot', { high: .45, go: true, wind: false }).run([[-3.6, 5.95, 1.4]], 'foot', { speed: 2.4 }); for (const f of late) f.born = p.time + 1 + late.indexOf(f) * 1.6;
+  UP[stage.id](p); p.sync('view', [-.35, 0, 1]); DOWN[stage.id]?.(p); p.dive(HAY, 'leap').rise(HAY, down, 'hay', false);
+  // someone has come to see what the noise was
+  const seek = foe(p, 'hay', -4.6, 17.9, L + 1, [-1, 0, -.35], { from: [...EAST, [2, 17.6], [-1.6, 18.7]], wait: 'look', born: 0 }); seek.born = Math.max(3.5, p.time - 21); S.drop(p, seek, { high: 1.2, go: true, quiet: true });
+  if (phase) { const g = foe(p, 'way on', 6.4, 16.5, L + 1, [-1, 0, .1], { from: EAST.slice(0, 4), born: seek.born + 5 }); if (tier >= 5) { p.run([[CRATE.x - 1.6, 17.05]], 'way on', { go: true }); p.vault([CRATE.x, L + CRATE.h, CRATE.z], [CRATE.x + 1.7, L, 17.0], 'crates'); } const T = S.thrust(p, g, { via: [[1.6, 16.6]] }); alert(g, T - .8); }
+  p.run([...(phase ? [] : [[-2, 17.4], [2.6, 16.3], [6.2, 16.6]]), [10.4, 15.6], [15.4, 12.6], [22, 10.4], [28, 10.8]], 'way on', { go: true }); p.stage = stage; return p.finish(true);
 }
 
 // the next place: in from the left, up to the sealed gate for a look, and on to the right

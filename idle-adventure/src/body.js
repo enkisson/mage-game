@@ -70,12 +70,17 @@ const arms = {}; export const weapon = k => arms[k] ??= (() => { const s = new S
 // where a fist closes round the shaft
 export const GRIP = [REST[B.handR].clone().add(V(-.085, -.022, .0)), REST[B.handL].clone().add(V(.085, -.022, .0))];
 
-// a person on the screen
+// soldiers carry their weapons as part of the body, so each is drawn in one go
+const armed = {}; const soldier = (kit, right, left) => armed[[kit, right, left]] ??= (() => { const parts = [suit(kit)], add = (w, bone, at) => { const g = weapon(w).clone().translate(at.x, at.y, at.z), n = g.attributes.position.count, i = new Uint8Array(n * 4), k = new Float32Array(n * 4); for (let q = 0; q < n; q++) { i[q * 4] = bone; k[q * 4] = 1; } g.setAttribute('skinIndex', new THREE.BufferAttribute(i, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(k, 4)); parts.push(g); }; if (right) add(right, B.tool, REST[B.tool]); if (left) add(left, B.handL, GRIP[1]);
+  const out = new THREE.BufferGeometry(); for (const k in parts[0].attributes) { const A = parts.map(g => g.attributes[k]), T = A[0].array.constructor, a = new T(A.reduce((n, q) => n + q.array.length, 0)); let o = 0; for (const q of A) { a.set(q.array, o); o += q.array.length; } out.setAttribute(k, new THREE.BufferAttribute(a, A[0].itemSize, A[0].normalized)); } return out; })();
+
+// a person on the screen. one: weapons are part of the body
+
 export class Body {
-  constructor(scene, material, kit, { size = 1, right, left } = {}) {
+  constructor(scene, material, kit, { size = 1, right, left, one = false } = {}) {
     this.rig = new Rig(size); this.kit = kit; const bones = Array.from({ length: N }, () => new THREE.Bone()), k = this.skeleton = new THREE.Skeleton(bones); k.computeBoneTexture(); k.update = () => {}; this.scene = scene; this.group = new THREE.Group(); this.group.matrixAutoUpdate = false; scene.add(this.group);
-    const m = this.mesh = new THREE.SkinnedMesh(suit(kit), material); m.bindMode = 'detached'; m.bind(k, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; this.group.add(m);
-    this.held = [right, left].map(w => { if (!w) return null; const q = new THREE.Mesh(weapon(w), material); q.castShadow = q.receiveShadow = true; q.frustumCulled = false; q.matrixAutoUpdate = false; this.group.add(q); return q; }); this.slide = [0, 0]; }
+    const m = this.mesh = new THREE.SkinnedMesh(one ? soldier(kit, right, left) : suit(kit), material); m.bindMode = 'detached'; m.bind(k, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; this.group.add(m);
+    this.held = [right, left].map(w => { if (!w || one) return null; const q = new THREE.Mesh(weapon(w), material); q.castShadow = q.receiveShadow = true; q.frustumCulled = false; q.matrixAutoUpdate = false; this.group.add(q); return q; }); this.slide = [0, 0]; }
   wear(kit) { if (kit !== this.kit) { this.kit = kit; this.mesh.geometry = suit(kit); } }
   get visible() { return this.group.visible; } set visible(v) { this.group.visible = v; }
   // where the shaft in a hand lies: place and turn

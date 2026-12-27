@@ -9,7 +9,7 @@ export const NOISE = `uniform highp sampler3D uNoise;
 float n3(vec3 p){vec3 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return texture(uNoise,(i+f+.5)/32.).r;}
 float fb(vec3 p){return .5*n3(p)+.25*n3(p*2.03+7.)+.125*n3(p*4.1+3.);}`;
 // far things melt into the colour of the air; one rule for everything
-const HAZE = `float hz=1.-exp(-max(0.,length(vWorld-cameraPosition)-78.)*.0095);gl_FragColor.rgb=mix(gl_FragColor.rgb,uHaze,hz*.94);`;
+const HAZE = `float hz=1.-exp(-max(0.,length(vWorld-cameraPosition)-94.)*.0095);gl_FragColor.rgb=mix(gl_FragColor.rgb,uHaze,hz*.94);`;
 const hazed = (m, more) => { m.onBeforeCompile = s => { Object.assign(s.uniforms, { uHaze: U.fogNear, uTime: U.time, uStorm: U.storm, uFlash: U.flash, uWake: U.wake, uNoise: U.noise, uAwake: U.awake, uGilt: U.gilt });
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWorld;' + (more.vs0 || '')).replace('#include <project_vertex>', (more.vs || '') + '\n#include <project_vertex>\n{vec4 q=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;\n#endif\nvWorld=(modelMatrix*q).xyz;}');
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWorld;uniform vec3 uHaze;uniform float uTime,uStorm,uFlash,uWake;' + (more.fs0 || '')).replace('#include <color_fragment>', '#include <color_fragment>\n' + (more.color || '')).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (more.rough || '')).replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + (more.metal || '')).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (more.normal || '')).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (more.glow || '')).replace('#include <tonemapping_fragment>', HAZE + '\n#include <tonemapping_fragment>'); }; m.customProgramCacheKey = () => more.key; return m; };
@@ -17,7 +17,7 @@ const hazed = (m, more) => { m.onBeforeCompile = s => { Object.assign(s.uniforms
 export function materials() {
   // vertex coloured props
   const prop = hazed(new THREE.MeshStandardMaterial({ vertexColors: true }), { key: 'prop', vs0: 'attribute vec3 finish;varying vec3 vFinish;uniform float uTime;', vs: `vFinish=finish;if(finish.x>1.05){vec3 w=transformed;float k=finish.x-1.;transformed+=vec3(sin(uTime*1.9+w.x*.9+w.y*1.3),.25*sin(uTime*1.3+w.z),sin(uTime*2.3+w.y*1.7+w.x*.6))*k*.22;vFinish.x=.92;}`, fs0: 'varying vec3 vFinish;' + NOISE, color: 'float grain=n3(vWorld*7.);diffuseColor.rgb*=.9+.2*grain;', rough: 'roughnessFactor=vFinish.x;', metal: 'metalnessFactor=vFinish.y;', glow: 'totalEmissiveRadiance+=diffuseColor.rgb*vFinish.z*2.6;' });
-  const crowd = hazed(new THREE.MeshStandardMaterial({ vertexColors: true }), { key: 'crowd', vs0: 'attribute vec3 finish;varying vec3 vFinish;uniform float uTime;', vs: `vFinish=finish;{float a=sin(uTime*5.+float(gl_InstanceID)),l=step(transformed.y,.88)*step(abs(transformed.x),.2)*(.88-transformed.y);transformed.z+=l*a*.55*sign(transformed.x);}`, fs0: 'varying vec3 vFinish;', rough: 'roughnessFactor=vFinish.x;', metal: 'metalnessFactor=vFinish.y;' });
+  const crowd = hazed(new THREE.MeshStandardMaterial({ vertexColors: true }), { key: 'crowd', vs0: 'attribute vec3 finish;varying vec3 vFinish;uniform float uTime;', vs: `vFinish=finish;{float a=sin(uTime*1.1+float(gl_InstanceID)*2.3);transformed.x+=smoothstep(.8,1.8,transformed.y)*a*.05;}`, fs0: 'varying vec3 vFinish;', rough: 'roughnessFactor=vFinish.x;', metal: 'metalnessFactor=vFinish.y;' });
   // weathered stone for the god and the headland. shade: x corner shade, y patches
   const stone = (key, tune, glow) => hazed(new THREE.MeshStandardMaterial({ roughness: .86 }), { key, glow, rough: key === 'god' ? 'roughnessFactor=mix(roughnessFactor,.3,gilt);' : '', metal: key === 'god' ? 'metalnessFactor=mix(0.,.85,gilt);' : '', vs0: 'attribute vec2 shade;varying vec2 vShade;varying vec3 vUp;', vs: 'vShade=shade;vUp=normalize(mat3(modelMatrix)*normal);', fs0: 'varying vec2 vShade;varying vec3 vUp;uniform float uAwake,uGilt;float gilt;' + NOISE, color: tune,
     normal: `{vec3 q=vWorld*2.4;float e=.06,k=1.-.65*smoothstep(35.,95.,length(vWorld-cameraPosition));vec3 E=vec3(e,0.,0.);
@@ -43,7 +43,7 @@ export function materials() {
       vec3 h=normalize(v+uSun);float g=pow(max(dot(n,h),0.),mix(260.,120.,uStorm))*smoothstep(.45,.75,b);col+=mix(vec3(1.,.93,.75),vec3(1.,.62,.28),uStorm)*g*1.5;
       float l1=abs(n3(vec3(p*.95+t*.12,t*.16))-.5),l2=abs(n3(vec3(p*2.3-t*.1,t*.22+4.))-.5),lace=smoothstep(.10,.0,l1)*.75+smoothstep(.09,.0,l2)*.55;float wave=s-.5-.55*sin(t*.6+c*8.);
       float foam=smoothstep(.75,.0,abs(wave))*.75+smoothstep(3.6,.3,s)*smoothstep(-1.,.3,s)*lace*.8;foam+=smoothstep(.62,.80,a+.25*(c-.5))*lace*(.10+.42*uStorm)*(1.-far*.8);foam*=.7+.5*b;col=mix(col,vec3(.9,.95,.93)*mix(1.,.6,uStorm),clamp(foam,0.,1.)*.85);
-      col+=vec3(.25,.3,.4)*uFlash*.5;float hz=1.-exp(-max(0.,D-78.)*.0080);gl_FragColor=vec4(mix(col,uHaze,hz),1.);
+      col+=vec3(.25,.3,.4)*uFlash*.5;float hz=1.-exp(-max(0.,D-88.)*.0080);gl_FragColor=vec4(mix(col,uHaze,hz),1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }` });
