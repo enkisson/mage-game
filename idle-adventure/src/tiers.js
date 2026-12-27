@@ -42,7 +42,7 @@ const scaf = (x, z, h, w, slot) => ['scaffold', x, z, PI / 2, { h, w }, { slot, 
 // storm: 0 clear day … 1 Zeus's own weather. ships: how many sail in the bay. men: soldiers on the road
 export const TIERS = [
   { big: 'A foot of stone', storm: 0, ships: 2, men: 0, add: ['tree', 'camp', 'fireL', 'market'] },
-  { big: 'Workers’ scaffold', storm: 0, ships: 3, men: 2, build: [scaf(-6.6, .6, 6.4, 4, 'left'), scaf(3.4, 2.4, 5, 4, 'right'), crane(0)], add: ['banL', 'cypress', 'shore', 'colL'] },
+  { big: 'Workers’ scaffold', storm: 0, ships: 3, men: 2, build: [scaf(-6.6, .6, 6.4, 4, 'left'), scaf(6.3, -1.2, 5, 4, 'right'), crane(0)], add: ['banL', 'cypress', 'shore', 'colL'] },
   { big: 'The shin rises', storm: 0, ships: 4, men: 3, add: ['guard', 'fireC', 'ivy', 'road'] },
   { big: 'War camp', storm: 0, ships: 5, men: 5, build: [['tents', ...f(-3, 6), 0, {}, { s: 1.15, slot: 'tents' }], ['tents', ...f(2, -6), 0, { c: '#c23a2c', c2: '#e2cda0' }, { s: 1.2, off: 11 }]], add: ['banR', 'arch', 'harbour', 'fireR'] },
   { big: 'Both legs stand', storm: 0, ships: 6, men: 6, build: [scaf(6.3, -1.4, 7.4, 4, 'right'), crane(1)], add: ['light', 'hangL', 'rail', 'camp'] },

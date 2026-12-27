@@ -45,10 +45,11 @@ export function strike(p, foe, clip, { hit, from = 0, till, speed = 1, via = nul
   const T = p.time + k * ((till ?? c.d) - from) / speed; p.act(clip, { ...opt, to }); if (face) p.dir.set(...face).normalize(); p.events.push({ t: T, kind: 'hit', foe, height }); return T; }
 // how the beaten enemy goes: thrown back, knocked over, or doubled up. Coins come out while he is still in the air or falling
 // he sees the hero coming: turns and raises his shield
-export const alert = (foe, t, clip = 'guard') => foe.then(t, f => { const d = flat(f.at, foe.p.ghost(t)); f.act(clip, { d: .32, face: d.toArray(), fade: .22 }); });
+// early: so long before that he already looks up
+export const alert = (foe, t, early = .5, clip = 'guard') => (early && !foe.script.length ? foe.then(t - early, f => f.act('look', { from: .2, d: early, face: flat(f.at, foe.p.ghost(t)).toArray(), fade: .22, part: 'post' })) : foe).then(t, f => { const d = flat(f.at, foe.p.ghost(t)); f.act(clip, { d: .32, face: d.toArray(), fade: .22 }); });
 export function beaten(foe, T, how = 'stab', { dir, after, coins = 26 } = {}) {
   const d = dir ? V(...dir).setY(0).normalize() : flat(foe.p.at, foe.at).normalize(), back = d.clone().negate().toArray();
-  if (how === 'fly') { foe.then(T, f => { f.dir.set(...back); f.act('knock', { from: .06, d: .62, face: back, fade: .05, part: 'beaten' }); }); return foe.burst(T + (after ?? .34), d.clone().multiplyScalar(7), coins); }
+  if (how === 'fly') { foe.then(T, f => { if (f.dir.dot(d) > .2) { const x = f.at.x + d.x * 2.1, z = f.at.z + d.z * 2.1; f.act('hitB', { from: .02, d: .62, face: d.toArray(), to: [x, z], skid: true, fade: .08, part: 'beaten' }); return; } f.dir.set(...back); f.act('knock', { from: .06, d: .62, face: back, fade: .05, part: 'beaten' }); }); return foe.burst(T + (after ?? .34), d.clone().multiplyScalar(7), coins); }
   if (how === 'down') { foe.then(T, f => f.act('fall', { from: .25, till: 1.5, d: .7, fade: .06, part: 'beaten' })); return foe.burst(T + (after ?? .42), null, coins); }
   if (how === 'spin') { foe.then(T, f => f.act('fallA', { d: .7, fade: .05, part: 'beaten' })); return foe.burst(T + (after ?? .36), d.clone().multiplyScalar(2.4), coins); }
   foe.then(T, f => f.act('hitChest', { d: .34, fade: .04, part: 'beaten' })); return foe.burst(T + (after ?? .26), null, coins); }

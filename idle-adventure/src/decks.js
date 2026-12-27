@@ -6,7 +6,7 @@ const { sin, cos, PI, abs, max, min, hypot } = Math;
 export const HOUSE = { w: 2.6, d: 2.2, h: 1.9, over: .22, rise: .55, low: .25 }, HOUSES = [[19.3, -10.6, -PI / 2, 1.85], [19.5, -4.5, -PI / 2, 1.85], [19.2, 1.5, -PI / 2, 1.8], [25.2, -8.2, -.2, 1.8], [25.0, -2.2, .25, 1.85], [24.6, 3.8, -.1, 1.7], [30.6, -5.4, .2, 1.85], [30.4, .8, -.25, 1.7]], homes = [0, 3, 5, 7, 8];
 export const PIER = { x: -7.05, z: -29.5, w: 8.9, d: 2.6, y: -7.88 };
 // the post beside the camp gate: platform, ladder on the side towards the viewer, rope down to the first roof
-export const POST = { x: 31.6, z: -31, yaw: -.35, w: 1.7, h: 7 }, postBase = () => land(POST.x, POST.z) - .1, ROPE = () => { const [x, z] = HOUSES[0]; return { a: V(POST.x, postBase() + POST.h + 2.75, POST.z), b: V(x + .15, land(x, z) + 4.4 + 3.1, z - 2.6) }; };
+export const POST = { x: 29.6, z: -30.4, yaw: -1.25, w: 1.7, h: 7 }, postBase = () => land(POST.x, POST.z) - .1, ROPE = () => { const [x, z] = HOUSES[0]; return { a: V(POST.x, postBase() + POST.h + 2.75, POST.z), b: V(x + .15, land(x, z) + 4.4 + 3.1, z - 2.6) }; };
 const turned = (x, z, c) => { const dx = x - c.x, dz = z - c.z, q = cos(c.yaw), s = sin(c.yaw); return [dx * q - dz * s, dx * s + dz * q]; };
 const roofs = HOUSES.map(([x, z, yaw, k]) => { const y = land(x, z) - .1, c = { x, z, yaw }, W = (HOUSE.w / 2 + HOUSE.over) * k, D = (HOUSE.d / 2 + HOUSE.over) * k; return { r: hypot(W, D), x, z, ridge: y + (HOUSE.h + HOUSE.rise) * k, y(px, pz) { const [u, v] = turned(px, pz, c); return abs(u) > W || abs(v) > D ? -99 : y + (HOUSE.h + lerp(HOUSE.rise, -HOUSE.low, abs(v) / D)) * k; } }; });
 export const ridge = i => roofs[i].ridge;
@@ -24,5 +24,5 @@ export function block({ x, z, yaw = 0, w, d, y0, y1 }) {
   return { f, normal, free: p => f(p.x, p.y, p.z), snap(p) { let [px, py, pz] = p.isVector3 ? [p.x, p.y, p.z] : p; for (let i = 0; i < 6; i++) { const e = f(px, py, pz); if (abs(e) < .003) break; const n = normal(px, py, pz); px -= n[0] * e; py -= n[1] * e; pz -= n[2] * e; } return [px, py, pz]; } };
 }
 // the ship that brings the hero: comes in from the left, lies at the end of the pier for a while and backs out again. t: seconds since the run began
-export const SHIP = { s: 1.12, x0: -38, x1: -19.6, z: -29.45, in: 4.4, wait: 13, out: 12, stand: 4.35, deck: 1.39 };
+export const SHIP = { s: 1.12, x0: -31, x1: -19.6, z: -29.45, in: 2.1, wait: 13, out: 12, stand: 4.35, deck: 1.39 };
 export function shipAt(t, out = V()) { const S = SHIP, k = clamp(t / S.in), a = 1 - (1 - k) ** 1.7, b = clamp((t - S.wait) / S.out), c = b * b * (3 - 2 * b); return out.set(lerp(S.x0, S.x1, a) + (S.x0 - S.x1) * c, .12 + .07 * sin(t * 1.3), S.z); }

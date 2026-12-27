@@ -3,12 +3,12 @@
 import { lerp, clamp, smooth } from './shapes.js';
 import { land } from './land.js';
 import { stageAt } from './route.js';
-export const VIEW = { fov: 50, yaw: -.2, wide: 32.5, high: .56, low: .17, start: .5 };
+export const VIEW = { fov: 50, yaw: -.2, wide: 34, high: .56, low: .17, start: .5 };
 export const pitchAt = tilt => lerp(VIEW.high, VIEW.low, tilt);
 // the lower the view, the closer it comes, so that the statue towers over the land
 export const nearer = tilt => lerp(1, .83, smooth(0, .55, tilt));
 // where each building stage is looked at (height), and how much of the land beside it is in the picture
-const F = { foot: [2, 1], shin: [2.4, 1], knee: [3.4, 1.02], lap: [4, 1.04], waist: [4.6, 1.06], chest: [5.4, 1.1], arm: [6, 1.12], head: [7, 1.16], whole: [7.6, 1.2] };
+const F = { foot: [.6, 1], shin: [1, 1], knee: [2, 1.02], lap: [2.6, 1.03], waist: [3.2, 1.05], chest: [4, 1.07], arm: [4.6, 1.09], head: [5.6, 1.12], whole: [6.2, 1.15] };
 export const frameFor = tier => { const [y, w] = F[stageAt(tier).id]; return { w: w * VIEW.wide, y, x: 1.5, z: VIEW.z ?? 0 }; };
 // the places of this world, in the order they are visited. They can lie in any direction. room: how far the finger can scroll over the land (left, right, back, front)
 export const STOPS = [{ name: 'The giant statue', room: [-15, 23, -44, 5] }, { name: 'The sealed gate', frame: { w: 33, y: 0, x: 66, z: -1 }, room: [-20, 20, -24, 6] }];
