@@ -27,6 +27,8 @@ Working notes for whoever continues. The player's wishes come first; tick things
 7. [x] Polish of the first route: no jerks between moves, feet step instead of sliding, backflip facing the enemy, straight arms on the rope, open stride in leaps, coins lie on slopes, standing lightning from tier 24. enemies walk where they go, the captain is pinned to the ground and stood on. `tests/smooth.cjs` measures every frame of hero and enemies
 8. [ ] After playing the first route: two more routes, other weapons, something to do after the last tier
 
+- **Reserved for later stages (the player's words):** no sphinx and no Medusa anywhere in the first obstacle, not even as decoration; they come as stages of their own.
+
 ## Animation sources (free for any use, CC0)
 - Quaternius, Universal Animation Library 1 and 2 (opengameart.org/content/universal-animation-library, …-2): running, sneaking, sliding, rolling, sword, shield, hits, the body itself
 - KayKit Character Animations by Kay Lousberg (npm package @nice2dev/assets-3d-games, files/kaykit-animations): two-handed stabs, spins, kick, bow; a second skeleton for big heavy fighters
