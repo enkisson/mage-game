@@ -1,6 +1,6 @@
 // Where the hero goes at each building stage of the colossus. All points are rough: moves.js puts hands and feet on the real stone.
 import { touch, STAGES } from './sculpt.js';
-import { land, stepAt, LOWER } from './land.js';
+import { land, stepAt, LOWER, NEXT } from './land.js';
 import { Plan } from './moves.js';
 export const HAY = [-8.3, LOWER + 1.35, 16.0], CRATE = { x: -2.6, z: 17.1, w: 1.5, d: .9, h: .95 };
 export const stageAt = tier => STAGES.filter(s => s.tier <= tier).at(-1);
@@ -38,9 +38,12 @@ const DOWN = {
 };
 export { UP, thigh };
 export function route(tier, { crate = false } = {}) {
-  const stage = stageAt(tier), P = place(stage), start = [-6.3, LOWER, 16.7], p = new Plan(P, start, [1, 0, .1]); p.moving = true;
-  if (crate) { p.run([[CRATE.x - 1.6, 17.05]], 'trail', { go: true }); p.vault([CRATE.x, LOWER + CRATE.h, CRATE.z], [CRATE.x + 1.7, LOWER, 17.0], 'crates'); p.run([[2.6, 16.2], [6.4, 15.2, -6.2], [9.0, 12.2, -4.9], [9.5, 8.6, -2.9], [8.6, 5.4, -.9], [7.0, 4.6, 0], [4.8, 6.4, 0], [.6, 7.1, 0], [-1.9, 7.1, 0]], 'stairs', { go: true }); }
-  else p.run([[-2, 17.1], [2.6, 16.2], [6.4, 15.2, -6.2], [9.0, 12.2, -4.9], [9.5, 8.6, -2.9], [8.6, 5.4, -.9], [7.0, 4.6, 0], [4.8, 6.4, 0], [.6, 7.1, 0], [-1.9, 7.1, 0]], 'stairs', { go: true });
+  const stage = stageAt(tier), P = place(stage), down = [-6.1, LOWER, 17.1], IN = [[-16, 15], [-11.6, 17.4], [-7.8, 18.1]], p = new Plan(P, [-25, LOWER, 12.8], [1, 0, .2]); p.moving = true;
+  if (crate) { p.run([...IN, [CRATE.x - 1.6, 17.05]], 'trail', { go: true }); p.vault([CRATE.x, LOWER + CRATE.h, CRATE.z], [CRATE.x + 1.7, LOWER, 17.0], 'crates'); p.run([[2.6, 16.2], [6.4, 15.2, -6.2], [9.0, 12.2, -4.9], [9.5, 8.6, -2.9], [8.6, 5.4, -.9], [7.0, 4.6, 0], [4.8, 6.4, 0], [.6, 7.1, 0], [-1.9, 7.1, 0]], 'stairs', { go: true }); }
+  else p.run([...IN, [-4.2, 17.1], [-2, 17.1], [2.6, 16.2], [6.4, 15.2, -6.2], [9.0, 12.2, -4.9], [9.5, 8.6, -2.9], [8.6, 5.4, -.9], [7.0, 4.6, 0], [4.8, 6.4, 0], [.6, 7.1, 0], [-1.9, 7.1, 0]], 'stairs', { go: true });
   p.jump([-3.9, 1.0, 6.1], 'foot', { high: .45, go: true, wind: false }).run([[-3.55, 5.6, 1.5]], 'foot', { speed: 2.4 });
-  UP[stage.id](p); p.sync('view', [-.35, 0, 1]); DOWN[stage.id]?.(p); p.dive(HAY, 'leap').rise(HAY, start, 'hay'); p.stage = stage; return p.finish();
+  UP[stage.id](p); p.sync('view', [-.35, 0, 1]); DOWN[stage.id]?.(p); p.dive(HAY, 'leap').rise(HAY, down, 'hay'); p.moving = true; if (crate) { p.run([[CRATE.x - 1.6, 17.05]], 'way on', { go: true }); p.vault([CRATE.x, LOWER + CRATE.h, CRATE.z], [CRATE.x + 1.7, LOWER, 17.0], 'crates'); } p.run([[2.6, 16.3], [6.2, 16.6], [10.4, 15.6], [15.4, 12.6], [22, 10.4], [28, 10.8]], 'way on', { go: true }); p.stage = stage; return p.finish(true);
 }
+
+// the next place: in from the left, up to the sealed gate for a look, and on to the right
+export function visit() { const P = { ground: (x, z) => land(x, z) }, p = new Plan(P, [36, LOWER, 12.2], [1, 0, .1]); p.moving = true; p.run([[44, 13.6], [54, 14], [61, 11], [65.6, 4], [66.4, -2.6]], 'road', { go: false }); p.sync('gate', [.1, 0, -1], 3.6); p.events = []; p.run([[70, 1.5], [74, 9], [82, 12.8], [96, 11]], 'way on', { go: true }); return p.finish(true); }
