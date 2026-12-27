@@ -52,13 +52,13 @@ const foe = (p, name, x, z, y, face, o = {}) => new Foe(p, { post: [x, z], y, fa
 function harbour(p) {
   const stand = (t, o) => { shipAt(t, o); o.x += SHIP.stand * SHIP.s; o.y += SEA + SHIP.deck * SHIP.s; return o; }; p.dir.set(1, 0, 0);
   p.ride(stand, 3.5, 'idle', 'ship', { hold: (o, k) => p.plant(o, 1), mould: (q, k, t) => q.turn(1, .05 * Math.sin(t * 1.3)) }); p.ride(stand, .4, 'crouch', 'ship', {});
-  const back = [[25.4, -35.4], [23, -31.6], [15, -33.4], [8, -34.2], [2, -32.8]], a = foe(p, 'pier', -5.2, -29.5, L - 1.2, [1, 0, .1], { from: [...back, [-1.6, -30.2]], born: 46 }), b = foe(p, 'pier', -1.0, -31.4, L, [.6, 0, -1], { from: back, born: 44 });
-  p.jump([-10.7, -7.88, -29.5], 'pier', { high: .9, go: true, wind: false }); S.thrust(p, a); p.jump([-3.4, L, -30.2], 'shore', { high: .3, go: true }); const T = S.cut(p, b); alert(b, T - .5); return p; }
+  const back = [[25.4, -35.4], [23, -31.6], [15, -33.4], [8, -34.2], [2, -32.8]], a = foe(p, 'pier', -5.2, -29.5, L - 1.2, [1, 0, .1], { from: [...back, [-1.6, -30.2]], born: 46 }), b = foe(p, 'pier', -.9, -29.6, -3, [.8, 0, -.7], { from: back, born: 44 });
+  p.jump([-10.7, -7.88, -29.5], 'pier', { high: .9, go: true, wind: false }); S.thrust(p, a); p.jump([-3.5, L, -30.7], 'shore', { high: .3, go: true }); const T = S.cut(p, b); alert(b, T - .5); return p; }
 // through the bushes to the camp gate: one from behind, one with a throw, the third comes running
 function camp(p) {
   p.run([[3.4, -33.6], [8.4, -34.5], [14.6, -32.9], [17.0, -31.9]], 'shore', { go: true, speed: 8.4 }); p.run([[19.3, -31]], 'bush', { speed: 2.6, gait: 'sneak', rest: 'crouch' });
   const yard = [[23.6, -37.2], [24.8, -34.6]], a = foe(p, 'camp', 22.7, -31.1, 0, [1, 0, .12], { from: [...yard, [24.4, -31.4]], born: 38, patrol: [25.8, -30.4] }), b = foe(p, 'camp', 29.0, -31.9, 0, [-.2, 0, 1], { from: [...yard, [27.2, -32.6]], born: 41 }), c = foe(p, 'camp', 25.2, -35.6, 0, [-.2, 0, 1], { from: [[23, -38], [24, -36.8]], born: 44, wait: 'guard' });
-  p.act('crouch', { name: 'hide', part: 'bush', d: 1.3, face: [1, 0, -.05], fade: .3 }); S.ambush(p, a); const w = S.spearAt(p, b); p.run([[24.4, -31.2]], 'camp', { go: true }); S.fetch(p, w); c.charge(p.time - .7, [[25.6, -33.6], [26.6, -31.6]]); S.parry(p, c); return p; }
+  p.act('crouch', { name: 'hide', part: 'bush', d: 1.3, face: [1, 0, -.05], fade: .3 }); S.ambush(p, a); const w = S.spearAt(p, b); p.run([[24.4, -31.2]], 'camp', { go: true }); S.fetch(p, w); c.charge(p.time - 1.6, [[25.6, -33.6], [26.6, -31.6]]); S.parry(p, c); return p; }
 // up the post, down the rope, over the roofs, and from the last eave onto the guard below
 function village(p) {
   const y = postBase(), n = [Math.sin(POST.yaw), Math.cos(POST.yaw)], at = (d, h) => [POST.x + n[0] * d, h, POST.z + n[1] * d], on = block({ x: POST.x, z: POST.z, yaw: POST.yaw, w: 1.5, d: POST.w + .16, y0: y - 1, y1: y + POST.h + .16 }), f = at(1.75, 0), { a, b } = ROPE();

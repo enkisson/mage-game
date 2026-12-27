@@ -79,7 +79,7 @@ export class Plan {
   // feet find the real ground
   settle(o, h, floor) { if (!floor) return; const r = o.rig, f = LEGS.map(l => r.at(l[2])), g = f.map((p, i) => { const up = p.y - h - REST[B.footL].y * o.size; return (floor(p.x, p.z) - h) * (1 - smooth(.25, .9, up)); }), dy = clamp(Math.min(g[0], g[1]), -.35, .35); o.pose.p.y += dy; r.solve(o.pose); f.forEach((p, i) => { p.y = Math.max(p.y + g[i], floor(p.x, p.z) + REST[B.footL].y * o.size); }); this.legs(o, f); }
   // stands or waits until the clock shows t
-  until(t, clip = 'idle', o = {}) { const d = t - this.time; if (d < .001) return this; const m = this.moves.at(-1); if (d < .15 && m?.name === 'land') { const k = m.d / (m.d + d), fn = m.fn; m.fn = (u, t, o) => fn(u, t * k, o); m.d += d; this.time = t; return this; } // too short for a pose of its own: gets up a little slower
+  until(t, clip = 'idle', o = {}) { const d = t - this.time; if (d < .001) return this; const m = this.moves.at(-1); if (m && (d < .15 && m.name === 'land' || d < .06)) { const k = m.d / (m.d + d), fn = m.fn; m.fn = (u, t, o) => fn(u, t * k, o); m.d += d; this.time = t; return this; } // too short for a pose of its own: gets up a little slower
     return this.act(clip, { d, name: 'wait', part: 'wait', fade: .3, ...o }); }
 
   // a leap over a gap or up to a ledge. flip: turns in the air (-1 back, 1 forward). high: how far above the higher end

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { V, clamp, lerp, smooth } from './shapes.js';
 import { B, BIG, CLIPS, Pose, REST } from './rig.js';
+import { land } from './land.js';
 import { Plan, grasp, lunge, lungeRate, near, yawOf } from './moves.js';
 const v0 = V(), v1 = V(), q0 = new THREE.Quaternion(), flat = (a, b) => V(b.x - a.x, 0, b.z - a.z);
 export const REACH = { spear: 1.5, dory: 1.4, hammer: .86, sword: .6 };
@@ -14,7 +15,7 @@ export const shaft = keys => (o, k, t, { yaw }) => {
 // An enemy: comes from `from`, waits at `post` looking along `face`, and is beaten when the script says so
 export class Foe {
   constructor(p, { kit = 'guard', right = 'dory', left = 'shield', size = 1, post, face = [0, 0, 1], y, from = null, born = 0, wait = 'idle', patrol = null, name = kit, stance = 'guard', gait, march = 2.9, still = false }) {
-    Object.assign(this, { p, kit, right, left, size, still, wait, patrol, born, name, from, stance, gait, march }); this.at = V(post[0], 0, post[1]); this.at.y = p.place.ground(post[0], post[1], y ?? 2); this.dir = V(...face).setY(0).normalize(); this.post = this.at.clone(); this.script = []; this.end = null; p.foes.push(this); }
+    Object.assign(this, { p, kit, right, left, size, still, wait, patrol, born, name, from, stance, gait, march }); this.at = V(post[0], 0, post[1]); this.at.y = p.place.ground(post[0], post[1], y ?? 2); if (this.at.y < -50) throw new Error(`${name} has no ground under the post ${post.join(', ')}`); this.dir = V(...face).setY(0).normalize(); this.post = this.at.clone(); this.script = []; this.end = null; p.foes.push(this); }
   // from this moment of the run on he does what fn says. at: where he has to stand by then
   then(t, fn) { this.script.push([t, fn]); return this; }
   // sees the hero and runs at them: from time t on along the points; he has arrived when he is needed
@@ -22,11 +23,11 @@ export class Foe {
   // bursts into coins. push: which way they fly
   burst(t, push = null, n = 26) { this.end = t; this.p.events.push({ t, kind: 'coins', foe: this, push, n }); return this; }
   finish(T) {
-    this.T = T; const born = this.born, here = t => ((t - born) % T + T) % T, first = this.script.length ? here(this.script[0][0]) : T, post = this.post, a = this.from ? this.from[0] : [post.x - this.dir.x * .01, post.z - this.dir.z * .01], f = this.f = new Plan(this.p.place, [a[0], a[2] ?? post.y, a[1]], this.dir.toArray(), { size: this.size, gear: 'none' });
-    if (this.from) { f.run([...this.from.slice(1), [post.x, post.z, post.y]], 'march', { speed: this.march, ...(this.gait ? { gait: this.gait } : {}) }); if (f.time > first) throw new Error(`${this.name} comes back too late (${f.time.toFixed(1)} s, wanted after ${first.toFixed(1)} s)`); } f.at.copy(post); f.moving = false; const look = this.dir.toArray();
+    this.T = T; const born = this.born, here = t => ((t - born) % T + T) % T, first = this.script.length ? here(this.script[0][0]) : T, post = this.post, a = this.from ? this.from[0] : [post.x - this.dir.x * .01, post.z - this.dir.z * .01], f = this.f = new Plan(this.p.place, [a[0], a[2] ?? (this.from ? land(a[0], a[1]) : post.y), a[1]], this.dir.toArray(), { size: this.size, gear: 'none' });
+    if (this.from) { if (f.at.y < -50) throw new Error(`${this.name} starts below the ground at ${a.join(', ')}`); f.run([...this.from.slice(1), [post.x, post.z, post.y]], 'march', { speed: this.march, ...(this.gait ? { gait: this.gait } : {}) }); if (f.time > first) throw new Error(`${this.name} comes back too late (${f.time.toFixed(1)} s, wanted after ${first.toFixed(1)} s)`); } f.at.copy(post); f.moving = false; const look = this.dir.toArray();
     if (this.patrol) { const Q = V(this.patrol[0], 0, this.patrol[1]), l = Q.distanceTo(V(post.x, 0, post.z)), leg = l / 1.5 + .4, n = Math.max(0, Math.floor((first - f.time) / (2 * leg + 2.4))), rest = n ? (first - f.time - n * 2 * leg) / (2 * n) : 0, far = flat(post, Q).normalize(); for (let i = 0; i < n; i++) { f.act('look', { d: rest, part: 'post', fade: .4, face: look }); f.run([[Q.x, Q.z]], 'post', { speed: 1.5 }); f.act(this.wait, { d: rest, part: 'post', fade: .4, face: far.toArray() }); f.run([[post.x, post.z, post.y]], 'post', { speed: 1.5 }); } }
     if (first > f.time) f.act(this.wait, { d: first - f.time, part: 'post', fade: this.still ? .9 : .4, face: look, ...(this.still ? { from: .4, speed: 1e-6 } : {}) });
-    for (const [t, fn] of this.script) { const w = here(t), m = f.moves.at(-1); if (f.time > w + .02 && w > m.t + .05) { const d = m.d, was = m.fn; m.fn = (k, u, o) => was(clamp(u / d), u, o); m.d = w - m.t; f.time = w; } f.until(w, this.stance, { fade: .2 }); fn(f); } f.act_.gear = 'none'; f.finish(true); this.last = this.end === null ? T : here(this.end); if (this.end !== null && this.last > f.time + .02) { /* he stays as he is until he bursts */ } return this; }
+    for (const [t, fn] of this.script) { const w = here(t), m = f.moves.at(-1); if (f.time > w + .02 && w > m.t + .05) { if (m.name === 'run' && f.time > w + .2) throw new Error(`${this.name} is still running ${(f.time - w).toFixed(1)} s after he should have arrived`); const d = m.d, was = m.fn; m.fn = (k, u, o) => was(clamp(u / d), u, o); m.d = w - m.t; f.time = w; } f.until(w, this.stance, { fade: .2 }); fn(f); } f.act_.gear = 'none'; f.finish(true); this.last = this.end === null ? T : here(this.end); if (this.end !== null && this.last > f.time + .02) { /* he stays as he is until he bursts */ } return this; }
   // is he there at this time of the run, and how does he stand
   pose(t, o) { const u = ((t - this.born) % this.T + this.T) % this.T; if (u >= this.last) return null; return this.f.pose(Math.min(u, this.f.time - 1e-3), o); }
 }
@@ -44,7 +45,7 @@ export function strike(p, foe, clip, { hit, from = 0, till, speed = 1, via = nul
   const T = p.time + k * ((till ?? c.d) - from) / speed; p.act(clip, { ...opt, to }); if (face) p.dir.set(...face).normalize(); p.events.push({ t: T, kind: 'hit', foe, height }); return T; }
 // how the beaten enemy goes: thrown back, knocked over, or doubled up. Coins come out while he is still in the air or falling
 // he sees the hero coming: turns and raises his shield
-export const alert = (foe, t, clip = 'guard') => foe.then(t, f => { const d = flat(f.at, foe.p.ghost(t)); f.act(clip, { d: .01, face: d.toArray(), fade: .18 }); });
+export const alert = (foe, t, clip = 'guard') => foe.then(t, f => { const d = flat(f.at, foe.p.ghost(t)); f.act(clip, { d: .32, face: d.toArray(), fade: .22 }); });
 export function beaten(foe, T, how = 'stab', { dir, after, coins = 26 } = {}) {
   const d = dir ? V(...dir).setY(0).normalize() : flat(foe.p.at, foe.at).normalize(), back = d.clone().negate().toArray();
   if (how === 'fly') { foe.then(T, f => { f.dir.set(...back); f.act('knock', { from: .06, d: .62, face: back, fade: .05, part: 'beaten' }); }); return foe.burst(T + (after ?? .34), d.clone().multiplyScalar(7), coins); }
