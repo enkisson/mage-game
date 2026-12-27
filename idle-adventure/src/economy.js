@@ -25,5 +25,6 @@ export function mend(o, inner) { if (!o || typeof o !== 'object' || o.v !== 1) r
 export const further = (a, b) => index(a.tier, a.n) - index(b.tier, b.n) || a.coins - b.coins;
 const U = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx'];
 export const fmt = x => { x = Math.floor(x); if (x < 10000) return x.toLocaleString('en-US'); let i = 0; while (x >= 999.5 && i < U.length - 1) { x /= 1000; i++; } return (x < 9.995 ? x.toFixed(2) : x < 99.95 ? x.toFixed(1) : Math.round(x)) + U[i]; };
+export const short = x => fmt(x).replace(/\.0+(?=\D)|(\.\d*?[1-9])0+(?=\D)/, '$1'); // 36K for a price; the purse keeps its places, so that it does not jump about
 export const wait = s => s < 60 ? Math.max(1, Math.ceil(s)) + ' s' : s < 5400 ? Math.ceil(s / 60) + ' min' : (s / 3600).toFixed(1) + ' h';
 if (TIERS.length !== MIN.length + 1) throw new Error('every tier needs a length');
