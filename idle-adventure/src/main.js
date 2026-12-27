@@ -6,6 +6,7 @@ import { setView, frameFor, along, LIMIT, VIEW, STOPS, pitchAt, nearer } from '.
 import { TIERS, LAST, next } from './tiers.js';
 import * as E from './economy.js';
 import { sound } from './sound.js';
+import { unpackMotion } from './rig.js';
 import table from './models.json';
 const $ = id => document.getElementById(id), KEY = 'idle-adventure', TEST = !!window.__test, calm = matchMedia('(prefers-reduced-motion:reduce)').matches; let S, W, r, cam, frame, goal, runT = 0, last = 0, ready = false, dirty = true, panel = 150;
 const view = { zoom: 1, x: 0, y: 0, tilt: VIEW.start }, to = { ...view };
@@ -13,7 +14,8 @@ const view = { zoom: 1, x: 0, y: 0, tilt: VIEW.start }, to = { ...view };
 // ---- loading
 const shot = {}, trip = { from: 0, to: 0, t: 1 }, ease = k => k * k * k * (k * (k * 6 - 15) + 10), look = () => { setView(cam, along(frame, trip.from, trip.to, ease(Math.min(1, trip.t)), shot), view, innerWidth, innerHeight, panel); W.light.at(shot.x - frame.x, shot.z - frame.z); };
 const until = ms => new Promise(f => setTimeout(f, ms)), bar = k => { $('bar').firstChild.style.transform = `scaleX(${k})`; };
-async function unpack() { const t = $('models').textContent, z = Uint8Array.from(atob(t), c => c.charCodeAt(0)), b = await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); $('models').remove();
+const wide = async id => { const z = Uint8Array.from(atob($(id).textContent), c => c.charCodeAt(0)); $(id).remove(); return new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); };
+async function unpack() { const [b, m] = await Promise.all([wide('models'), wide('motion')]); unpackMotion(m);
   for (const m of Object.values(table)) { const p = new Uint16Array(b, m.p, m.v * 3), i = m.big ? new Uint32Array(b, m.i, m.n) : new Uint16Array(b, m.i, m.n); for (let k = 3; k < p.length; k++) p[k] += p[k - 3]; for (let k = 1; k < i.length; k++) i[k] += i[k - 1]; } return b; }
 async function boot(hot) {
   S = E.mend(hot?.S) || read() || E.fresh(); sound.on = S.sound; await document.fonts?.ready; await until(30);
