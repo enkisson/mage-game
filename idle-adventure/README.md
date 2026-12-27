@@ -14,6 +14,7 @@ The first world is ancient Greece, and its first obstacle is a giant statue that
 | `src/view.js` | The fixed high view, the stops of the world and the glide between them |
 | `src/land.js`, `src/things.js`, `src/look.js` | Land, buildings and objects, materials, light and water |
 | `src/moves.js`, `src/route.js`, `src/hero.js` | How the hero moves, where the route goes, the hero's body and cape |
+| `src/shows.js`, `src/effects.js` | What happens at the big upgrades; sparks, dust, coins, rings |
 | `src/world.js`, `src/main.js` | Puts the scene together; touch, buttons, saving |
 | `tools/` | Bakes the statue models |
 

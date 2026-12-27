@@ -21,8 +21,8 @@ Working notes for whoever continues. The player's wishes come first; tick things
 1. [x] Bugs from the review, two-finger tilt, sky, haze
 2. [x] Jointed hero playing recorded movement (blended, feet and hands locked to the ground and stone); guards use the same
 3. [x] First route with fights, elite, lookout, dive
-4. [ ] Shows for the big upgrades: head lifted (18), lightning (22), awakening (30), stone grows, ships sail in (14), then the rest. Holding the button waits for them. New things show their name. Thunder once a run
-5. [ ] Light for each stage: dawn, morning, golden afternoon, red dusk, storm
+4. [x] Shows for the big upgrades: head lifted (18), lightning (22), awakening (30), stone grows, ships sail in (14), then the rest. Holding the button waits for them. New things show their name. Thunder once a run
+5. [x] Light for each stage: dawn, morning, golden afternoon, red dusk, storm
 6. [ ] Two more routes, other weapons, secret endings, something to do after the last tier
 
 ## Animation sources (free for any use, CC0)

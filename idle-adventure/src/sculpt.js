@@ -121,7 +121,7 @@ function shawl(x, y, z) {
 }
 // Which parts stand at each building stage, and how high the work has come
 export const STAGES = [
-  { id: 'foot', tier: 1, top: 1.35, parts: 'A' }, { id: 'shin', tier: 3, top: 3.1, parts: 'A' }, { id: 'knee', tier: 5, top: 5.6, parts: 'AB', cut: x => x > -.75 ? 2.3 : 9 },
+  { id: 'foot', tier: 1, top: 1.35, parts: 'A' }, { id: 'shin', tier: 3, top: 3.1, parts: 'A', cut: (x, y, z) => x > -1.3 && z < 1.76 ? 2.3 : 9 }, { id: 'knee', tier: 5, top: 5.6, parts: 'AB', cut: x => x > -.75 ? 2.3 : 9 },
   { id: 'lap', tier: 8, top: 4.75, parts: 'ABTR' }, { id: 'waist', tier: 10, top: 5.75, parts: 'ABTR' }, { id: 'chest', tier: 12, top: 7.3, parts: 'ABTRC' },
   { id: 'arm', tier: 15, top: 8.0, parts: 'ABTRCS' }, { id: 'head', tier: 18, top: 20, parts: 'ABTRCSH' }, { id: 'whole', tier: 20, top: 20, parts: 'ABTRCSHD' },
 ];
