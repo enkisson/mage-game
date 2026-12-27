@@ -2,17 +2,17 @@
 import { TIERS, LAST } from './tiers.js';
 export const STEPS = 5, AWAY = 8 * 3600; // purchases per tier; the hero keeps earning for up to 8 hours alone
 // how many minutes of earning a whole tier costs
-const MIN = [.7, 1.5, 3, 5, 8, 13, 20, 32, 48, 70, 95, 120, 150, 180, 205, 225, 240, 250, 260, 270, 280, 290, 300, 305, 310, 315, 320, 325, 330];
+const MIN = [.7, 1.5, 3, 6, 11, 18, 26, 36, 48, 70, 95, 120, 150, 180, 205, 225, 240, 250, 260, 270, 280, 290, 300, 305, 310, 315, 320, 325, 330];
 export const index = (tier, n) => (tier - 1) * STEPS + n;
 export const rate = (tier, n) => 60 * 1.097 ** index(tier, n); // drachmas per minute
 const nice = x => { if (x < 20) return Math.max(1, Math.round(x)); const p = 10 ** (Math.floor(Math.log10(x)) - 1); return Math.round(x / p) * p; };
-export const price = (tier, n) => tier >= LAST ? Infinity : nice(rate(tier, n) * MIN[tier - 1] * (n < STEPS - 1 ? .17 : .32));
+export const price = (tier, n) => tier >= LAST ? Infinity : nice(rate(tier, n) * MIN[tier - 1] * (n < STEPS - 1 ? .19 : .24));
 export const FAST = 100; // what the test mode earns, times
-export const fresh = (fast = false) => ({ v: 1, tier: 1, n: 0, coins: 6, runs: 0, at: 0, fast, sound: true, tilt: .6, extra: 0, rest: null });
+export const fresh = (fast = false) => ({ v: 1, tier: 1, n: 0, coins: 7, runs: 0, at: 0, fast, sound: true, tilt: .6, extra: 0, rest: null });
 export const buy = s => { const c = price(s.tier, s.n); if (s.coins < c) return null; s.coins -= c; if (s.n < STEPS - 1) { s.n++; return 'piece'; } s.tier++; s.n = 0; return 'tier'; };
 export const away = (s, seconds) => Math.floor(rate(s.tier, s.n) / 60 * Math.min(AWAY, Math.max(0, seconds)) * (s.fast ? FAST : 1));
 // Coming back pays a part of it at once. The rest comes with the next runs, so a visit goes on having something to buy
-export const PILE = .3, HAUL = .25;
+export const PILE = .2, HAUL = .25;
 // what the next run brings of it: most of it soon, and small remains all at once
 export const haul = s => s.extra > rate(s.tier, s.n) * (s.fast ? FAST : 1) * 3 ? s.extra * HAUL : s.extra;
 // The real game and the test game (100 times the drachmas) each keep their own progress: one is played, the other waits in `rest`

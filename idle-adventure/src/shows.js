@@ -8,6 +8,8 @@ const { sin, cos, PI } = Math, W = ([x, y, z]) => V(x * SCALE, y * SCALE, z * SC
 // back: goes a little too far and returns
 const back = (k, s = 1.4) => 1 + (s + 1) * (k - 1) ** 3 + s * (k - 1) ** 2;
 
+// a voice of its own for the big steps that have no show of their own
+const VOICE = { 2: 'chisel', 3: 'harp', 5: 'bell', 6: 'drums', 7: 'harp', 8: 'chisel', 10: 'drums', 11: 'horn', 12: 'choir', 15: 'harp', 16: 'bell', 19: 'chisel', 20: 'choir', 23: 'drums' };
 export class Shows {
   constructor(world) { this.w = world; this.list = []; this.left = 0; this.rate = 0; }
   // f gets 0…1 between t0 and t0 + d; end is called once
@@ -45,7 +47,7 @@ export class Shows {
     if (grown && tier !== 18) this.stone(old, now, tier === 15 ? { way: [0, -1, 0], from: -17.4, to: -6.4 } : tier === 20 ? { from: 11, to: 25 } : { from: Math.max(-1, old.top * SCALE - 7), to: now.top * SCALE + 1.4 });
     if (w.D.ships > ships) this.fleet(ships, w.D.ships);
     const f = this['t' + tier]; if (f) f.call(this, w); else if (fresh.length) { this.sound(.1, 'build'); this.sound(.75, 'thud'); this.sound(1.35, 'thud'); this.sound(1.6, 'boom', .5); }
-    if ([2, 6, 10, 16, 23].includes(tier)) this.men(this.left - .3); }
+    const voice = VOICE[tier]; if (voice) this.sound(grown ? 2.35 : 1.75, voice, .85); if ([2, 6, 10, 16, 23].includes(tier)) this.men(this.left - .3); }
   // new ships come over the water, each on its own course
   fleet(a, b) { const w = this.w, d = 4.6, was = this.left; w.sailing = { a, k: 0 }; this.add(0, d, k => { w.sailing.k = k * d; }, () => { w.sailing = null; }); if (b - a > 4) { this.sound(.1, 'horn'); this.sound(1.5, 'horn', .7); } else this.left = was; }
   t4() { this.sound(.1, 'horn'); this.sound(.5, 'build'); this.men(1.6); }

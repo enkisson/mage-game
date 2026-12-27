@@ -46,15 +46,15 @@ const DOWN = {
 export { UP, thigh };
 
 // ---- the way in
-const L = LOWER, EAST = [[31, 11], [22, 10.4], [15.4, 12.6], [10.4, 15.3], [6.2, 16.5]], STAIRS = [[6.6, 15.1, -6.2], [9.0, 12.2, -4.9], [9.5, 8.6, -2.9], [8.6, 5.4, -.9], [7.0, 4.6, 0]], CLIFF = [[8.9, 13.2, -5.2], ...STAIRS.slice(1)];
+const L = LOWER, EAST = [[31, 11], [22, 10.4], [15.4, 12.6], [10.4, 15.9], [6.4, 17.0]], STAIRS = [[6.6, 15.1, -6.2], [9.0, 12.2, -4.9], [9.5, 8.6, -2.9], [8.6, 5.4, -.9], [7.0, 4.6, 0]], CLIFF = [[8.9, 13.2, -5.2], ...STAIRS.slice(1)];
 const foe = (p, name, x, z, y, face, o = {}) => new Foe(p, { post: [x, z], y, face, name, ...o });
 // by ship to the pier, where the first guard looks the other way; then along the shore behind the statue, and the second one turns round too late right where the hero comes out again
 function harbour(p, rank) {
   const stand = (t, o) => { shipAt(t, o); o.x += SHIP.stand * SHIP.s; o.y += SEA + SHIP.deck * SHIP.s; return o; }; p.dir.set(1, 0, 0);
-  p.ride(stand, 1.2, 'idle', 'ship', { hold: (o, k) => p.plant(o, 1), mould: (q, k, t) => q.turn(1, .05 * Math.sin(t * 1.3)) }); p.ride(stand, .35, 'crouch', 'ship', {});
+  p.ride(stand, .7, 'idle', 'ship', { hold: (o, k) => p.plant(o, 1), mould: (q, k, t) => q.turn(1, .05 * Math.sin(t * 1.3)) }); p.ride(stand, .35, 'crouch', 'ship', {});
   const back = [[25.4, -35.4], [23, -31.6], [16.6, -32.6]], a = foe(p, 'pier', -8.4, -29.5, PIER.y + .4, [1, 0, .1], { from: [...back, [8.4, -34.2], [2.6, -33.2], [-2.9, -30.7], [-5.2, -29.7]], born: 38 }), b = foe(p, 'shore', 17.9, -32.1, 0, [.9, 0, .4], { from: back.slice(0, 2), born: 44 });
   p.jump([-11, PIER.y, -29.5], 'pier', { high: .9, go: true, wind: false }); (rank > 6 ? S.kick : S.thrust)(p, a, { pace: 7 });
-  p.run([[-6.7, -29.6, PIER.y]], 'pier', { go: true, speed: 7.4 }).jump([-2.9, L, -30.7], 'shore', { high: .5, go: true }); const T = S.cut(p, b, { via: [[2.6, -33.4], [8.4, -34.4]], pace: 8.6 }); alert(b, T - .5, .3); return p; }
+  p.run([[-6.7, -29.6, PIER.y]], 'pier', { go: true, speed: 7.4 }).jump([-2.9, L, -30.7], 'shore', { high: .5, go: true }); const T = S.cut(p, b, { via: [[2.6, -33.4], [8.4, -34.4]], pace: 9 }); alert(b, T - .5, .3); return p; }
 // through the bushes to the camp gate: one from behind, one with a throw, the third comes running
 function camp(p) {
    p.run([[19.3, -31]], 'bush', { speed: 2.6, gait: 'sneak', rest: 'crouch' });
@@ -66,13 +66,13 @@ function village(p, rank) {
   p.run([[f[0] - .6, f[2] + .7], [f[0], f[2]]], 'post', { speed: 5.4 }); p.climb([at(.95, y + 1.5), at(.95, y + 4), at(.95, y + POST.h - .55)], 'post', { on, speed: 3.6 }).topout([POST.x, y + POST.h, POST.z], 'post'); p.act('look', { d: .6, name: 'look', part: 'post', face: [b.x - a.x, 0, b.z - a.z], fade: .25, carry: .5 }); p.sling('back').zip(a, b, 'rope', { speed: 12 }); p.sling('hand');
   const [h0, h1] = [HOUSES[0], HOUSES[1]]; p.jump([h0[0], ridge(0), h0[1] + 1], 'roofs', { high: .15, go: true, wind: false, name: 'let go' }).run([[h0[0], h0[1] + 1.9]], 'roofs', { go: true, speed: 6.2 }).jump([h1[0], ridge(1), h1[1] - 1.7], 'roofs', { high: .5, go: true });
   const v = foe(p, 'road', 14.9, -2.7, -1, [-.3, 0, 1], { from: [[18.3, -5.2, -4.2], [16.2, -5.1]], born: 44 }), w = foe(p, 'road', 13.7, 3.4, -1, [0, 0, -1], { from: [[18.1, .75, -4.2], [15.6, .9]], born: 47 }); p.run([[19.2, -4.4], [18.0, -3.6]], 'roofs', { go: true, speed: 5.4 }); S.drop(p, v, { go: true, high: rank > 5 ? 1.5 : .9, flip: rank > 5 ? 1 : 0 }); const T = S.kick(p, w); alert(w, T - .7); return p; }
-function road(p, far) { p.run(far ? [[17, -31], [15.4, -25], [13.7, -19], [13.7, -8], [13.4, 1.6]] : [[12.9, 5.4]], 'road', { go: true }); return p.run([...(far ? [[12.9, 5.4]] : []), [12.1, 9.8], [11.2, 13.2], [8.6, 15.6], [6.4, 16.3]], 'bank', { go: true }); }
+function road(p, far) { p.run(far ? [[17, -31], [15.4, -25], [13.7, -19], [13.7, -8], [13.4, 1.6]] : [[12.9, 5.4]], 'road', { go: true }); return p.run([...(far ? [[12.9, 5.4]] : []), [12.3, 9.8], [11.6, 13.4], [8.9, 16.4], [6.5, 17.0]], 'bank', { go: true }); }
 // three posts on the path by the water, from right to left. Under the first one's spear, then behind the crates: the second comes for a look, sees nothing and turns away
 function posts(p, rank) {
-  const a = foe(p, 'posts', 2.6, 16.5, L + 1, [1, 0, -.1], { from: EAST, born: 6 }), b = foe(p, 'posts', -6.9, 17.5, L + 1, [.5, 0, 1], { from: [...EAST, [1, 18.3], [-3.6, 18.5]], born: 3.5 }), c = foe(p, 'posts', -9.3, 18.7, L + 1, [-.6, 0, 1], { from: [...EAST, [1, 18.6], [-3, 18.8], [-6.6, 18.9]], born: 1 });
+  const a = foe(p, 'posts', 2.6, 16.5, L + 1, [1, 0, -.1], { from: EAST, born: 6 }), b = foe(p, 'posts', -6.9, 17.5, L + 1, [.5, 0, 1], { from: [...EAST, [1, 18.3], [-3.6, 18.5]], born: 3.5 }), c = foe(p, 'posts', -9.9, 19.1, L + 1, [-.6, 0, 1], { from: [...EAST, [1, 18.6], [-3, 18.8], [-6.6, 18.9]], born: 1 });
   let T = S.slide(p, a); alert(a, T - .7); p.run([[CRATE.x + 1.35, 17.1]], 'crates', { speed: 2.9, gait: 'sneak', rest: 'crouch' }); const t = p.time; p.act('crouch', { name: 'hide', part: 'crates', d: 1.5, face: [-1, 0, 0], fade: .3, mould: (q, k) => { q.p.y -= .1 * Math.sin(Math.min(1, k * 1.6) * Math.PI); q.turn(5, 0, .3 * Math.sin(k * 6)); } });
-  b.then(t - 1.35, f => f.run([[-4.75, 17.35]], 'post', { speed: 1.9 })); b.then(t, f => f.act('look', { d: .85, fade: .25, face: [1, 0, -.05], part: 'post' })); b.then(t + .85, f => f.run([[-6.7, 17.5]], 'post', { speed: 1.9 })); b.at.set(-6.7, b.at.y, 17.5); p.vault([CRATE.x, L + CRATE.h, CRATE.z], [CRATE.x - 1.8, L, 17.5], 'crates'); T = S.kick(p, b); T = (rank > 7 ? S.cut : S.thrust)(p, c); alert(c, T - .55, .2);
-  return p.run([[-10.6, 18.0], [-11.2, 15.0], [-10.2, 10.4], [-10.1, 6.4]], 'cliff', { speed: 6.4 }).climb([[-9.0, -4.9, 4.9], [-8.7, -3, 4.9], [-8.3, -1.2, 4.8]], 'cliff', { speed: 3.7 }).topout([-7.1, .1, 4.8], 'cliff'); }
+  b.then(t - 1.35, f => f.run([[-4.75, 17.35]], 'post', { speed: 1.9 })); b.then(t, f => f.act('look', { d: .85, fade: .25, face: [1, 0, -.05], part: 'post' })); b.then(t + .85, f => f.run([[-6.7, 17.5]], 'post', { speed: 1.9 })); b.at.set(-6.7, b.at.y, 17.5); p.vault([CRATE.x, L + CRATE.h, CRATE.z], [CRATE.x - 1.8, L, 17.5], 'crates'); T = S.kick(p, b); T = S.thrust(p, c, { via: [[-6.7, 18.4]] }); alert(c, T - .55, .2);
+  return p.run([[-10.6, 18.0], [-11.2, 15.0], [-10.4, 10.4], [-10.0, 7.3]], 'cliff', { speed: 7.2, go: true }).climb([[-9.0, -4.6, 4.9], [-8.7, -3, 4.9], [-8.3, -1.2, 4.8]], 'cliff', { speed: 3.9 }).topout([-7.1, .1, 4.8], 'cliff'); }
 // the plaza before there is a captain: one guard, two, or three at once
 function plaza(p, n, left) {
   const born = 1e6, G = [[.6, 6.7], [2.6, 4.7], [4.6, 6.9]].slice(0, n), list = (left ? G : [...G].reverse()).map(([x, z], i) => foe(p, 'plaza', x, z, 1, [left ? -1 : 1, 0, .1 * i], { born, from: CLIFF })); if (left) p.run([[-6.1, 7.2], [-4, 7.9]], 'plaza', { go: true });
@@ -82,7 +82,7 @@ export function route(tier) {
   const stage = stageAt(tier), phase = phaseAt(tier), P = place(stage, tier), full = phase > 1, bow = V(); shipAt(0, bow); const p = new Plan(P, full ? [bow.x + SHIP.stand * SHIP.s, -7.5, SHIP.z] : [-25, L, 12.8], [1, 0, full ? 0 : .2]); p.moving = true; let late;
   const rank = STAGES.indexOf(stage); if (full) { harbour(p, rank); camp(p); if (phase > 2) village(p, rank); road(p, phase < 3); posts(p, rank); }
   else p.run([[-16, 15], [-11.6, 17.4], [-7.8, 18.1], [-4.2, 17.1], [-2, 17.1], [2.6, 16.2], [6.0, 15.4, -6.2]], 'path', { go: true }).run([[9.0, 12.2, -4.9], [9.5, 8.6, -2.9], [8.6, 5.4, -.9], [7.4, 4.8, 0]], 'stairs', { go: true, speed: 5.4 });
-  if (phase >= 4) { p.run([[-6.1, 7.2], [-4, 7.9]], 'plaza', { go: true }); late = [phase === 4 ? S.captain(p, [2.7, 5.5], [-1, 0, .1], { from: CLIFF }) : S.captain(p, [3.6, 6.2], [-1, 0, .06], { from: CLIFF, kit: 'bronze', size: 2, still: true, coins: 150, bubble: phase === 6 })]; } else late = plaza(p, [1, 2, 3, 3][phase], full);
+  if (phase >= 4) { p.run([[-6.1, 7.2], [-4, 7.9]], 'plaza', { go: true }); late = [phase === 4 ? S.captain(p, [2.7, 5.5], [-1, 0, .1], { from: CLIFF }) : S.captain(p, [3.3, 6.0], [-1, 0, .06], { from: CLIFF, kit: 'bronze', size: 2, still: true, coins: 150, bubble: phase === 6 })]; } else late = plaza(p, [1, 2, 3, 3][phase], full);
   p.run([[-.2, 7.0], [-1.9, 7.1]], 'foot', { go: true }).jump([-3.9, 1.0, 6.1], 'foot', { high: .45, go: true, wind: false }).run([[-3.6, 5.95, 1.4]], 'foot', { speed: 2.4 }); for (const f of late) f.born = p.time + 1 + late.indexOf(f) * 1.6;
   UP[stage.id](p); p.sync('view', [-.35, 0, 1]); p.stage = stage; const trunk = fork(p); goOn(p, tier); p.trunk = trunk; return p; }
 // the same run with a secret way down
@@ -93,7 +93,7 @@ function goOn(p, tier, kind) {
   // someone has come to see what the noise was
   const seek = () => { const f = foe(p, 'hay', -4.6, 17.9, L + 1, [-1, 0, -.35], { from: [...EAST, [2, 17.6], [-1.6, 18.7]], wait: 'look', born: 0 }); f.born = born = Math.max(3.5, p.time - 21); return f; }; let born;
   if (kind === 'crane') return SECRET.crane(p).finish(true); if (kind) SECRET[kind](p, seek); else { DOWN[p.stage.id]?.(p); p.dive(HAY, 'leap').rise(HAY, [-6.1, L, 17.1], 'hay', false); S.drop(p, seek(), { high: 1.2, go: true, quiet: true }); }
-  if (phase) { const g = foe(p, 'way on', 12.2, 14.5, L + 1, [-1, 0, .1], { from: EAST.slice(0, 3), born: born + 5 }); if (tier >= 5) { p.run([[CRATE.x - 1.6, 17.05]], 'way on', { go: true }); p.vault([CRATE.x, L + CRATE.h, CRATE.z], [CRATE.x + 1.7, L, 17.0], 'crates'); } const T = (STAGES.indexOf(p.stage) > 4 ? S.whirl : S.thrust)(p, g, { via: [[1.6, 16.8], [5.0, 17]] }); alert(g, T - .8); }
+  if (phase) { const g = foe(p, 'way on', 12.2, 14.5, L + 1, [-1, 0, .1], { from: EAST.slice(0, 3), born: born + 5 }); if (tier >= 5) { p.run([[CRATE.x - 1.6, 17.05]], 'way on', { go: true }); p.vault([CRATE.x, L + CRATE.h, CRATE.z], [CRATE.x + 1.7, L, 17.0], 'crates'); } const T = (STAGES.indexOf(p.stage) > 4 ? S.whirl : S.thrust)(p, g, { via: [[1.6, 16.8], [5.0, 17], [8.2, 16.9]] }); alert(g, T - .8); }
   p.run([...(phase ? [] : [[-2, 17.4], [2.6, 16.5], [6.2, 16.9], [10.4, 15.6]]), [15.4, 12.6], [19.8, 11]], 'way on', { go: true, bend: .04, proud: .16 }); return p.finish(true);
 }
 

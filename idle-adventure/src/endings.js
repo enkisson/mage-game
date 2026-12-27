@@ -70,6 +70,6 @@ function crane(p) {
   const last = P[Math.min(P.length - 1, Math.round(D * 120))], vel = last.q.clone().sub(P[Math.round(D * 120) - 3].q); p.at.copy(last.q); p.dir.copy(vel).setY(0).normalize(); p.moving = true; p.sling('hand'); p.slow(.05, .5, .3);
   // the two on the road. Where there is a village they came back from between the houses; for them others take over later
   const homes = p.foes.filter(f => f.name === 'road'), far = [[31, 11], [22, 10.4], [15.4, 12.6], [12.9, 5.4]], from = homes.length ? [[[18.3, -5.2, -4.2], [16.2, -5.1]], [[18.1, .75, -4.2], [15.6, .9]]] : [far, far], [v, w] = [[post, [-.3, 0, 1]], [[13.7, 3.4], [0, 0, -1]]].map(([post, face], i) => new Foe(p, { post, face, y: -1, name: 'road', from: from[i], born: Math.max(30, p.time - (homes.length ? 16 : 24)) + i * 1.5 }));
-  S.drop(p, v, { go: true, high: .8 }); const T = S.kick(p, w); alert(w, T - .7); homes.forEach((f, i) => { f.born = p.time + i * .8; }); return p.run([[12.9, 5.4], [11.8, 8.6], [11.8, 10.8], [12.8, 12.7], [15.8, 12.7], [22, 10.4], [28, 10.8]], 'way on', { go: true }); }
+  S.drop(p, v, { go: true, high: .8 }); const T = S.kick(p, w, { beside: -.45 }); alert(w, T - .7); homes.forEach((f, i) => { f.born = p.time + i * .8; }); return p.run([[12.9, 5.4], [11.8, 8.6], [11.8, 10.8], [12.8, 12.7], [15.8, 12.7], [22, 10.4], [28, 10.8]], 'way on', { go: true }); }
 
 export const SECRET = { eagle, landing, crane };

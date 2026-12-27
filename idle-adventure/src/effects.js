@@ -41,8 +41,8 @@ export class Effects {
   // a thin grey bubble in which time runs slower
   bubble(at, r, d) { const b = this.ball; b.t = 0; b.d = d; b.r = r; b.m.position.copy(at); }
   // coins out of a body. rig: how it stood; push: direction and speed they are thrown in
-  burst(rig, size, ground, push, n) { this.coins.land = ground; const c = V(), r = this.rand, hips = rig.at(0, V()), heaps = new Map(); for (let i = 0; i < n; i++) { rig.at(1 + (i * 7) % 21, c); c.x += (r() - .5) * .3; c.y += (r() - .3) * .3; c.z += (r() - .5) * .3; const a = r() * TAU, k = 1.1 + r() * 1.9, v = V(sin(a) * k, 3.4 + r() * 4.4, cos(a) * k); if (push) { v.x = v.x * .55 + push.x * (.45 + r() * .7); v.z = v.z * .55 + push.z * (.45 + r() * .7); v.y *= .8; }
-      const y0 = hips.y - .9 * size, h = c.y - y0, t = (v.y + Math.sqrt(Math.max(0, v.y * v.y + 38 * h))) / 19, x = c.x + v.x * t, z = c.z + v.z * t; let g = ground(x, z, c.y + .4); if (g < c.y - 9 || g < -50) g = y0; const key = Math.round(x / .4) + ':' + Math.round(z / .4), lie = heaps.get(key) || 0; heaps.set(key, lie + 1); this.coins.add(c, v, g + lie * .055, .85 + r() * .4, lie * .055); }
+  burst(rig, size, ground, push, n) { this.coins.land = ground; const c = V(), r = this.rand, hips = rig.at(0, V()), heaps = new Map(), far = 1 + .6 * smooth(-6, -26, hips.z); /* the camp lies far back: bigger coins, or nobody sees them */ for (let i = 0; i < n; i++) { rig.at(1 + (i * 7) % 21, c); c.x += (r() - .5) * .3; c.y += (r() - .3) * .3; c.z += (r() - .5) * .3; const a = r() * TAU, k = 1.1 + r() * 1.9, v = V(sin(a) * k, (3.4 + r() * 4.4) * (.7 + .3 * far), cos(a) * k); if (push) { v.x = v.x * .55 + push.x * (.45 + r() * .7); v.z = v.z * .55 + push.z * (.45 + r() * .7); v.y *= .8; }
+      const y0 = hips.y - .9 * size, h = c.y - y0, t = (v.y + Math.sqrt(Math.max(0, v.y * v.y + 38 * h))) / 19, x = c.x + v.x * t, z = c.z + v.z * t; let g = ground(x, z, c.y + .4); if (g < c.y - 9 || g < -50) g = y0; const key = Math.round(x / .4) + ':' + Math.round(z / .4), lie = heaps.get(key) || 0; heaps.set(key, lie + 1); this.coins.add(c, v, g + lie * .055, (.85 + r() * .4) * far, lie * .055); }
     this.hit(rig.at(B.spine2, V()), .95 * Math.sqrt(size), 8); }
   hit(at, size = 1, sparks = 10) { this.flashes.unshift({ p: at.clone(), t: 0, s: size }); this.flashes.length = Math.min(8, this.flashes.length); for (let i = 0; i < sparks; i++) { const a = this.rand() * TAU, k = 3 + this.rand() * 6; this.bits.unshift({ p: at.clone(), v: V(sin(a) * k, 1 + this.rand() * 5, cos(a) * k), t: 0, l: .22 + this.rand() * .3 }); } this.bits.length = Math.min(70, this.bits.length); }
   // a hold breaks off the stone: a few pieces fall past the climber to the ground far below
@@ -53,4 +53,18 @@ export class Effects {
     const g = this.spark.geometry, S = g.attributes.spot; this.bits = this.bits.filter(x => (x.t += dt) < x.l); this.bits.forEach((x, i) => { x.v.y -= 16 * dt; x.p.addScaledVector(x.v, dt); S.setXYZW(i, x.p.x, x.p.y, x.p.z, .3 * (1 - x.t / x.l)); }); S.needsUpdate = true; g.instanceCount = this.bits.length;
     const b = this.ball; b.t += dt; const out = clamp((b.t - b.d) / .22); b.m.visible = b.t < b.d + .22; if (b.m.visible) { const g = 1 - (1 - clamp(b.t / .28)) ** 3; b.m.scale.setScalar(b.r * g * (1 + .25 * out)); b.m.material.uniforms.k.value = 1 - out; b.m.material.uniforms.t.value = b.t; }
     for (const w of this.waves) { w.t += dt; const k = w.t / .55; w.m.visible = k < 1; if (k < 1) { w.m.scale.setScalar(.3 + 4.6 * w.s * (1 - (1 - k) ** 2.4)); w.m.material.uniforms.k.value = (1 - k) ** 1.4 * .85; } } }
+}
+
+// Blocks on the beach for the next step: they pile up as the money comes in, eight make the price
+const PILE = [[-1.95, 0], [-.65, 0], [.65, 0], [1.95, 0], [-1.3, 1], [0, 1], [1.3, 1], [0, 2]];
+export class Stock {
+  constructor(scene, M, at, turn) {
+    const b = new Shape(3); b.box(1.22, .74, .86, '#f1e9da', 'marble', [0, 0, 0], 0, .07); const s = this.mesh = new THREE.InstancedMesh(b.geometry(), M.prop, PILE.length); s.frustumCulled = false; s.castShadow = true; s.receiveShadow = true; s.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.at = at; this.turn = turn; this.k = PILE.map(() => 0); this.was = -1;
+    const w = new Shape(4); for (const z of [-.42, .42]) w.bar([-3.1, .06, z], [3.1, .06, z], .2, '#6b452c', 'wood'); for (let i = -4; i <= 4; i++) w.box(.42, .12, 1.5, i % 2 ? '#8a5f3d' : '#946843', 'wood', [i * .62, .2, 0]); for (const x of [-2.9, 2.9]) for (const z of [-.5, .5]) w.bar([x * .72, -1.1, z], [x * .72, .1, z], .16, '#5c3a24', 'wood'); const f = this.deck = new THREE.Mesh(w.geometry(), M.prop); f.castShadow = f.receiveShadow = true; f.position.copy(at); f.rotation.y = turn; scene.add(s, f); this.update(0, 0);
+  }
+  // full: share of the price that is there already
+  update(dt, full) {
+    const n = Math.floor(clamp(full) * PILE.length + 1e-6), c = Math.cos(this.turn), u = Math.sin(this.turn); let any = this.was < 0; this.was = n;
+    PILE.forEach(([x, row], i) => { const to = i < n ? 1 : 0, k = this.k[i]; if (k === to && !any) return; any = true; this.k[i] = to ? Math.min(1, k + dt * 2.6) : Math.max(0, k - dt * 5); const h = this.k[i], drop = to ? (1 - h) ** 2 * 1.4 + Math.abs(Math.sin(h * 7)) * (1 - h) * .3 : (1 - h) * .9, s = Math.max(.001, smooth(0, .35, h)); q.setFromEuler(e.set(0, this.turn + (i * 37 % 7 - 3) * .025, 0)); m.compose(p.set(this.at.x + x * c, this.at.y + .64 + row * .76 + drop, this.at.z - x * u), q, one.setScalar(s)); this.mesh.setMatrixAt(i, m); }); if (any) this.mesh.instanceMatrix.needsUpdate = true;
+  }
 }
