@@ -1,6 +1,6 @@
 // Materials, light, sky and sea. storm runs from 0 (a golden day) to 1 (Zeus is angry).
 import * as THREE from 'three';
-export const U = { time: { value: 0 }, storm: { value: 0 }, flash: { value: 0 }, awake: { value: 0 }, gilt: { value: 0 }, sun: { value: new THREE.Vector3(.262, .068, -.96).normalize() }, fogNear: { value: new THREE.Color() }, wake: { value: 0 }, sky: { value: null } };
+export const U = { time: { value: 0 }, storm: { value: 0 }, flash: { value: 0 }, awake: { value: 0 }, gilt: { value: 0 }, gold: { value: 0 }, sun: { value: new THREE.Vector3(.262, .068, -.96).normalize() }, fogNear: { value: new THREE.Color() }, wake: { value: 0 }, sky: { value: null } };
 const noiseMap = (() => { // 32 cells, repeating
   const R = 32, d = new Uint16Array(R ** 3); let q = 7; for (let i = 0; i < d.length; i++) { q = Math.imul(q ^ q >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0; d[i] = THREE.DataUtils.toHalfFloat(((q ^ q >>> 13) >>> 0) / 4294967296); }
   const t = new THREE.Data3DTexture(d, R, R, R); t.format = THREE.RedFormat; t.type = THREE.HalfFloatType; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return t; })();
@@ -9,7 +9,7 @@ export const NOISE = `uniform highp sampler3D uNoise;
 float n3(vec3 p){vec3 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return texture(uNoise,(i+f+.5)/32.).r;}
 float fb(vec3 p){return .5*n3(p)+.25*n3(p*2.03+7.)+.125*n3(p*4.1+3.);}`;
 // far things melt into the colour of the air; one rule for everything
-const HAZE = `float hz=1.-exp(-max(0.,length(vWorld-cameraPosition)-70.)*.0042);gl_FragColor.rgb=mix(gl_FragColor.rgb,uHaze,hz*.92);`;
+const HAZE = `float hz=1.-exp(-max(0.,length(vWorld-cameraPosition)-105.)*.0044);gl_FragColor.rgb=mix(gl_FragColor.rgb,uHaze,hz*.92);`;
 const hazed = (m, more) => { m.onBeforeCompile = s => { Object.assign(s.uniforms, { uHaze: U.fogNear, uTime: U.time, uStorm: U.storm, uFlash: U.flash, uWake: U.wake, uNoise: U.noise, uAwake: U.awake, uGilt: U.gilt });
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWorld;' + (more.vs0 || '')).replace('#include <project_vertex>', (more.vs || '') + '\n#include <project_vertex>\n{vec4 q=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;\n#endif\nvWorld=(modelMatrix*q).xyz;}');
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWorld;uniform vec3 uHaze;uniform float uTime,uStorm,uFlash,uWake;' + (more.fs0 || '')).replace('#include <color_fragment>', '#include <color_fragment>\n' + (more.color || '')).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (more.rough || '')).replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + (more.metal || '')).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (more.normal || '')).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (more.glow || '')).replace('#include <tonemapping_fragment>', HAZE + '\n#include <tonemapping_fragment>'); }; m.customProgramCacheKey = () => more.key; return m; };
@@ -41,8 +41,9 @@ export function materials() {
       vec3 col=mix(mix(deep,mid,smoothstep(.05,.6,sh+.15*c)),lit,smoothstep(.5,1.,sh));col*=.86+.3*a;
       float fr=pow(1.-max(dot(n,v),0.),4.);vec3 sky=mix(vec3(.55,.74,.88),mix(vec3(.055,.06,.075),vec3(.75,.38,.15),pow(max(dot(normalize(-v*vec3(1.,0.,1.)),normalize(uSun*vec3(1.,0.,1.))),0.),14.)),uStorm);col=mix(col,sky,fr*.75);
       vec3 h=normalize(v+uSun);float g=pow(max(dot(n,h),0.),mix(260.,120.,uStorm))*smoothstep(.45,.75,b);col+=mix(vec3(1.,.93,.75),vec3(1.,.62,.28),uStorm)*g*1.5;
-      float foam=smoothstep(1.5,.2,abs(s-.7-.6*sin(t*.7+c*9.)))*smoothstep(.40,.60,n3(vec3(p*3.1+t*.2,t*.5))+.1*a)*.8+smoothstep(.80,.93,a*b*1.75)*(.12+.3*uStorm)*(1.-far);col=mix(col,vec3(.9,.95,.93)*mix(1.,.62,uStorm),clamp(foam,0.,1.)*.8);
-      col+=vec3(.25,.3,.4)*uFlash*.5;float hz=1.-exp(-max(0.,D-70.)*.0036);gl_FragColor=vec4(mix(col,uHaze,hz*.95),1.);
+      float l1=abs(n3(vec3(p*.95+t*.12,t*.16))-.5),l2=abs(n3(vec3(p*2.3-t*.1,t*.22+4.))-.5),lace=smoothstep(.10,.0,l1)*.75+smoothstep(.09,.0,l2)*.55;float wave=s-.5-.55*sin(t*.6+c*8.);
+      float foam=smoothstep(.75,.0,abs(wave))*.75+smoothstep(3.6,.3,s)*smoothstep(-1.,.3,s)*lace*.8;foam+=smoothstep(.62,.80,a+.25*(c-.5))*lace*(.10+.42*uStorm)*(1.-far*.8);foam*=.7+.5*b;col=mix(col,vec3(.9,.95,.93)*mix(1.,.6,uStorm),clamp(foam,0.,1.)*.85);
+      col+=vec3(.25,.3,.4)*uFlash*.5;float hz=1.-exp(-max(0.,D-105.)*.0040);gl_FragColor=vec4(mix(col,uHaze,hz*.95),1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }` });
@@ -81,7 +82,7 @@ export class Sky {
 }
 export function lights(scene) {
   const key = new THREE.DirectionalLight('#ffe2b8', 3), rim = new THREE.DirectionalLight('#ffb46b', 1.2), sky = new THREE.HemisphereLight('#bfe0ff', '#a88d66', .8);
-  key.position.set(26, 34, 30); key.target.position.set(0, 8, 0); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); const c = key.shadow.camera; c.left = -24; c.right = 24; c.top = 24; c.bottom = -24; c.near = 5; c.far = 110; key.shadow.bias = -.0006; key.shadow.normalBias = .05; rim.position.set(30, 16, -46); scene.add(key, key.target, rim, sky);
+  key.position.set(41, 48, 30); key.target.position.set(9, 0, -18); key.castShadow = true; key.shadow.mapSize.set(2560, 2560); const c = key.shadow.camera; c.left = -40; c.right = 40; c.top = 38; c.bottom = -40; c.near = 5; c.far = 150; key.shadow.bias = -.0006; key.shadow.normalBias = .05; rim.position.set(30, 16, -46); scene.add(key, key.target, rim, sky);
   return { key, rim, sky, set(s) { const L = THREE.MathUtils.lerp; key.color.set('#ffe6b8').lerp(new THREE.Color('#ffc894'), s); key.intensity = L(3.1, 1.75, s); rim.color.set('#fff2d8').lerp(new THREE.Color('#ff9a4a'), s); rim.intensity = L(1, 4.2, s); sky.color.set('#cfe2f2').lerp(new THREE.Color('#8f9bb8'), s); sky.groundColor.set('#c2a67a').lerp(new THREE.Color('#6b5038'), s); sky.intensity = L(.9, .55, s); } };
 }
 export const uploadModel = (bin, m) => { const g = new THREE.BufferGeometry(), q = new Uint16Array(bin, m.p, m.v * 3), P = new Float32Array(m.v * 3); for (let i = 0; i < P.length; i++) P[i] = m.lo[i % 3] + q[i] / 65535 * (m.hi[i % 3] - m.lo[i % 3]);

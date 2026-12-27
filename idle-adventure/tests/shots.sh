@@ -1,3 +1,4 @@
+#!/bin/bash
 # tests/shots.sh OUT "tier:n:time ..." : the real game screen for several states side by side
 cd "$(dirname "$0")/.."; i=0; for a in $2; do IFS=: read t n s <<< "$a"; timeout 115 node tests/shot.cjs out/s_$i.png $t $n $s & i=$((i+1)); done; wait
 python3 -c "

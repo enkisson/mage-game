@@ -29,17 +29,18 @@ Object.assign(UP, {
   arm: p => thigh(p).climb([[-.1, 10.3, 2.0], [.1, 11.4, 1.9], [-.4, 12.8, 2.4], [-1.3, 13.9, 2.3], [-2.0, 14.7, 1.9]], 'chest').topout([-2.1, 15.2, .6], 'shoulder'),
 });
 UP.head = p => UP.arm(p).climb([[-1.3, 16.5, .1], [-1.6, 17.6, .1], [-1.7, 18.9, .1], [-1.2, 20.0, .2]], 'hair').topout([.2, 20.6, .6], 'crown');
-UP.whole = p => UP.chestB(p).run([[4.6, .1, 15.6], [6.1, .9, 16]], 'arm', { speed: 3 }).climb([[7.2, 16.9, 1.7], [7.1, 18, 1.8], [7.0, 19.4, 2.0], [6.9, 20.6, 2.4]], 'fist').topout([6.9, 21.4, 1.2], 'fist');
-UP.chestB = p => thigh(p).climb([[-.1, 10.3, 2.0], [.8, 11.4, 1.9], [1.6, 12.8, 2.3], [2.5, 14.0, 2.1], [3.0, 14.7, 1.6]], 'chest').topout([3.4, 15.5, .1], 'shoulder');
+UP.whole = p => UP.chestB(p).run([[4.6, .4, 15.6], [5.73, 1.08, 16]], 'arm', { speed: 3 }).climb([[7.04, 16.96, 1.67], [6.59, 17.91, 1.76], [7.26, 19.02, 2.25], [7.03, 20.54, 1.87]], 'fist').topout([6.91, 21.36, 1.32], 'fist');
+UP.chestB = p => thigh(p).climb([[-.1, 10.3, 2.0], [.8, 11.4, 1.9], [1.6, 12.8, 2.3], [2.04, 14.15, 2.25], [3.29, 15.16, 1.57]], 'chest').topout([3.55, 15.49, .23], 'shoulder');
 const ARM = p => p.run([[-3.2, 1.2, 14.8], [-4.2, 2.2, 14], [-5.3, 3.3, 13], [-6.4, 4.9, 12.7], [-7.4, 6.6, 12.4], [-7.9, 7.6, 12.2]], 'long arm', { speed: 4.2, arms: 'wide' });
 const DOWN = {
   lap: p => p.run([[-1.6, 2.7, 9.6], [-3.0, 3.6, 9.8], [-3.9, 4.8, 9.9]], 'thigh', { speed: 4.2 }),
   arm: ARM, head: p => ARM(p.jump([-2.7, 14.9, 1.0], 'shoulder', { high: .8 })),
 };
+export { UP, thigh };
 export function route(tier, { crate = false } = {}) {
   const stage = stageAt(tier), P = place(stage), start = [-6.3, LOWER, 16.7], p = new Plan(P, start, [1, 0, .1]); p.moving = true;
-  if (crate) { p.run([[CRATE.x - 1.6, 17.05]], 'trail', { go: true }); p.vault([CRATE.x, LOWER + CRATE.h, CRATE.z], [CRATE.x + 1.7, LOWER, 17.0], 'crates'); p.run([[2.6, 16.2], [6.4, 15.2, -6.2], [9.0, 12.2, -4.9], [9.5, 8.6, -2.9], [8.6, 5.4, -.9], [7.0, 4.6, 0], [4.8, 6.4, 0], [.6, 7.6, 0], [-1.9, 7.4, 0]], 'stairs', { go: true }); }
-  else p.run([[-2, 17.1], [2.6, 16.2], [6.4, 15.2, -6.2], [9.0, 12.2, -4.9], [9.5, 8.6, -2.9], [8.6, 5.4, -.9], [7.0, 4.6, 0], [4.8, 6.4, 0], [.6, 7.6, 0], [-1.9, 7.4, 0]], 'stairs', { go: true });
+  if (crate) { p.run([[CRATE.x - 1.6, 17.05]], 'trail', { go: true }); p.vault([CRATE.x, LOWER + CRATE.h, CRATE.z], [CRATE.x + 1.7, LOWER, 17.0], 'crates'); p.run([[2.6, 16.2], [6.4, 15.2, -6.2], [9.0, 12.2, -4.9], [9.5, 8.6, -2.9], [8.6, 5.4, -.9], [7.0, 4.6, 0], [4.8, 6.4, 0], [.6, 7.1, 0], [-1.9, 7.1, 0]], 'stairs', { go: true }); }
+  else p.run([[-2, 17.1], [2.6, 16.2], [6.4, 15.2, -6.2], [9.0, 12.2, -4.9], [9.5, 8.6, -2.9], [8.6, 5.4, -.9], [7.0, 4.6, 0], [4.8, 6.4, 0], [.6, 7.1, 0], [-1.9, 7.1, 0]], 'stairs', { go: true });
   p.jump([-3.9, 1.0, 6.1], 'foot', { high: .45, go: true, wind: false }).run([[-3.55, 5.6, 1.5]], 'foot', { speed: 2.4 });
   UP[stage.id](p); p.sync('view', [-.35, 0, 1]); DOWN[stage.id]?.(p); p.dive(HAY, 'leap').rise(HAY, start, 'hay'); p.stage = stage; return p.finish();
 }

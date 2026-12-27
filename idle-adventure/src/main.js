@@ -2,13 +2,13 @@ import * as THREE from 'three';
 import { World } from './world.js';
 import { U } from './look.js';
 import { V, clamp, lerp } from './shapes.js';
-import { setView, frameFor, LIMIT } from './view.js';
+import { setView, frameFor, LIMIT, VIEW } from './view.js';
 import { TIERS, LAST, next } from './tiers.js';
 import * as E from './economy.js';
 import { sound } from './sound.js';
 import table from './models.json';
 const $ = id => document.getElementById(id), KEY = 'idle-adventure', TEST = !!window.__test, calm = matchMedia('(prefers-reduced-motion:reduce)').matches; let S, W, r, cam, frame, goal, runT = 0, last = 0, ready = false, dirty = true, panel = 150;
-const view = { yaw: 0, pitch: 0, zoom: 1, x: 0, y: 0 }, to = { ...view };
+const view = { zoom: 1, x: 0, y: 0 }, to = { ...view };
 
 // ---- loading
 const until = ms => new Promise(f => setTimeout(f, ms)), bar = k => { $('bar').firstChild.style.transform = `scaleX(${k})`; };
@@ -50,12 +50,12 @@ function say(t, s) { const e = $('say'); e.replaceChildren(); if (s) { const m =
 function ui() { shown = .25; dirty = false; $('coins').textContent = E.fmt(S.coins); const q = next(S.tier, S.n); $('name').textContent = 'Tier ' + S.tier + ': ' + TIERS[S.tier - 1].big; const P = $('pips'); if (P.childElementCount !== E.STEPS) P.innerHTML = '<i></i>'.repeat(E.STEPS); [...P.children].forEach((e, i) => e.classList.toggle('on', i < S.n || !q)); P.setAttribute('aria-label', S.n + ' of ' + E.STEPS + ' built');
   if (!q) { $('what').textContent = 'Everything is built'; $('when').textContent = 'More adventures are on their way'; $('cost').textContent = ''; btn.className = 'poor'; btn.disabled = true; return; } btn.disabled = false; const c = E.price(S.tier, S.n), can = S.coins >= c, left = (c - S.coins) / (E.rate(S.tier, S.n) / 60 * mult()); $('what').textContent = q.name; $('when').textContent = can ? (q.big ? 'Tier ' + (S.tier + 1) : 'Hold to keep building') : 'Ready in ' + E.wait(left); $('cost').innerHTML = '<i class="coin"></i>'; $('cost').append(E.fmt(c)); btn.classList.toggle('big', q.big); btn.classList.toggle('poor', !can); $('fill').style.transform = `scaleX(${can ? 0 : clamp(S.coins / c)})`; }
 
-// ---- looking around: drag to turn, pinch to zoom; when zoomed in, drag to move
-const fingers = new Map(); let gap = 0; const cv = $('c'), scale = () => 2 * Math.tan(15 * Math.PI / 180) * cam.position.distanceTo(new THREE.Vector3(frame.x, frame.y, frame.z)) / innerHeight;
-function zoom(k, px, py) { const z = clamp(to.zoom * k, ...LIMIT.zoom), s = scale(), f = 1 - to.zoom / z; to.x += (px - innerWidth / 2) * s * f; to.y -= (py - (innerHeight - panel) / 2) * s * f; to.zoom = z; fence(); }
-function fence() { const q = clamp((to.zoom - 1) * 1.4); to.x = clamp(to.x, -11 * q, 10 * q); to.y = clamp(to.y, -14 * q, 14 * q); to.yaw = clamp(to.yaw, -LIMIT.yaw, LIMIT.yaw); to.pitch = clamp(to.pitch, LIMIT.down, LIMIT.up); }
+// ---- looking around: drag to move over the land, pinch to zoom. The view never turns
+const fingers = new Map(); let gap = 0; const cv = $('c'), scale = z => 2 * Math.tan(VIEW.fov * Math.PI / 360) * (goal.w / 2 / Math.tan(VIEW.fov * Math.PI / 360) / Math.min(cam.aspect, 1)) / z / innerHeight, deep = 1 / Math.sin(VIEW.pitch);
+function zoom(k, px, py) { const z = clamp(to.zoom * k, ...LIMIT.zoom), s = scale(to.zoom) - scale(z); to.x += (px - innerWidth / 2) * s; to.y += (py - (innerHeight - panel) / 2) * s * deep; to.zoom = z; fence(); }
+function fence() { const q = clamp((to.zoom - .8) * .9, .12, 1); to.x = clamp(to.x, -15 * q, 15 * q); to.y = clamp(to.y, -34 * q, 18 * q); }
 cv.addEventListener('pointerdown', e => { sound.start(); fingers.set(e.pointerId, [e.clientX, e.clientY]); cv.setPointerCapture?.(e.pointerId); gap = 0; });
-cv.addEventListener('pointermove', e => { const a = fingers.get(e.pointerId); if (!a) return; const dx = e.clientX - a[0], dy = e.clientY - a[1]; fingers.set(e.pointerId, [e.clientX, e.clientY]); if (fingers.size === 1) { if (to.zoom > 1.25) { const s = scale(); to.x -= dx * s; to.y += dy * s; } else { to.yaw -= dx * .0042; to.pitch += dy * .0026; } fence(); } else if (fingers.size === 2) { const [p, q] = [...fingers.values()], g = Math.hypot(p[0] - q[0], p[1] - q[1]); if (gap) zoom(g / gap, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); gap = g; } });
+cv.addEventListener('pointermove', e => { const a = fingers.get(e.pointerId); if (!a) return; const dx = e.clientX - a[0], dy = e.clientY - a[1]; fingers.set(e.pointerId, [e.clientX, e.clientY]); if (fingers.size === 1) { const s = scale(to.zoom); to.x -= dx * s; to.y -= dy * s * deep; fence(); } else if (fingers.size === 2) { const [p, q] = [...fingers.values()], g = Math.hypot(p[0] - q[0], p[1] - q[1]); if (gap) zoom(g / gap, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); gap = g; } });
 for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(n, e => { fingers.delete(e.pointerId); gap = 0; }); cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * .0015), e.clientX, e.clientY); }, { passive: false }); for (const n of ['gesturestart', 'dblclick']) document.addEventListener(n, e => e.preventDefault());
 
 // ---- coming back
@@ -65,7 +65,7 @@ const take = () => { if (pile) { S.coins += pile; pile = 0; dirty = true; sound.
 // ---- settings
 const sync = () => { $('osound').setAttribute('aria-checked', S.sound); $('ofast').setAttribute('aria-checked', S.fast); $('ofps').setAttribute('aria-checked', !$('fps').hidden); }; $('gear').onclick = () => { sound.start(); sync(); $('wipet').textContent = 'Start over'; $('set').showModal(); }; $('done').onclick = () => $('set').close(); $('osound').onclick = () => { S.sound = sound.on = !S.sound; sync(); save(true); }; $('ofast').onclick = () => { S.fast = !S.fast; sync(); dirty = true; save(true); }; $('ofps').onclick = () => { $('fps').hidden = !$('fps').hidden; $('fps').textContent = '…'; sync(); };
 $('wipe').onclick = () => { if ($('wipet').textContent === 'Start over') { $('wipet').textContent = 'Tap again to erase everything'; return; } const { sound: a, fast } = S; S = { ...E.fresh(), sound: a, fast, born: Date.now() }; use(); save(true); $('set').close(); };
-function use() { W.apply(S.tier, S.n); goal = frameFor(S.tier); runT = 0; W.hero.fresh = true; dirty = true; Object.assign(to, { yaw: 0, pitch: 0, zoom: 1, x: 0, y: 0 }); }
+function use() { W.apply(S.tier, S.n); goal = frameFor(S.tier); runT = 0; W.hero.fresh = true; dirty = true; Object.assign(to, { zoom: 1, x: 0, y: 0 }); }
 
 // ---- saving: on this phone, and with the page when it offers a place for it. A newer start-over wins, then the further game
 let ref = null, wrote = 0; const pack = () => ({ ...S, coins: Math.floor(S.coins + pile), at: Date.now() }), ahead = (a, b) => (a.born || 0) - (b.born || 0) || E.further(a, b);
@@ -74,5 +74,5 @@ function save(now) { if (!S) return; try { localStorage.setItem(KEY, JSON.string
 async function cloud() { try { const c = window.claude; if (!c?.use) return; const [d, u] = await Promise.all([c.use('db'), c.use('user')]); if (!d || !u) return; const id = await u.id(); if (!id) return; const f = d.doc('data/users/' + id + '/game'), s = await f.get(); if (s.metadata?.fromCache) return; const o = s.exists && E.mend(JSON.parse(JSON.stringify(s.data()))); if (o && ahead(o, S) > 0) { S = o; sound.on = S.sound; use(); home((Date.now() - o.at) / 1000); } ref = f; save(true); } catch { /* plays on without it */ } }
 let hid = 0; document.addEventListener('visibilitychange', () => { if (!ready) return; if (document.hidden) { hid = Date.now(); lift(); fingers.clear(); sound.hush(); save(true); } else { last = 0; sound.start(); if (hid) home((Date.now() - hid) / 1000); hid = 0; } }); addEventListener('pagehide', () => ready && save(true));
 window.claude?.hot?.snapshot?.(() => ({ S: pack() }));
-if (TEST) window.__g = { THREE, E, step, draw, buy, press, lift, home, view: to, fence, get S() { return S; }, set S(v) { S = v; use(); }, get W() { return W; }, get cam() { return cam; }, r: () => r, get runT() { return runT; }, set runT(v) { runT = v; }, get ready() { return ready; }, snap() { Object.assign(frame, goal); Object.assign(view, to); size(); } };
+if (TEST) window.__g = { THREE, E, VIEW, reframe() { goal = frameFor(S.tier); }, step, draw, buy, press, lift, home, view: to, fence, get S() { return S; }, set S(v) { S = v; use(); }, get W() { return W; }, get cam() { return cam; }, r: () => r, get runT() { return runT; }, set runT(v) { runT = v; }, get ready() { return ready; }, snap() { Object.assign(frame, goal); Object.assign(view, to); size(); } };
 const go = d => boot(d).catch(e => { console.error(e); $('lt').textContent = 'Something went wrong while loading. Please reload the page.'; }); window.claude?.hot?.ready ? window.claude.hot.ready(go) : go(window.claude?.hot?.data);
