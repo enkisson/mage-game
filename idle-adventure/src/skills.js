@@ -7,7 +7,7 @@ import { Foe, REACH, alert, beaten, shaft, strike } from './fight.js';
 
 // a running lunge with the whole body behind the point
 const THRUST = [[0, [-.3, -.18, -.3], [0, .02, 1], 1, 1, .5], [.14, [-.34, -.12, -.42], [.02, 0, 1], 1, 1, .5], [.36, [-.06, -.02, .5], [.02, -.02, 1], 1, 0, .5], [.62, [-.06, -.04, .46], [.02, -.02, 1], 1, 0, .5], [1, [-.3, -.2, .1], [0, .25, 1], .4, 0, .5]];
-export const thrust = (p, f, o = {}) => { const T = strike(p, f, 'dash', { from: .2, hit: .5, till: 1.02, speed: 1.2, hold: shaft(THRUST), deep: .55, name: 'thrust', ...o }); beaten(f, T, 'stab', { after: .24 }); return T; };
+export const thrust = (p, f, o = {}) => { const T = strike(p, f, 'dash', { from: .2, hit: .5, till: 1.02, speed: 1.1, travel: 0, skid: 2.5, hold: shaft(THRUST), deep: .55, name: 'thrust', ...o }); beaten(f, T, 'stab', { after: .24 }); return T; };
 // low cut across, step, and a turn that ends in a second cut
 export const cut = (p, f, o = {}) => { const T = strike(p, f, 'cutA', { hit: .27, name: 'cut', reach: 1.2, ...o }); beaten(f, T, 'spin'); return T; };
 export const whirl = (p, f, o = {}) => { const T = strike(p, f, 'cutC', { from: .3, hit: .69, till: 1.35, name: 'whirl', reach: 1.25, ...o }); beaten(f, T, 'spin'); return T; };
@@ -21,7 +21,7 @@ export const drop = (p, f, { high = 1.1, part = f.name, go = false, quiet = fals
   p.act('ninjaLand', { name: 'pull', part, from: .1, till: .95, d: .95, fade: .07, go, hold: pulling(E) }); return T; };
 
 // out of the bush behind a guard who walks by: one step, one stab
-export const ambush = (p, f, o = {}) => { const T = strike(p, f, 'dash', { from: .2, hit: .5, till: .95, speed: 1.05, hold: shaft(THRUST), deep: .5, name: 'thrust', run: false, ...o }); beaten(f, T, 'spin', { after: .3 }); return T; };
+export const ambush = (p, f, o = {}) => { const T = strike(p, f, 'dash', { from: .2, hit: .5, till: .95, speed: 1, travel: 0, skid: 1, hold: shaft(THRUST), deep: .5, name: 'thrust', run: false, ...o }); beaten(f, T, 'spin', { after: .3 }); return T; };
 
 // throws the spear at a far guard; it goes on into the ground behind him. Then a long leap to it
 export const spearAt = (p, f, { via, part = f.name } = {}) => {
@@ -48,9 +48,9 @@ export function captain(p, C, u, { from = null, born = 0, size = 1.4, kit = 'cap
   p.act('ready', { d: 1.05 + t0 - p.time, name: 'ready', part: 'captain', face: fro, fade: .22 }); const t1 = t0 + .66; f.then(t1, q => q.act('bigSlam', { from: .2, till: 1.95, fade: .16, face: to, part: 'captain' })); p.mark('slam', t1 + .8 - p.time, { at: V(...at(slam)).setY(G.y), size: 1.6 * K });
   p.roll(at(1.75 * K, 2.0 * K), 'captain', { d: .62, face: V(...fro).multiplyScalar(.9).addScaledVector(W, .55).toArray(), name: 'dodge' }); f.at.set(at(.2)[0], G.y, at(.2)[1]);
   const c1 = strike(p, f, 'cutA', { hit: .27, name: 'cut', reach: .9, run: false, skid: 0, deep: face, part: 'captain' }), c2 = strike(p, f, 'cutB', { hit: .28, name: 'cut', reach: .9, run: false, skid: 0, deep: face, part: 'captain', from: .02 }); p.events.slice(-2).forEach(e => { e.spark = true; });
-  f.then(c1 + .02, q => q.act('bigHit', { d: .42, fade: .07, part: 'captain' })); f.then(c2 + .02, q => q.act('bigHit', { from: .05, d: .34, fade: .06, part: 'captain' }));
+  f.then(c1 + .02, q => q.act('bigHit', { d: .42, fade: .07, part: 'captain' })); f.then(c2 + .02, q => q.act('bigHit', { from: .05, d: .48, fade: .06, part: 'captain' }));
   // the wide swing goes under the backflip
-  const t2 = c2 + .36, side = flat(f.at, p.at).normalize(); f.then(t2, q => q.act('bigSwing', { from: .18, till: 1.25, d: .95, fade: .12, face: side.toArray(), part: 'captain' })); p.until(t2 + .02, 'ready', { fade: .14, part: 'captain' }); p.mark('swing', .22, { foe: f }); const back = at(K > 1.2 ? slam + .9 : 5.4, .3); p.jump([back[0], G.y, back[1]], 'captain', { high: 1.5 * Math.sqrt(K), flip: -1, name: 'backflip', wind: false, land: .4, face: 1 });
+  const t2 = c2 + .5, side = flat(f.at, p.at).normalize(); f.then(t2, q => q.act('bigSwing', { from: .18, till: 1.25, d: .95, fade: .12, face: side.toArray(), part: 'captain' })); p.until(t2 + .02, 'ready', { fade: .2, part: 'captain', face: fro, mould: (q, k) => { q.p.y -= .2 * k * k; q.turn(B.spine1, .3 * k * k); } }); p.mark('swing', .22, { foe: f }); const back = at(K > 1.2 ? slam + .5 : 4.9, .3); p.jump([back[0], G.y, back[1]], 'captain', { high: 1.5 * Math.sqrt(K), flip: -1, name: 'backflip', wind: false, land: .4, back: true });
   if (bubble) return slowed(p, f, { at, G, S, to, fro, U, slam, t2, coins });
   // second blow: the hero is already in the air, steps on the bent back and goes up
   const step = 1.0 * K, t3 = Math.max(p.time - .2, t2 + .95), a2 = at(step); f.then(t3, q => q.act('bigSlam', { from: .2, till: 2.6, speed: 1.06, to: [a2[0], a2[1]], warp: [0, .3], fade: .16, face: to, part: 'captain' })); const boom = t3 + .8 / 1.06; p.mark('slam', boom - p.time, { at: V(...at(step + slam)).setY(G.y), size: 1.6 * K }); p.until(boom - .62, 'ready', { fade: .15, part: 'captain', face: fro });
@@ -69,7 +69,7 @@ function slowed(p, f, { at, G, S, to, fro, U, slam, t2, coins }) {
   f.then(c2 + .06, q => q.act('kneel', { from: .25, till: 1.25, d: .62, fade: .18, face: to, travel: 0, part: 'captain' })); p.mark('slam', c2 + .5 - p.time, { at: G.clone().setX(at(.5)[0]).setZ(at(.5)[1]), size: 1.5 }); f.then(c2 + .68, q => q.act('kneel', { from: 1.25, till: 1.6, d: 2, fade: .05, face: to, travel: 0, part: 'captain' }));
   p.until(c2 + .3, 'ready', { fade: .14, part: 'captain', face: to }); const top = at(-.12 * S); p.slow(.4, .8, .3); p.jump([top[0], G.y, top[1]], 'captain', { high: 2.4, y: G.y + 1.02 * S, go: true, name: 'plunge', twist: 1, hold: plunging(V(...to)) }); const T = p.time; p.events.push({ t: T - .05, kind: 'hit', foe: f, heavy: true });
   p.act('ninjaLand', { name: 'pull', part: 'captain', from: .1, till: .34, d: .5, fade: .07, y: p.at.y, settle: false, travel: 0, go: true, hold: pulling(V(top[0], p.at.y, top[1]).addScaledVector(U, .4)) }); f.burst(p.time - .06, null, coins); const land = at(.35 * S); p.jump([land[0], G.y, land[1]], 'captain', { high: .3, wind: false, name: 'let go', land: .5 }); return f; }
-const plunging = back => (o, k) => { const s = o.size, w = smooth(.02, .3, k), c = back.z, n = back.x, lift = smooth(.05, .4, k) * (1 - smooth(.72, 1, k)), g = o.rig.at(B.spine3).add(V(0, lerp(-.05, .42, lift) * s, 0)).addScaledVector(back, .34 * s), dir = V(n, lerp(0, -2.6, smooth(.1, .45, k)), c).normalize(); grasp(o, 1, g, dir, w); grasp(o, 0, g.clone().addScaledVector(dir, .42 * s), dir, w); };
+const plunging = () => (o, k, t, { now }) => { const s = o.size, w = smooth(.02, .3, k), c = Math.cos(now), n = Math.sin(now), back = V(n, 0, c), lift = smooth(.05, .4, k) * (1 - smooth(.72, 1, k)), g = o.rig.at(B.spine3).add(V(0, lerp(-.05, .42, lift) * s, 0)).addScaledVector(back, .34 * s), dir = V(n, lerp(0, -2.6, smooth(.1, .45, k)), c).normalize(); grasp(o, 1, g, dir, w); grasp(o, 0, g.clone().addScaledVector(dir, .42 * s), dir, w); };
 const pulling = E => (o, k, t, { yaw }) => { const s = o.size, c = Math.cos(yaw), n = Math.sin(yaw), out = smooth(.42, .8, k), w = 1 - smooth(.78, 1, k), g = V(E.x, o.rig.at(0).y + lerp(-.05, .25, out) * s, E.z).addScaledVector(V(n, 0, c), -.12 * s), dir = V(n * .3, -1, c * .3).normalize().lerp(V(n, .1, c), smooth(.5, 1, k)).normalize(); grasp(o, 1, g, dir, w); grasp(o, 0, g.clone().addScaledVector(dir, .4 * s), dir, w * (1 - out)); };
 
 export const LAB = {

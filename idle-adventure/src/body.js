@@ -85,6 +85,11 @@ export class Body {
   get visible() { return this.group.visible; } set visible(v) { this.group.visible = v; }
   // where the shaft in a hand lies: place and turn
   hold(i, p = V(), q = new THREE.Quaternion()) { if (i) { this.rig.point(B.handL, GRIP[1], p); this.rig.spin(B.handL, q); } else { this.rig.at(B.tool, p); this.rig.spin(B.tool, q); } return { p, q }; }
+  // no joint turns faster than a body can: what would flip over within one picture takes a few. dt: time since the last picture
+  calm(dt) {
+    const r = this.rig, { w } = r, q = this.turns ??= new Float32Array(N * 4), jump = !(dt > 0 && dt < .1) || !this.turned || Math.hypot(r.x[0] - this.was[0], r.x[1] - this.was[1], r.x[2] - this.was[2]) > 2.5; let first = 0; this.was = [r.x[0], r.x[1], r.x[2]]; this.turned = true;
+    for (let i = 1; i < N; i++) { qa.fromArray(w, PARENT[i] * 4).invert().multiply(qb.fromArray(w, i * 4)); if (!jump) { qb.fromArray(q, i * 4); const a = qb.angleTo(qa), m = MOST[i] * dt; if (a > m) { qa.copy(qb.slerp(qa, m / a)); first ||= i; } } qa.toArray(q, i * 4); }
+    if (first) for (let i = 1; i < N; i++) { qa.fromArray(w, PARENT[i] * 4).multiply(qb.fromArray(q, i * 4)).toArray(w, i * 4); r.hang(i); } return this; }
   show() { this.rig.matrices(this.skeleton.boneMatrices); this.skeleton.boneTexture.needsUpdate = true; this.held.forEach((h, i) => { if (!h || h.free) return; const { p, q } = this.hold(i, pp, qq); if (this.slide[i]) p.addScaledVector(V(0, 0, 1).applyQuaternion(q), this.slide[i] * this.rig.size); h.matrix.compose(p, q, sc.setScalar(this.rig.size)); h.matrixWorldNeedsUpdate = true; }); return this; }
 }
-const pp = V(), qq = new THREE.Quaternion(), sc = V();
+const pp = V(), qq = new THREE.Quaternion(), sc = V(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), MOST = Array.from({ length: N }, (_, i) => i < B.clavL ? 14 : i === B.handL || i === B.handR ? 30 : 38);

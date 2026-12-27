@@ -21,7 +21,7 @@ export class Hero {
   slung(p, q) { const r = this.body.rig; r.point(B.spine3, SLUNG.p, p); return r.spin(B.spine3, q).multiply(SLUNG.q); }
   // o: a finished pose from moves.js. o.gear: hand, back, or free (then o.spear says where it is)
   set(o, dt = 0) {
-    const r = this.body.rig, at = this.spearAt; r.size = o.size; r.x.set(o.rig.x); r.w.set(o.rig.w); this.body.show();
+    const r = this.body.rig, at = this.spearAt; r.size = o.size; r.x.set(o.rig.x); r.w.set(o.rig.w); this.body.calm(dt); this.body.show();
     if (o.gear !== this.gear) { this.away.p.copy(at.p); this.away.q.copy(at.q); this.gear = o.gear; this.mixed = this.fresh ? 1 : 0; } this.mixed = Math.min(1, this.mixed + dt * 4.5); if (this.fresh) this.mixed = 1;
     if (o.gear === 'back') this.slung(at.p, at.q); else if (o.gear === 'free' && o.spear) { at.p.copy(o.spear.p); at.q.copy(o.spear.q); } else this.body.hold(0, at.p, at.q); if (o.gear !== 'free' && this.mixed < 1) { const w = this.mixed * this.mixed * (3 - 2 * this.mixed); at.p.lerp(this.away.p, 1 - w); at.q.slerp(this.away.q, 1 - w); }
     this.spear.matrix.compose(at.p, at.q, one.setScalar(o.size)); this.spear.matrixWorldNeedsUpdate = true;

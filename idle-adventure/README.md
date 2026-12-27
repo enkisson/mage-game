@@ -5,7 +5,7 @@ A calm idle game for a phone held upright. One hero, one obstacle, one upgrade b
 The first world is ancient Greece, and its first obstacle is a giant statue that grows from one foot on a headland to a god holding lightning (30 tiers).
 
 - `npm run build` puts the whole game into one page, `out/game.html`
-- `npm run check` runs every check side by side (needs Playwright with Chromium)
+- `npm run check` runs every check side by side (needs Playwright with Chromium). `tests/moves.cjs` looks for clipping, floating and sliding feet, `tests/smooth.cjs` for jerks and for coins, light and bubble that fail to come or go
 
 | File | What it does |
 | --- | --- |

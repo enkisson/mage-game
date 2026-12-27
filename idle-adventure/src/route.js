@@ -53,17 +53,17 @@ function harbour(p) {
   const stand = (t, o) => { shipAt(t, o); o.x += SHIP.stand * SHIP.s; o.y += SEA + SHIP.deck * SHIP.s; return o; }; p.dir.set(1, 0, 0);
   p.ride(stand, 3.5, 'idle', 'ship', { hold: (o, k) => p.plant(o, 1), mould: (q, k, t) => q.turn(1, .05 * Math.sin(t * 1.3)) }); p.ride(stand, .4, 'crouch', 'ship', {});
   const back = [[25.4, -35.4], [23, -31.6], [15, -33.4], [8, -34.2], [2, -32.8]], a = foe(p, 'pier', -5.2, -29.5, L - 1.2, [1, 0, .1], { from: [...back, [-1.6, -30.2]], born: 46 }), b = foe(p, 'pier', -1.0, -31.4, L, [.6, 0, -1], { from: back, born: 44 });
-  p.jump([-10.7, -7.88, -29.5], 'pier', { high: .9, go: true, wind: false }); S.thrust(p, a); const T = S.cut(p, b); alert(b, T - .5); return p; }
+  p.jump([-10.7, -7.88, -29.5], 'pier', { high: .9, go: true, wind: false }); S.thrust(p, a); p.jump([-3.4, L, -30.2], 'shore', { high: .3, go: true }); const T = S.cut(p, b); alert(b, T - .5); return p; }
 // through the bushes to the camp gate: one from behind, one with a throw, the third comes running
 function camp(p) {
-  p.run([[3.4, -33.6], [8.4, -34.5], [14.6, -32.9]], 'shore', { go: true, speed: 8.4 }); p.run([[18.9, -31]], 'bush', { speed: 2.6, gait: 'sneak' });
+  p.run([[3.4, -33.6], [8.4, -34.5], [14.6, -32.9], [17.0, -31.9]], 'shore', { go: true, speed: 8.4 }); p.run([[19.3, -31]], 'bush', { speed: 2.6, gait: 'sneak', rest: 'crouch' });
   const yard = [[23.6, -37.2], [24.8, -34.6]], a = foe(p, 'camp', 22.7, -31.1, 0, [1, 0, .12], { from: [...yard, [24.4, -31.4]], born: 38, patrol: [25.8, -30.4] }), b = foe(p, 'camp', 29.0, -31.9, 0, [-.2, 0, 1], { from: [...yard, [27.2, -32.6]], born: 41 }), c = foe(p, 'camp', 25.2, -35.6, 0, [-.2, 0, 1], { from: [[23, -38], [24, -36.8]], born: 44, wait: 'guard' });
   p.act('crouch', { name: 'hide', part: 'bush', d: 1.3, face: [1, 0, -.05], fade: .3 }); S.ambush(p, a); const w = S.spearAt(p, b); p.run([[24.4, -31.2]], 'camp', { go: true }); S.fetch(p, w); c.charge(p.time - .7, [[25.6, -33.6], [26.6, -31.6]]); S.parry(p, c); return p; }
 // up the post, down the rope, over the roofs, and from the last eave onto the guard below
 function village(p) {
   const y = postBase(), n = [Math.sin(POST.yaw), Math.cos(POST.yaw)], at = (d, h) => [POST.x + n[0] * d, h, POST.z + n[1] * d], on = block({ x: POST.x, z: POST.z, yaw: POST.yaw, w: 1.5, d: POST.w + .16, y0: y - 1, y1: y + POST.h + .16 }), f = at(1.75, 0), { a, b } = ROPE();
-  p.run([[f[0] - .6, f[2] + .7], [f[0], f[2]]], 'post', { speed: 5.4 }); p.climb([at(.95, y + 1.5), at(.95, y + 4), at(.95, y + POST.h - .55)], 'post', { on, speed: 3.6 }).topout([POST.x, y + POST.h, POST.z], 'post'); p.sling('back').zip(a, b, 'rope', { speed: 12 }); p.sling('hand');
-  const [h0, h1] = [HOUSES[0], HOUSES[1]]; p.jump([h0[0], ridge(0), h0[1] - .9], 'roofs', { high: .15, go: true, wind: false, name: 'let go' }).run([[h0[0], h0[1] + 1.9]], 'roofs', { go: true, speed: 6.2 }).jump([h1[0], ridge(1), h1[1] - 1.7], 'roofs', { high: .5, go: true });
+  p.run([[f[0] - .6, f[2] + .7], [f[0], f[2]]], 'post', { speed: 5.4 }); p.climb([at(.95, y + 1.5), at(.95, y + 4), at(.95, y + POST.h - .55)], 'post', { on, speed: 3.6 }).topout([POST.x, y + POST.h, POST.z], 'post'); p.act('look', { d: .6, name: 'look', part: 'post', face: [b.x - a.x, 0, b.z - a.z], fade: .25, carry: .5 }); p.sling('back').zip(a, b, 'rope', { speed: 12 }); p.sling('hand');
+  const [h0, h1] = [HOUSES[0], HOUSES[1]]; p.jump([h0[0], ridge(0), h0[1] + 1], 'roofs', { high: .15, go: true, wind: false, name: 'let go' }).run([[h0[0], h0[1] + 1.9]], 'roofs', { go: true, speed: 6.2 }).jump([h1[0], ridge(1), h1[1] - 1.7], 'roofs', { high: .5, go: true });
   const v = foe(p, 'road', 14.9, -2.7, -1, [-.3, 0, 1], { from: [[18.3, -5.2, -4.2], [16.2, -5.1]], born: 44 }), w = foe(p, 'road', 13.7, 3.4, -1, [0, 0, -1], { from: [[18.1, .75, -4.2], [15.6, .9]], born: 47 }); p.run([[19.2, -4.4], [18.0, -3.6]], 'roofs', { go: true, speed: 5.4 }); S.drop(p, v, { go: true, high: .9 }); const T = S.kick(p, w); alert(w, T - .7); return p; }
 function road(p, far) { p.run(far ? [[17, -31], [15.4, -25], [13.7, -19], [13.7, -8], [13.4, 1.6]] : [[12.9, 5.4]], 'road', { go: true }); return p.run([...(far ? [[12.9, 5.4]] : []), [12.1, 9.8], [11.2, 13.2], [8.6, 15.6], [6.4, 16.3]], 'bank', { go: true }); }
 // three posts on the path by the water, from right to left

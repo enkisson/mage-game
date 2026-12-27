@@ -22,6 +22,10 @@ export class Pose {
   copy(a) { this.p.copy(a.p); this.q.set(a.q); return this; }
   // moves this pose towards another one; `mask` gives every bone its own share
   blend(a, w, mask) { if (w <= 0) return this; for (let i = 0; i < N; i++) { const k = mask ? w * mask[i] : w; if (k > 0) mix(this.q, i * 4, a.q, i * 4, Math.min(1, k)); } if (!mask || mask[0]) this.p.lerp(a.p, mask ? w * mask[0] : w); return this; }
+  // how fast every bone turns (as turning vectors) on the way from an earlier pose `a`, h seconds ago
+  speed(a, h) { const out = new Float32Array(N * 3); for (let i = 0; i < N; i++) { q0.fromArray(this.q, i * 4).multiply(q1.fromArray(a.q, i * 4).invert()); if (q0.w < 0) q0.set(-q0.x, -q0.y, -q0.z, -q0.w); const s = Math.hypot(q0.x, q0.y, q0.z), k = s < 1e-5 ? 2 / h : Math.min(18, 2 * Math.atan2(s, q0.w) / h) / s; out[i * 3] = q0.x * k; out[i * 3 + 1] = q0.y * k; out[i * 3 + 2] = q0.z * k; } return out; }
+  // pose `a`, carried on for t seconds at those speeds
+  drift(a, v, t) { this.p.copy(a.p); for (let i = 0; i < N; i++) { const x = v[i * 3], y = v[i * 3 + 1], z = v[i * 3 + 2], l = Math.hypot(x, y, z), s = l < 1e-5 ? 0 : Math.sin(l * t / 2) / l; Q[0] = x * s; Q[1] = y * s; Q[2] = z * s; Q[3] = Math.cos(l * t / 2); mul(this.q, i * 4, Q, 0, a.q, i * 4); } return this; }
   // turns one bone further (in the frame of the bone before it: x bends forward, y turns left, z leans)
   turn(i, x, y = 0, z = 0) { q0.setFromEuler(e0.set(x, y, z, 'YXZ')); Q[0] = q0.x; Q[1] = q0.y; Q[2] = q0.z; Q[3] = q0.w; mul(T, 0, Q, 0, this.q, i * 4); this.q.set(T, i * 4); return this; }
   set(i, q) { this.q[i * 4] = q.x; this.q[i * 4 + 1] = q.y; this.q[i * 4 + 2] = q.z; this.q[i * 4 + 3] = q.w; return this; }
@@ -50,10 +54,10 @@ export class Rig {
   // the limb a-b-c puts c on `goal`, the joint b towards `pole` (a direction). far: extra length of the last piece (a palm). Returns what is missing
   reach(a, b, c, goal, pole, far = 0) {
     const s = this.size, l0 = len(b) * s, l1 = (len(c) + far) * s, A = this.at(a, v1), d = v2.copy(goal).sub(A), full = d.length(), l = clamp(full, Math.abs(l0 - l1) + .02, (l0 + l1) * .9985); d.normalize(); const side = v3.copy(pole).addScaledVector(d, -pole.dot(d)); if (side.lengthSq() < 1e-8) side.set(0, 0, 1).addScaledVector(d, -d.z); side.normalize();
-    const k = clamp((l0 * l0 + l * l - l1 * l1) / (2 * l0 * l), -1, 1), K = v4.copy(d).multiplyScalar(l0 * k).addScaledVector(side, l0 * Math.sqrt(1 - k * k)); this.aim(a, b, K, side); this.hang(b); const E = v4.copy(A).addScaledVector(d, l).sub(this.at(b, v0)); this.aim(b, c, E, side); this.hang(c); return full - (l0 + l1); }
-  // turns bone i so that the one after it lies along `to`; the bend of the limb faces `side`
-  aim(i, next, to, side) { const arm = next < 14, y = OFF[next], F = arm ? this.fa ??= V(0, 0, 1) : this.fl ??= V(0, 0, 1); // elbows bend back, knees forward
-    const z = V().copy(side).multiplyScalar(arm ? -1 : 1), d = V().copy(to).normalize(); z.addScaledVector(d, -z.dot(d)).normalize(); const from = frame(V().copy(y).normalize(), F), goal = frame(d, z); q1.copy(goal).multiply(from.invert()); this.w[i * 4] = q1.x; this.w[i * 4 + 1] = q1.y; this.w[i * 4 + 2] = q1.z; this.w[i * 4 + 3] = q1.w; }
+    const k = clamp((l0 * l0 + l * l - l1 * l1) / (2 * l0 * l), -1, 1), ax = V().crossVectors(d, side), K = v4.copy(d).multiplyScalar(l0 * k).addScaledVector(side, l0 * Math.sqrt(1 - k * k)); this.aim(a, b, K, ax); this.hang(b); const E = v4.copy(A).addScaledVector(d, l).sub(this.at(b, v0)); this.aim(b, c, E, ax); this.hang(c); return full - (l0 + l1); }
+  // turns bone i so that the one after it lies along `to`; the limb bends about the axis `ax`, the same for both bones, so that a tightly folded knee does not turn inside out
+  aim(i, next, to, ax) { const arm = next < 14, y = OFF[next], F = arm ? this.fa ??= V(0, 0, 1) : this.fl ??= V(0, 0, 1); // elbows bend back, knees forward
+    const d = V().copy(to).normalize(), z = V().crossVectors(ax, d).multiplyScalar(arm ? -1 : 1).normalize(); const from = frame(V().copy(y).normalize(), F), goal = frame(d, z); q1.copy(goal).multiply(from.invert()); this.w[i * 4] = q1.x; this.w[i * 4 + 1] = q1.y; this.w[i * 4 + 2] = q1.z; this.w[i * 4 + 3] = q1.w; }
   put(i, q) { this.w[i * 4] = q.x; this.w[i * 4 + 1] = q.y; this.w[i * 4 + 2] = q.z; this.w[i * 4 + 3] = q.w; return this; }
   // hand or foot (and what hangs on it) keeps the turn it had in the recording
   follow(i) { this.hang(i); for (let k = i + 1; k < N && PARENT[k] >= i; k++) this.hang(k); }

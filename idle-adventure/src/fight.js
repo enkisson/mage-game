@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { V, clamp, lerp, smooth } from './shapes.js';
 import { B, BIG, CLIPS, Pose, REST } from './rig.js';
-import { Plan, grasp, near, yawOf } from './moves.js';
+import { Plan, grasp, lunge, lungeRate, near, yawOf } from './moves.js';
 const v0 = V(), v1 = V(), q0 = new THREE.Quaternion(), flat = (a, b) => V(b.x - a.x, 0, b.z - a.z);
 export const REACH = { spear: 1.5, dory: 1.4, hammer: .86, sword: .6 };
 
@@ -34,13 +34,13 @@ export class Foe {
 const tip = (o, L) => { const r = o.rig; r.spin(B.tool, q0); return r.at(B.tool, V()).add(v1.set(0, 0, L * o.size).applyQuaternion(q0)); }, limb = (o, b) => o.rig.at(b, V());
 // The hero attacks: runs up along `via`, and the weapon (or foot, or shield) meets `foe` after `hit` seconds of the recording.
 // deep: how far the point goes in. beside: aims past him by so much. Returns the moment of the hit
-export function strike(p, foe, clip, { hit, from = 0, till, speed = 1, via = null, run = true, reach = REACH.spear, with: bone = null, deep = .25, beside = 0, height, pace, part = foe.name, name = clip, hold, mould, skid, fade = .12, go = false, mirror, carry, air, face, gait } = {}) {
+export function strike(p, foe, clip, { hit, from = 0, till, speed = 1, via = null, run = true, reach = REACH.spear, with: bone = null, deep = .25, beside = 0, height, pace, part = foe.name, name = clip, hold, mould, skid, fade = .12, go = false, mirror, carry, air, face, gait, travel } = {}) {
   const target = foe.at.clone(), k = (hit - from) / ((till ?? CLIPS[clip].d) - from), size = p.size, measure = opt => { const keep = { at: p.at.clone(), dir: p.dir.clone(), time: p.time, moving: p.moving, n: p.moves.length, e: p.events.length }; p.act(clip, opt); const m = p.moves.at(-1), o = p.act_; p.play(m, k, k * m.d, o); const at = bone === null ? tip(o, reach) : limb(o, bone); p.moves.length = keep.n; p.events.length = keep.e; p.at.copy(keep.at); p.dir.copy(keep.dir); p.time = keep.time; p.moving = keep.moving; return at; };
   // where the weapon is at the hit, seen from the start of the movement
-  const base = { from, till, speed, part, name, hold, mould, fade, mirror, carry, air }, start = p.at.clone(), way0 = flat(via ? V(via.at(-1)[0], 0, via.at(-1)[1]) : p.at, target).normalize(), probe = measure({ ...base, face: way0.toArray() }).sub(start), ahead = probe.dot(way0), over = V(way0.z, 0, -way0.x), off = probe.dot(over);
+  const base = { from, till, speed, part, name, hold, mould, fade, mirror, carry, air, travel }, start = p.at.clone(), way0 = flat(via ? V(via.at(-1)[0], 0, via.at(-1)[1]) : p.at, target).normalize(), probe = measure({ ...base, face: way0.toArray() }).sub(start), ahead = probe.dot(way0), over = V(way0.z, 0, -way0.x), off = probe.dot(over);
   const slide = skid ?? (run || p.moving ? .75 : 0), D = Math.sqrt(Math.max(.04, ahead * ahead - (off - beside) ** 2 * 0)) - deep + slide; let S; if (run && (S = target.clone().addScaledVector(way0, -D).addScaledVector(over, -(off - beside)), via || flat(p.at, S).dot(way0) > .9)) { p.run([...(via || []), [S.x, S.z, target.y]], part, { go: true, ...(pace ? { speed: pace } : {}), ...(gait ? { gait } : {}) }); }
   const goal = target.clone().addScaledVector(way0, deep).addScaledVector(over, beside), yawTo = (() => { const d = flat(p.at, goal), a = yawOf(d) - Math.atan2(off, Math.max(.3, ahead)); return a; })(), F = [Math.sin(yawTo), 0, Math.cos(yawTo)]; let to = null, opt; const c = CLIPS[clip];
-  for (let i = 0; i < 4; i++) { opt = { ...base, face: F, skid: slide > 0, warp: [0, k], go, ...(to ? { to } : {}) }; const at = measure(opt), miss = goal.clone().sub(at).setY(0); if (!to) { const keep = { at: p.at.clone(), dir: p.dir.clone(), time: p.time, moving: p.moving, n: p.moves.length }; p.act(clip, opt); to = [p.at.x, p.at.z, p.at.y]; p.moves.length = keep.n; p.at.copy(keep.at); p.dir.copy(keep.dir); p.time = keep.time; p.moving = keep.moving; } const w = slide > 0 ? 1 - Math.exp(-k * (((till ?? c.d) - from) / speed) / .11) : 1; to = [to[0] + miss.x / Math.max(.3, w), to[1] + miss.z / Math.max(.3, w), to[2]]; }
+  for (let i = 0; i < 4; i++) { opt = { ...base, face: F, skid: slide > 0, warp: [0, k], go, ...(to ? { to } : {}) }; const at = measure(opt), miss = goal.clone().sub(at).setY(0); if (!to) { const keep = { at: p.at.clone(), dir: p.dir.clone(), time: p.time, moving: p.moving, n: p.moves.length }; p.act(clip, opt); to = [p.at.x, p.at.z, p.at.y]; p.moves.length = keep.n; p.at.copy(keep.at); p.dir.copy(keep.dir); p.time = keep.time; p.moving = keep.moving; } const w = slide > 0 ? lunge(k * ((till ?? c.d) - from) / speed, p.moving ? lungeRate(Math.hypot(to[0] - p.at.x, to[1] - p.at.z)) : 0) : 1; to = [to[0] + miss.x / Math.max(.3, w), to[1] + miss.z / Math.max(.3, w), to[2]]; }
   const T = p.time + k * ((till ?? c.d) - from) / speed; p.act(clip, { ...opt, to }); if (face) p.dir.set(...face).normalize(); p.events.push({ t: T, kind: 'hit', foe, height }); return T; }
 // how the beaten enemy goes: thrown back, knocked over, or doubled up. Coins come out while he is still in the air or falling
 // he sees the hero coming: turns and raises his shield
