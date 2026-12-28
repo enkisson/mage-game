@@ -26,7 +26,7 @@ function finish({ P, I }, f, all, keep, kind, near) {
   const N = [], A = [], M = [], K = [];
   for (let i = 0; i < P.length; i += 3) { let [x, y, z] = P.slice(i, i + 3); const n = slope(f, x, y, z, .03); N.push(...n);
     // shade in corners: how much closer the stone is than open air would be, near and far
-    let o = 0; for (const [d, w] of [[.08, .9], [.22, .8], [.55, .7], [1.2, .6]]) o += w * Math.max(0, d - all(x + n[0] * d, y + n[1] * d, z + n[2] * d)) / d; A.push(Math.exp(-o * .95)); M.push(Math.max(0, Math.min(1, .5 + 1.1 * S.fbm(x * .9 + 4, y * .9, z * .9, 3))));
+    let o = 0; for (const [d, w] of [[.08, .9], [.22, .8], [.55, .7], [1.2, .6]]) o += w * Math.max(0, d - all(x + n[0] * d, y + n[1] * d, z + n[2] * d)) / d; A.push(Math.exp(-o * .95)); M.push(f === S.cliff ? S.trodden(x, y, z) : Math.max(0, Math.min(1, .5 + 1.1 * S.fbm(x * .9 + 4, y * .9, z * .9, 3))));
     // what it is made of, and how far away the hero stays: rough stone and masons keep clear of the way up
     const k = kind ? kind(x, y, z) : [0, 0, 0]; K.push(k[0], near ? near(x * S.SCALE, y * S.SCALE, z * S.SCALE) : 0, k[1], k[2]); }
   if (kind) { const n = P.length / 3; for (let r = 0; r < 26; r++) { const s = new Float32Array(n), c = new Float32Array(n); for (let i = 0; i < I.length; i += 3) for (let a = 0; a < 3; a++) { const u = I[i + a], v = I[i + (a + 1) % 3]; s[u] += K[v * 4]; s[v] += K[u * 4]; c[u]++; c[v]++; } for (let i = 0; i < n; i++) if (c[i]) K[i * 4] = K[i * 4] * .4 + .6 * s[i] / c[i]; } } // the edge of the new stone runs out softly, so that it can fray instead of following a cut
