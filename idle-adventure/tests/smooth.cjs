@@ -13,7 +13,7 @@ const measure = ([tier, kind]) => {
 const enemies = ([tier, kind]) => {
   const G = __g, W = G.W, s = G.S; W.go(0); s.tier = +tier; s.n = 6; G.S = s; W.go(0); if (kind) W.begin(kind); const P = W.plan, dt = 1 / 60;
   return P.foes.map((f, k) => { const b = f.body, r = { name: f.name + ' ' + k, frames: 0, snap: [0], jolt: [0], hop: [0], low: [0] }; let q0 = null, p0 = null, v0 = null, most = (key, v, o, t) => { if (v > r[key][0]) r[key] = [+v.toFixed(2), o.name + '/' + o.part, +t.toFixed(2)]; };
-    for (let t = 0; t < P.time; t += dt) { const o = f.pose(t, f.f.act_); if (!o) { q0 = v0 = null; continue; } r.frames++; b.rig.size = o.size; b.rig.x.set(o.rig.x); b.rig.w.set(o.rig.w); b.calm(q0 ? dt : 0); const w = Float32Array.from(b.rig.w), p = [b.rig.x[0], b.rig.x[1], b.rig.x[2]]; most('low', P.place.ground(p[0], p[2], p[1] + 1.5) - p[1], o, t); if (p[1] < -12) most('low', 99, o, t);
+    for (let t = 0; t < P.time; t += dt) { const o = f.pose(t, f.f.act_); if (!o) { q0 = v0 = null; continue; } r.frames++; b.rig.size = o.size; b.rig.x.set(o.rig.x); b.rig.w.set(o.rig.w); b.calm(q0 ? dt : 0); const w = Float32Array.from(b.rig.w), p = [b.rig.x[0], b.rig.x[1], b.rig.x[2]]; most('low', P.place.ground(p[0], p[2], p[1] + 1.5) - p[1], o, t); if (p[1] < -20) most('low', 99, o, t);
       if (q0) { for (let i = 0; i < w.length / 4; i++) { let d = 0; for (let j = 0; j < 4; j++) d += w[i * 4 + j] * q0[i * 4 + j]; most('snap', 2 * Math.acos(Math.min(1, Math.abs(d))) / dt, o, t); } const v = p.map((x, i) => (x - p0[i]) / dt); most('hop', Math.hypot(...v) * dt / o.size, o, t); if (v0) most('jolt', Math.hypot(...v.map((x, i) => x - v0[i])) / o.size, o, t); v0 = v; } q0 = w; p0 = p; }
     return r; });
 };

@@ -58,7 +58,7 @@ function landing(p, seek) {
 // Onto the stone that hangs from the crane. The arm turns, the stone swings out, round behind the statue, and lets the hero fall on a guard on the road at the foot of the mountain
 // before the leap, where the arm waits, how far the stone is above the lookout; then how fast the arm turns, how far the stone
 // is let down and when to jump. These three were searched for, so that the swing throws the hero just as far as the guard stands
-export const BLOCK = { knee: [null, 3.72, -.5, .7, 2.2, 4.85, [14.8, -.8]], lap: [null, 3.9, .7, .8, 2.2, 4.4, [15, -1.2]], waist: [null, 3.85, 1.2, .55, 0, 6, [14.8, -3.2]],
+export const BLOCK = { knee: [null, 3.72, -.5, .7, 2.2, 4.85, [14.8, -.8]], lap: [null, 3.9, .7, .8, 2.2, 4.4, [15, -1.2]], waist: [null, 3.85, 1.2, .55, 0, 5.9, [15, -3.7]],
   chest: [p => p.run([[-.4, .8, 14.6], [-1.2, .6, 14.4]], 'chest', { speed: 3.6 }), 3.6, .2, .6, 0, 4.7, [14.6, -4.7]], arm: [null, 3.6, .2, .55, 1.5, 6, [15.4, -.5]] };
 const GRAV = 13; export const swingOf = (c, { a0, L0, L1, W, push, off = 9, T }) => { // the stone as a weight on a rope whose upper end moves
   const dt = 1 / 120, tip = tipOf(c, a0), q = tip.clone().add(V(0, -L0, 0)), o = q.clone().addScaledVector(push, -dt), n = V(), P = []; let a = a0; for (let i = 0; i * dt <= T; i++) { const t = i * dt, w = W * smooth(.1, 1.5, t) * (1 - smooth(off - .1, off + 1.5, t)); a -= w * dt; tipOf(c, a, tip); const L = lerp(L0, L1, smooth(.6, 3.2, t)); P.push({ a, L, q: q.clone(), u: tip.clone().sub(q).normalize() }); n.copy(q).multiplyScalar(2 - .0012).addScaledVector(o, -1 + .0012); n.y -= GRAV * dt * dt; n.sub(tip).setLength(L).add(tip); o.copy(q); q.copy(n); } return P; };

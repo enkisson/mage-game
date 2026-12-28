@@ -23,7 +23,7 @@ export function height(L, id, kind, k) { const Q = cuts[id + kind] ??= (() => { 
 export function state(tier, n, at) {
   const s = stageAt(tier), next = STAGES[STAGES.indexOf(s) + 1], in_ = (a, b) => clamp((tier - a + n / steps(tier)) / (b - a));
   if (next) { const p = in_(s.tier, next.tier), G = GROW[s.id], H = G?.from ?? HALF; return { stage: s, raw: 1, k: G ? clamp(p / H) : p, grow: G && p > H ? (p - H) / (1 - H) : 0, G, polish: -9, hem: -9, veins: 40, beard: 40 }; }
-  return { stage: s, raw: 0, k: 1, grow: 0, polish: tier >= 22 ? 40 : at('all', in_(20, 22)) + .3, hem: tier < 22 ? -9 : tier >= 27 ? 40 : at('cloth', lerp(.06, 1, in_(22, 27))) + .2, beard: tier < 27 ? 40 : tier >= 28 ? -9 : at('hair', 1 - lerp(.03, 1, in_(27, 28))) - .2, veins: tier < 28 ? 40 : tier >= 30 ? -99 : at('all', 1 - lerp(.44, 1, in_(28, 30))) - .3 };
+  return { stage: s, raw: 0, k: 1, grow: 0, polish: tier >= 22 ? 40 : at('all', in_(20, 22)) + .3, hem: tier < 22 ? -9 : tier >= 27 ? 40 : at('cloth', lerp(.06, .87, in_(22, 27))) + .2, beard: tier < 27 ? 40 : tier >= 28 ? -9 : at('hair', 1 - lerp(.03, 1, in_(27, 28))) - .2, veins: tier < 28 ? 40 : tier >= 30 ? -99 : at('all', 1 - lerp(.44, 1, in_(28, 30))) - .3 };
 }
 
 export class Work {
