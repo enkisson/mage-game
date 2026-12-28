@@ -32,7 +32,7 @@ export const spearAt = (p, f, { via, part = f.name } = {}) => {
   // from the moment it leaves the hand the spear has its own way
   const end = m.t + m.d; m.d = t - m.t; const fn = m.fn, full = end - m.t; m.fn = (k, u, o) => fn(u / full, u, o); p.moves.push({ ...m, t, d: end - t, gear: 'free', fade: .001, fn: (k, u, o) => fn((u + t - m.t) / full, u + t - m.t, o) }); p.gear = 'free'; p.events.push({ t, kind: 'fling' }, { t: hit, kind: 'hit', foe: f, how: 'throw' }); beaten(f, hit, 'spin', { dir: d.toArray() }); return { T: hit, E, d }; };
 // leaps to where the spear stands and takes it along
-export const fetch = (p, w, { part = 'spear', high = 2.2, flip = 1 } = {}) => { const at = w.E.clone().addScaledVector(w.d, -.75); p.jump([at.x, w.E.y - 1, at.z], part, { high, flip, name: 'leap', go: true }); p.act('ninjaLand', { name: 'pull', part, from: .1, till: .9, d: .6, fade: .08, hold: (o, k) => { const q = p.loose(p.time + 1e3, { p: V(), q: new THREE.Quaternion() }); const dir = V(0, 0, 1).applyQuaternion(q.q); grasp(o, 1, q.p, dir, smooth(.15, .7, k)); } }); p.sling('hand'); return p; };
+export const fetch = (p, w, { part = 'spear', high = 2.2, flip = 1 } = {}) => { const at = w.E.clone().addScaledVector(w.d, -.75); p.jump([at.x, w.E.y - 1, at.z], part, { high, flip, name: 'leap', go: true }); p.act('ninjaLand', { name: 'pull', part, from: .1, till: .9, d: .7, fade: .08, hold: (o, k) => { const q = p.loose(p.time + 1e3, { p: V(), q: new THREE.Quaternion() }); const dir = V(0, 0, 1).applyQuaternion(q.q); grasp(o, 1, q.p, dir, smooth(0, .45, k)); } }); p.sling('hand'); return p; };
 const flat = (a, b) => V(b.x - a.x, 0, b.z - a.z);
 
 // sees the one beside them go down: starts back half a step, shield up
