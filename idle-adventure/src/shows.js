@@ -1,7 +1,7 @@
 // The shows at the big upgrades. What is new is never simply there: stone grows, walls rise, ships sail in, lightning strikes. The view stays where it is.
 import * as THREE from 'three';
 import { V, clamp, lerp, smooth, TAU } from './shapes.js';
-import { SCALE, J, headPoint } from './sculpt.js';
+import { SCALE, J, headPoint, LYING } from './sculpt.js';
 import { GROW } from './work.js';
 import { U } from './look.js';
 const { sin, cos, PI } = Math, W = ([x, y, z]) => V(x * SCALE, y * SCALE, z * SCALE), out3 = k => 1 - (1 - k) ** 3, inOut = k => k * k * (3 - 2 * k), HEAD = W([.02, 9.05, .35]), FIST = W(J.fistB), UPRIGHT = new THREE.Quaternion();
@@ -58,7 +58,7 @@ export class Shows {
   roll(from) { const u = this.w.clouds.material.uniforms; u.uOld.value = from; this.add(0, 3.4, k => { u.uRoll.value = (1 - k) ** 2.2; }, () => { u.uRoll.value = 0; }); }
   // the head that lay in the grass is lifted onto its shoulders
   t18(w) {
-    const f = w.face, c0 = HEAD, turn0 = new THREE.Quaternion().setFromEuler(new THREE.Euler(-.28, .5, .2)), a = V(-.9, -4.55, 12.3), q = new THREE.Quaternion(), c = V(), v = V(), old = w.gods.arm, now = w.gods.head, cut = w.M.stonegrow.cut; old.visible = true; now.visible = false;
+    const f = w.face, c0 = HEAD, turn0 = new THREE.Quaternion().setFromEuler(new THREE.Euler(-.28, .5, .2)), a = V(...LYING), q = new THREE.Quaternion(), c = V(), v = V(), old = w.gods.arm, now = w.gods.head, cut = w.M.stonegrow.cut; old.visible = true; now.visible = false;
     const put = (at, turn) => { f.quaternion.copy(turn); f.position.copy(at).sub(v.copy(c0).applyQuaternion(turn)); }; put(a, turn0);
     this.add(0, .7, (k, dt) => { put(c.copy(a).add(V(sin(w.t * 60) * .07 * k, .12 * k, 0)), turn0); if (dt && w.rand() < .3) w.puff(a.clone().add(V((w.rand() - .5) * 5, -2, 2)), 1.8); }); this.sound(0, 'rumble', 1);
     this.add(.7, 2.3, k => { const up = inOut(clamp(k / .72)), over = inOut(clamp((k - .34) / .62)); c.set(lerp(a.x, c0.x, over), lerp(a.y, c0.y + 3.4, up) + .12, lerp(a.z, c0.z, over)); put(c, q.copy(turn0).slerp(UPRIGHT, inOut(clamp((k - .15) / .7)))); if (k < .5 && w.rand() < .35) w.fx.chips.add(c.clone().add(V((w.rand() - .5) * 3, -2, 1)), V(0, -1, 0), a.y - 1.6, .8); });

@@ -145,18 +145,30 @@ export function kind(x, y, z, stage) {
   if (P.includes('B')) skin = min(skin, legB(x, y, z)); if (P.includes('T')) skin = min(skin, torso(x, y, z)); if (P.includes('D')) skin = min(skin, armB(x, y, z)); if (P.includes('H') && y > 7) { const [d, m] = headOf(x, y, z); if (d < skin) hair = clamp(.5 + (d - m) * 9); }
   const i = STAGES.indexOf(stage), old = i ? god(x, y, z, STAGES[i - 1]) : 1; return [old > .035 ? 1 : 0, clamp((skin - cloth) / .32), hair]; }
 
-// The way up from the path below to the top of the headland, in world units: x, y, z
-export const STAIRS = [[2.6, -6.4, 16.2], [6.4, -6.2, 15.2], [9.0, -4.9, 12.2], [9.5, -2.9, 8.6], [8.6, -.9, 5.4], [6.6, 0, 3.6], [4.6, 0, 3.9]];
-export function onStairs(x, z) { let best = 1e9, y = 0; for (let i = 0; i < STAIRS.length - 1; i++) { const a = STAIRS[i], b = STAIRS[i + 1], dx = b[0] - a[0], dz = b[2] - a[2], t = clamp(((x - a[0]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz)), d = hypot(x - a[0] - dx * t, z - a[2] - dz * t); if (d < best) { best = d; y = lerp(a[1], b[1], t); } } return [best, y]; }
-// ---- the headland, in the same units: flat on top around y = 0, sheer in front, with a landing below on the right
-export const LOW = -3.2; // height of the path below
+// The way up the mountain, in world units. The rock is cut to fit it and the hero walks on it: stairs in front, a ledge back to the left,
+// a ladder, a second ledge to the right, and stairs round the corner to the statue's feet
+export const FOOT = -14.8, LEDGES = [-9.8, -4.9], STAIRS = [[[-6.4, FOOT, 21], [-4.6, FOOT + .2, 20.2], [0, -12.2, 19.7], [4.2, -9.9, 18.7], [5.6, -9.8, 16.6]], [[8.2, -4.9, 12.4], [9.3, -4.7, 11.6], [9.7, -2.9, 8.4], [8.8, -.9, 5.2], [7, 0, 3.6], [5, 0, 3.9]]];
+export const LADDER = { x: -6.9, z: 11.5, n: [-.55, .835], y0: LEDGES[0], y1: LEDGES[1] };
+export const LYING = [9.2, FOOT + 1.85, 18.6]; // where his head lies in the grass until it is raised
+export const PATHS = [{ y: LEDGES[0], p: [[5.6, 16.6], [3, 15.7], [-1, 15.4], [-5, 14.8], [-7.6, 12.8]] }, { y: LEDGES[1], p: [[-6.1, 10.3], [-2, 11.8], [3, 12.1], [6, 12.1], [8.2, 12.2]] }];
+const nearLine = (P, x, z) => { let best = 1e9, y = 0; for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], n = a.length - 1, dx = b[0] - a[0], dz = b[n] - a[n], t = clamp(((x - a[0]) * dx + (z - a[n]) * dz) / (dx * dx + dz * dz)), d = hypot(x - a[0] - dx * t, z - a[n] - dz * t); if (d < best) { best = d; y = lerp(a[1], b[1], t); } } return [best, y]; };
+export function onStairs(x, z) { const a = nearLine(STAIRS[0], x, z), b = nearLine(STAIRS[1], x, z); return a[0] < b[0] ? a : b; }
+// how far from the nearest ledge path
+export const onLedge = (x, z) => min(...PATHS.map(q => nearLine(q.p, x, z)[0]));
+// ---- the mountain, asked for in half units like the god: flat on top around y = 0, two ledges in front, sheer faces between them
+export const LOW = FOOT / SCALE; // height of the path below
+const CRAGS = [[-12.9, 6.2, 2.1, -5.6], [-10.6, .6, 2.2, -1.9], [-14.2, 9.6, 1.8, -10.6], [12.2, 12.4, 1.9, -7.4], [11.4, 1.4, 2, -3.4], [-11.4, 16.4, 1.6, -12.2], [2.6, -9.8, 3, -.9], [8.6, -6, 2.4, -1.6]]; // broken pillars of rock that keep it from looking like a cake
 export function cliff(x, y, z) {
-  const n = fbm(x * .35, y * .5, z * .35, 3), r = 1 + .13 * n, q = hypot((x - .1) / 4.6, (z - .3) / 4.9), step = .35 * floor(y / .9 + n * 1.5) * .28;
-  let d = (q - 1) * 4.4 + step * .5 + n * 1.0; const block = abs(noise(floor(x * .8 + n), floor(y * 1.1), floor(z * .8 - n))) * .28; d += block - .12;
-  d = max(d, y + .02 - .16 * n * smooth(1.5, 4, hypot(x + .2, z - .8))); 
-  const crack = max(0, .1 - abs(noise(x * .55 + 3, y * .16, z * .55))) * 3; d = max(d + crack * smooth(-.1, -.5, y), LOW - 2 - y);
-  const [far, h] = onStairs(x * SCALE, z * SCALE); if (far < 6 && x > 1.5) d = max(d, -max(far / SCALE - .72, h / SCALE - .06 - y)); // room for the stairs
-  return d;
+  if (y > .4) return y - .12; const X = x * SCALE, Y = y * SCALE, Z = z * SCALE, wide = hypot(X, Z - 3); if (wide > 26) return (wide - 23) / SCALE;
+  const n = fbm(x * .35, y * .5, z * .35, 3), step = .098 * floor(y / .9 + n * 1.5), block = abs(noise(floor(x * .8 + n), floor(y * 1.1), floor(z * .8 - n))) * .28 - .12, swell = 1.5 * fbm(x * .19 + 7, y * .13, z * .19 + 3, 2), rough = step * .5 + n + block + swell * smooth(-.2, -1.6, y), ring = (cx, cz, rx, rz, k) => (hypot((X - cx) / rx, (Z - cz) / rz) - 1) * k + rough;
+  let d = max(ring(.2, .6, 9.2, 9.8, 4.4), y + .02 - .16 * n * smooth(1.5, 4, hypot(x + .2, z - .8)) - min(0, 1.3 * noise(x * .55, 2, z * .55) + .12) * smooth(3.7, 4.7, hypot(x + .2, z - .6)));
+  for (let i = 0; i < 2; i++) { const { y: h, p } = PATHS[i], f = nearLine(p, X, Z)[0], lump = .22 * (n + .4 * noise(x * 1.3, 4, z * 1.3)) * smooth(1.2, 2.4, f) + min(.16, 1.5 * noise(x * .62, 9 + i * 5, z * .62) - .1) * smooth(1.5, 3, f), side = i ? ring(0, 1.4, 11.6, 12, 5.6) : ring(X > 0 ? 0 : 0, 2, X > 0 ? 12.4 : 14.2, 15.8, 6.6); d = min(d, max(min(side, (f - 1.75) / SCALE + block * .5), (Y - h) / SCALE - lump)); }
+  for (const [cx, cz, r, top] of CRAGS) { const o = hypot(X - cx, Z - cz); if (o < r + 6 && Y < top + 3) d = min(d, max((o - r * (1 + .05 * (top - Y))) / SCALE + n * 1.6 + block * 1.4, (Y - top) / SCALE + n * 1.2 + block + .16 * o / r)); }
+  const crack = max(0, .1 - abs(noise(x * .55 + 3, y * .16, z * .55))) * 3; d += crack * smooth(-.1, -.5, y) * (abs(Y - LEDGES[0] + .5) < 1 || abs(Y - LEDGES[1] + .5) < 1 ? 0 : 1);
+  for (const { y: h, p } of PATHS) if (Y > h - .4 && Y < h + 4) { const f = nearLine(p, X, Z)[0]; d = max(d, -max(f - 1.45, h - Y, Y - h - 3.6) / SCALE); } // room for the hero on the ledges
+  for (const P of STAIRS) { const [f, h] = nearLine(P, X, Z); if (f < 5) { d = min(d, max(f - 1.5 - block * .8, Y - h + .14) / SCALE); d = max(d, -max(f - 1.5, h - .14 - Y) / SCALE); } }
+  { const { x: a, z: b, n: [p, q], y0, y1 } = LADDER, v = (X - a) * p + (Z - b) * q, u = abs((X - a) * q - (Z - b) * p); if (u < 5 && abs(v) < 5) { d = min(d, max(u - 1.5, abs(v + 1) - 1, Y - y1) / SCALE); d = max(d, -max(u - 1.25, -v, v - 2.2, y0 - Y, Y - y1 - 3.4) / SCALE); } } // a flat face behind the ladder
+  return max(d, LOW - 1.6 - y);
 }
 export const solid = (x, y, z, stage) => min(god(x, y, z, stage), cliff(x, y, z));
 
@@ -168,5 +180,5 @@ export function touch(stage) {
     // nearest point on the surface
     snap(p) { let [x, y, z] = p; for (let i = 0; i < 12; i++) { const d = f(x, y, z); if (abs(d) < .004) break; const n = normal(x, y, z), k = clamp(d, -.6, .6) * .8; x -= n[0] * k; y -= n[1] * k; z -= n[2] * k; } return [x, y, z]; },
     // height of the surface under a point
-    under(x, y, z) { for (let i = 0; i < 90; i++) { const d = f(x, y, z); if (d < .006) return y; y -= max(.006, d * .7); if (y < -12) break; } return -99; } };
+    under(x, y, z) { for (let i = 0; i < 90; i++) { const d = f(x, y, z); if (d < .006) return y; y -= max(.006, d * .7); if (y < FOOT - 1.5) break; } return -99; } };
 }

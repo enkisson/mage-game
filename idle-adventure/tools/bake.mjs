@@ -41,7 +41,9 @@ if (!isMainThread) {
   const { name, h } = workerData, st = S.STAGES.find(s => s.id === name); let r;
   if (st) { const f = (x, y, z) => S.god(x, y, z, st), all = (x, y, z) => S.solid(x, y, z, st), top = Math.min(11.2, st.top + .6); const inHead = (P, i) => st.parts.includes('H') && P[i * 3 + 1] > 8 && P[i * 3] > -1.15 && P[i * 3] < 1.2; r = finish(skin(f, [-5, -.12, -3.6], [4.6, top, 5.2], h), f, all, (P, a, b, c) => Math.max(P[a * 3 + 1], P[b * 3 + 1], P[c * 3 + 1]) > -.05 && !(inHead(P, a) && inHead(P, b) && inHead(P, c)), (x, y, z) => S.kind(x, y, z, st), hold(name, workerData.holds)); }
   else if (name === 'face') { const w = S.STAGES.at(-1), f = (x, y, z) => S.god(x, y, z, w); r = finish(skin(f, [-1.25, 7.9, -1.1], [1.3, 10.6, 2.0], h * .55), f, f, null, (x, y, z) => { const k = S.kind(x, y, z, w); k[0] = 0; return k; }); }
-  else r = finish(skin(S.cliff, [-6.6, S.LOW - 1.2, -5.6], [6.8, .6, 6.6], h * 1.5), S.cliff, S.cliff, (P, a, b, c) => Math.max(P[a * 3 + 1], P[b * 3 + 1], P[c * 3 + 1]) > S.LOW - 1);
+  else { // the mountain. What faces away from the viewer is left out: the view never turns
+    const eye = [-.17, .3, .82], g = (P, i) => slope(S.cliff, P[i * 3], P[i * 3 + 1], P[i * 3 + 2], .05), seen = (P, i) => { const n = g(P, i); return n[0] * eye[0] + n[1] * eye[1] + n[2] * eye[2]; };
+    r = finish(skin(S.cliff, [-8.8, S.LOW - 1, -7.2], [8.2, .6, 11.4], h * 1.9), S.cliff, S.cliff, (P, a, b, c) => Math.max(P[a * 3 + 1], P[b * 3 + 1], P[c * 3 + 1]) > S.LOW - .6 && Math.max(seen(P, a), seen(P, b), seen(P, c)) > -.42); }
   parentPort.postMessage(r);
 } else {
   const h = +process.argv[2] || .085, only = process.argv[3]?.split(','), names = [...S.STAGES.map(s => s.id), 'face', 'cliff'].filter(n => !only || only.includes(n)), out = {}, bufs = []; let off = 0; const todo = names.slice(), got = {}, { holds: find } = await import('./holds.mjs'), holds = await find();
