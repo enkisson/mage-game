@@ -69,6 +69,7 @@ export const sound = {
       grip: () => { hiss(1250 * J, 480, .07, .42, 1); tone(250 * J, 150, .06, .2, 'triangle'); },
       pile: () => { for (let i = 0; i < 10; i++) { const f = N(93 + pick([0, 2, 5, 7, 9, 12])) * (.99 + Math.random() * .02); tone(f, f * .98, .14, .075, 'triangle', .02 + i * .045 + Math.random() * .03); } },
       // one voice for each part of the statue, so that a big step can be told apart with closed eyes
+      tick: () => { const k = 2 ** (this.rise || 0); tone(1318 * k, 1290 * k, .09, .13, 'triangle', 0, 1); hiss(3600, 1700, .045, .3, 2); tone(210 * J, 150, .06, .16, 'triangle'); },
       chisel: () => { for (let i = 0; i < 5; i++) { tone((2637 + 220 * (i % 2)) * J, 2500, .11, .11, 'triangle', i * .17, 1); hiss(3400, 1800, .04, .22, 2, i * .17); } },
       bell: () => { for (const [k, d, g] of [[1, 2.6, .16], [2.01, 1.9, .1], [2.76, 1.2, .07], [5.4, .5, .04]]) tone(293.7 * k, 293 * k, d, g, 'sine', 0, 1); hiss(2400, 1200, .06, .2, 2); },
       harp: () => chord([74, 78, 81, 85, 86, 90, 93, 98], .055, .7, .07),

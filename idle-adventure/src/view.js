@@ -3,7 +3,7 @@
 import { lerp, clamp, smooth } from './shapes.js';
 import { land } from './land.js';
 import { stageAt } from './route.js';
-export const VIEW = { fov: 50, yaw: -.2, wide: 34, high: .56, low: .17, start: .6 };
+export const VIEW = { fov: 50, yaw: -.2, wide: 30.5, high: .56, low: .17, start: .6 };
 export const pitchAt = tilt => lerp(VIEW.high, VIEW.low, tilt);
 // the lower the view, the closer it comes, so that the statue towers over the land
 export const nearer = tilt => lerp(1, .83, smooth(0, .55, tilt));

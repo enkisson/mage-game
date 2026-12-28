@@ -1,0 +1,81 @@
+// The work on the statue. Every small upgrade carves a little more of its newest part out of the rough stone, from the bottom up;
+// at some stages the next part is already growing. Once the god is whole, the same line polishes him, then turns his robe and beard to gold, then lets the lightning into the stone.
+// Masons hang on ropes where the work is.
+import * as THREE from 'three';
+import { Shape, V, clamp, lerp, smooth } from './shapes.js';
+import { U } from './look.js';
+import { SCALE, STAGES, touch } from './sculpt.js';
+import { stageAt } from './route.js';
+import { land } from './land.js';
+import { BIG } from './rig.js';
+import { steps } from './economy.js';
+import { PAINT } from './things.js';
+const { sin, cos, PI, abs, hypot } = Math;
+// stages where the next part can already grow because the hero does not come near it: which way it spreads, from where, how far before its own tier, and all the way
+export const GROW = { knee: { to: 'lap', way: [0, 1, 0], a: .6, b: 7.2, end: 11 }, chest: { to: 'arm', way: [-1, 0, 0], a: -3.8, b: 5.4, end: 10.8 }, head: { to: 'whole', way: [0, 1, 0], a: 12.8, b: 18.8, end: 25 } };
+const CREW = 3, HALF = .55;
+
+// what has to be seen at this point of the bar
+export function state(tier, n) {
+  const s = stageAt(tier), next = STAGES[STAGES.indexOf(s) + 1], in_ = (a, b) => clamp((tier - a + n / steps(tier)) / (b - a));
+  if (next) { const p = in_(s.tier, next.tier), G = GROW[s.id]; return { stage: s, raw: 1, k: G ? clamp(p / HALF) : p, grow: G && p > HALF ? (p - HALF) / (1 - HALF) : 0, G, polish: -9, hem: -9, veins: -9, beard: 40 }; }
+  return { stage: s, raw: 0, k: 1, grow: 0, polish: lerp(1, 25, in_(20, 22)), hem: tier < 22 ? -9 : lerp(0, 18, in_(22, 26)), beard: tier < 26 ? 40 : lerp(21.5, 14.2, in_(26, 28)), veins: tier < 28 ? -9 : lerp(-1, 24, in_(28, 30)) };
+}
+
+export class Work {
+  constructor(world) {
+    this.w = world; this.heat = 0; this.t = 0; this.to = null; this.crew = []; this.spots = {};
+    const skin = '#b87a50', s = new Shape(5), a = new Shape(6), p = new Shape(7), r = new Shape(8), one = g => { const m = new THREE.InstancedMesh(g.geometry(), world.M.prop, CREW * 2); m.count = 0; m.frustumCulled = false; m.castShadow = true; world.scene.add(m); return m; };
+    // a mason: bare arms, linen tunic, leather apron, a cloth round the head. z looks at the stone
+    for (const x of [-1, 1]) { s.turned([[.02, .07], [.45, .09], [.86, .11]].map(([y, q]) => [y, q, q, x * .11, 0]), 6, skin, 'skin'); s.box(.13, .1, .26, '#5a3420', 'cloth', [x * .11, 0, .05]); } s.turned([[.62, .27], [.98, .19], [1.42, .25], [1.5, .1]], 9, i => i ? '#efe3c8' : '#d8c39a', 'cloth'); s.box(.34, .62, .06, '#8a5a34', 'cloth', [0, .66, .2]); s.turned([[.96, .215], [1.03, .215]], 9, '#6b4226', 'cloth'); s.ball(.145, skin, 'skin', [0, 1.64, .01]); s.ball(.155, '#c23a2c', 'cloth', [0, 1.7, -.02], { squash: [1.02, .7, 1.05] }); s.tube([[0, 1.68, -.15], [.03, 1.55, -.24], [.05, 1.42, -.22]], k => .05 * (1 - k * .6), 5, '#c23a2c', 'cloth');
+    s.bar([-.24, 1.4, 0], [-.26, 1.2, .3], .1, skin, 'skin'); s.bar([-.26, 1.2, .3], [-.1, 1.32, .58], .085, skin, 'skin'); s.bar([-.12, 1.32, .5], [0, 1.33, .86], .045, '#59616b', 'bronze'); // the left hand holds the chisel
+    // the right arm with the hammer, turning in the shoulder
+    a.bar([0, 0, 0], [.1, -.2, .26], .1, skin, 'skin'); a.bar([.1, -.2, .26], [-.12, -.02, .5], .085, skin, 'skin'); a.bar([-.12, -.2, .5], [-.12, .26, .5], .05, PAINT.W3, 'wood'); a.box(.13, .15, .3, '#7b8089', 'bronze', [-.12, .22, .5]);
+    p.box(2.1, .1, .8, '#a87a4c', 'wood', [0, -.1, -.05]); for (const x of [-.75, .75]) p.box(.12, .12, .95, PAINT.W2, 'wood', [x, -.2, -.05]); p.cyl(.16, .2, .26, 8, '#8a5f3d', 'wood', [.78, 0, -.15]);
+    r.cyl(.035, .035, 1, 5, '#d9c08a', 'cloth'); const b = new Shape(9); b.box(.2, .2, 1, PAINT.W2, 'wood', [0, -.1, .5]);
+    this.body = one(s); this.arm = one(a); this.plank = one(p); this.rope = one(r); this.beam = one(b);
+  }
+  // now: without any show, right after loading
+  set(tier, n, now) {
+    const w = this.w, T = this.to = state(tier, n), m = w.models[T.stage.id].rise; this.tier = tier; T.line = T.raw ? lerp(m[0] + .12 * (m[1] - m[0]), m[1] + .7, T.k) : 99; const G = T.G, next = G && w.gods[G.to], cut = w.M.stonegrow.cut;
+    if (!w.shows.list.length || now) { this.stand(); if (T.raw && (now || this.id !== T.stage.id)) U.line.value = T.line; } this.id = T.stage.id; if (next && T.grow && !now && !next.visible) { cut.set(...G.way, G.a); this.stand(); }
+    if (now) this.jump(); return T; }
+  // which models are seen while nothing else is going on
+  stand() { const w = this.w, T = this.to, G = T.grow ? T.G : null; for (const k in w.gods) { const g = w.gods[k], on = k === T.stage.id, up = G?.to === k; g.visible = on || up; g.material = up ? w.M.stonegrow : w.M.god; g.customDepthMaterial = up ? w.M.stonegrow.shade : undefined; } if (G) w.M.stonegrow.cut.set(...G.way, w.M.stonegrow.cut.w); U.raw.value = T.raw; }
+  jump() { const T = this.to; U.line.value = T.line; U.polish.value = T.polish; U.hem.value = T.hem; U.beard.value = T.beard; U.awakeY.value = this.tier < 30 ? T.veins : 99; if (T.grow) this.w.M.stonegrow.cut.w = lerp(T.G.a, T.G.b, T.grow); this.heat = 0; this.crew = []; }
+  // points of the statue where work goes on: new stone (or any, once he is whole) at the height of the line. free: only well away from the hero's way
+  points(free) {
+    const T = this.to, w = this.w, up = T.grow > 0, id = up ? T.G.to : T.stage.id, g = w.gods[id].geometry, P = g.attributes.position, N = g.attributes.normal, K = g.attributes.mark, out = [], c = w.M.stonegrow.cut, line = this.line(), key = id + free + up + (line * 2 | 0); if (this.key === key) return this.near; this.key = key;
+    for (let i = 0; i < P.count; i += 2) { if (T.raw && !K.getX(i) || free && K.getY(i) < .97) continue; const x = P.getX(i) * SCALE, y = P.getY(i) * SCALE, z = P.getZ(i) * SCALE, h = up ? c.x * x + c.y * y + c.z * z : y; if (abs(h - line) > .5 || abs(N.getY(i)) > .55 || !free && N.getZ(i) < .1) continue; out.push(i); } this.near = { g, out }; return this.near; }
+  line() { const T = this.to; return T.raw ? T.grow ? this.w.M.stonegrow.cut.w : U.line.value : this.tier < 22 ? U.polish.value : this.tier < 26 ? U.hem.value : this.tier < 28 ? U.beard.value : U.awakeY.value; }
+  spot(i, g, out = V()) { const P = g.attributes.position; return out.set(P.getX(i), P.getY(i), P.getZ(i)).multiplyScalar(SCALE); }
+  // one small upgrade: the line glows and moves on, dust and chips fly
+  tap() { const w = this.w; this.heat = 1; this.burst = 3; for (const m of this.crew) m.fast = 1; if (w.t < (this.quiet || 0)) return; this.quiet = w.t + .05; const { g, out } = this.points(false); if (!out.length) return; const gold = this.tier > 21, v = V();
+    for (let k = 0; k < (gold ? 1 : 3); k++) { const p = this.spot(out[Math.floor(w.rand() * out.length)], g, v); if (gold) w.fx.hit(p.clone().add(V(0, 0, .4)), .55, 3); else { w.puff(p, 1.15); for (let j = 0; j < 2; j++) w.fx.chips.add(p.clone(), V((w.rand() - .5) * 4, 1 + w.rand() * 2.6, 1.5 + w.rand() * 2.6), this.floor(p), .55 + w.rand() * .6); } } }
+  floor(p) { return Math.max(p.z < 9 ? 0 : -99, land(p.x, p.z)); }
+  update(dt) {
+    const w = this.w, T = this.to; if (!T) return; this.t += dt; this.heat *= Math.exp(-dt * 2.4); U.heat.value = this.heat; if (w.shows.list.length) { this.busy = true; if (this.crew.length) this.crew = []; this.draw(); return; } if (this.busy) { this.busy = false; this.stand(); this.key = null; }
+    const e = Math.min(1, dt * 7), go = (u, x) => { const d = x - u.value; u.value = abs(d) < .004 ? x : u.value + d * e; }; go(U.line, T.line); go(U.polish, T.polish); go(U.hem, T.hem); go(U.beard, T.beard); if (this.tier < 30) go(U.awakeY, T.veins); if (T.grow) { const c = w.M.stonegrow.cut; c.w += (lerp(T.G.a, T.G.b, T.grow) - c.w) * e; } w.M.stonegrow.hot.value = this.heat;
+    this.men(dt); this.draw(); }
+  // where the masons hang: on free stone at the height of the line, apart from each other, and as near as possible to where they were
+  men(dt) {
+    if (this.tier < 2 || this.tier >= 26) { this.crew = []; return; } const line = this.line(); this.look = (this.look || 0) - dt; if (this.look < 0) { this.look = .4; const old = this.crew, key = this.to.stage.id + (this.to.grow > 0); if (this.where !== key || !old.length || old.some(m => abs(m.goal.y0 - line) > 1.1)) { this.where = key; this.place(old); } }
+    for (const m of this.crew) { const G = m.goal; m.in = Math.min(1, m.in + dt * 2.2); for (const k of ['x', 'y', 'z', 'top', 'reach']) m[k] += (G[k] - m[k]) * Math.min(1, dt * 1.6); let d = G.a - m.a; d -= Math.round(d / 2 / PI) * 2 * PI; m.a += d * Math.min(1, dt * 1.6);
+      m.fast = Math.max(0, m.fast - dt * .8); m.beat += dt * (1.15 + 1.9 * m.fast); if (m.beat > 1) { m.beat -= 1; const c = cos(m.a), s = sin(m.a), p = V(m.x + s * 1.02 * BIG, m.y + 1.33 * BIG, m.z + c * 1.02 * BIG); w_chip(this, p, s, c); } } }
+  place(old) {
+    const { g, out } = this.points(true), N = g.attributes.normal, f = this.w.plan && touchOf(this.to), v = V(), all = []; for (const i of out) { const nx = N.getX(i), nz = N.getZ(i), l = hypot(nx, nz); if (nz < -.35 * l) continue; this.spot(i, g, v); all.push({ x: v.x, y: v.y, z: v.z, nx: nx / l, nz: nz / l }); }
+    const got = []; for (let n = 0; n < CREW && all.length; n++) { const o = old[n]; let best = null, score = -1e9; for (let k = 0; k < 60; k++) { const q = all[Math.floor(this.w.rand() * all.length)], apart = Math.min(9, ...got.map(m => hypot(m.x - q.x, m.z - q.z))), s = (apart < 2.7 ? -50 : 0) + q.nz * 2 - (o ? hypot(o.goal.px - q.x, o.goal.pz - q.z) * .8 : 0); if (s > score) { const G = this.hang(q, f); if (G) { score = s; best = G; } } } if (!best || score < -25) break; got.push(best); }
+    this.crew = got.map((G, n) => { const o = old[n]; return o && hypot(o.x - G.x, o.z - G.z) < 3.5 ? Object.assign(o, { goal: G }) : { ...G, goal: G, in: 0, beat: n * .37, fast: 0 }; }); }
+  // the plank below this point: on the ground if that is near, otherwise on two ropes from a beam in the stone above. Nothing may be in the way
+  hang(q, f) {
+    const off = 1.0 * BIG, x = q.x + q.nx * off, z = q.z + q.nz * off, a = Math.atan2(-q.nx, -q.nz), g = Math.max(this.floor({ x, z }), f.under(x, q.y + 1, z)); let y = q.y - 1.33 * BIG, top = 0, reach = 0; if (y < g + .9) { if (y < g - 1.2) return null; y = g + .1; } else { const back = d => f.f(x - q.nx * d, top, z - q.nz * d); for (const h of [5.2, 4.4, 3.7]) { top = y + h; let d = 0; while (d < 4 && back(d) > .02) d += Math.max(.05, back(d) * .8); if (d < 3.2) { reach = d + .5; break; } } if (!reach) return null; }
+    const up = top || y + 2.6; for (let h = y; h < up; h += .5) for (const s of [-1, 0, 1]) if (f.f(x + cos(a) * s * 1.1, h, z - sin(a) * s * 1.1) < (h > y + 3 ? .05 : .3)) return null; return { x, y, z, a, top, reach, px: q.x, pz: q.z, y0: q.y }; }
+  draw() {
+    const m = this.m4 ??= new THREE.Matrix4(), t = this.t4 ??= new THREE.Matrix4(), q = this.q4 ??= new THREE.Quaternion(), Y = V(0, 1, 0), one = V(); let n = 0, b = 0, r = 0;
+    for (const c of this.crew) { const k = smooth(0, 1, c.in) * BIG, hang = c.top > 0, s = hang ? .035 * sin(this.t * .9 + n * 2) : 0; q.setFromAxisAngle(Y, c.a); const at = V(c.x + s, c.y, c.z + s * .5); m.compose(at, q, one.setScalar(k)); this.body.setMatrixAt(n, m);
+      const u = c.beat, hit = u < .55 ? -1.05 * smooth(0, .5, u) : lerp(-1.05, .1, clamp((u - .55) / .16) ** 2) - (u > .71 ? .1 * smooth(.71, 1, u) : 0); t.makeRotationX(hit).setPosition(.24, 1.38, 0); this.arm.setMatrixAt(n, t.premultiply(m)); n++;
+      if (hang) { this.plank.setMatrixAt(b, m); for (const x of [-.85, .85]) { const px = at.x + cos(c.a) * x * k, pz = at.z - sin(c.a) * x * k; m.compose(V(px, c.y - .1, pz), q, one.set(k / BIG, c.top - c.y + .1, k / BIG)); this.rope.setMatrixAt(r, m); m.compose(V(px - sin(c.a) * .15, c.top, pz - cos(c.a) * .15), q, one.set(1, 1, c.reach * k / BIG)); this.beam.setMatrixAt(r++, m); } b++; } }
+    for (const [M, k] of [[this.body, n], [this.arm, n], [this.plank, b], [this.rope, r], [this.beam, r]]) { M.count = k; if (k) M.instanceMatrix.needsUpdate = true; } }
+}
+const w_chip = (W, p, s, c) => { const w = W.w; if (W.to.raw || W.tier < 22) { w.fx.chips.add(p, V(-s * 1.6 + (w.rand() - .5) * 1.6, 1.4 + w.rand(), -c * 1.6 + (w.rand() - .5) * 1.6), W.floor(p), .4 + w.rand() * .3); if (w.rand() < .5) w.puff(p, .7); } };
+const T_ = {}, touchOf = to => { const id = to.grow ? to.G.to : to.stage.id; return T_[id] ??= touch(STAGES.find(s => s.id === id)); };

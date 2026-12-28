@@ -91,8 +91,9 @@ function armB(x, y, z) {
   { const A = at(-.3, .4, .06), B = at(-.12, .4, .36), C = at(.2, .3, .5); h = join(h, join(rod(A, B, .16, .14), rod(B, C, .14, .11), .04), .03); }
   return join(d, h, .14);
 }
-function head(x, y, z) {
-  if (y < 7) return 9;
+const head = (x, y, z) => { if (y < 7) return 9; const [d, m] = headOf(x, y, z); return join(d, m, .035); };
+// skin and hair of the head, one by one
+function headOf(x, y, z) {
   const [u, v, w] = face(x, y, z); let d = egg(u, v, w, [0, .28, -.06], [.72, .82, .82]); d = join(d, egg(u, v, w, [0, -.18, .22], [.52, .62, .52]), .25);
   d = join(d, bone(u, v, w, [-.36, .27, .66], [.36, .27, .66], .13, .13), .1);                // brow
   d = carve(d, egg(u, v, w, [-.25, .09, .76], [.19, .12, .17]), .07); d = carve(d, egg(u, v, w, [.25, .09, .76], [.19, .12, .17]), .07); d = join(d, egg(u, v, w, [-.25, .08, .62], [.12, .08, .1]), .03); d = join(d, egg(u, v, w, [.25, .08, .62], [.12, .08, .1]), .03);
@@ -102,7 +103,7 @@ function head(x, y, z) {
   let b = egg(u, v, w, [0, -.68, .42], [.52, .62, .42]); b = join(b, bone(u, v, w, [-.52, -.1, .16], [-.28, -.72, .36], .2, .27), .15); b = join(b, bone(u, v, w, [.52, -.1, .16], [.28, -.72, .36], .2, .27), .15); b = join(b, bone(u, v, w, [-.26, -.27, .78], [0, -.2, .86], .07, .1), .06); b = join(b, bone(u, v, w, [.26, -.27, .78], [0, -.2, .86], .07, .1), .06); b = carve(b, bone(u, v, w, [-.15, -.33, .9], [.15, -.33, .9], .035, .035), .05);
   let h = egg(u, v, w, [0, .55, -.14], [.86, .72, .9]); h = join(h, egg(u, v, w, [0, .05, -.52], [.84, .95, .56]), .2); for (const s of [-1, 1]) h = join(h, bone(u, v, w, [s * .72, .4, .1], [s * .76, -.62, -.1], .22, .25), .15); h = max(h, -(egg(u, v, w, [0, .12, 1.0], [.62, .52, .55])));
   for (let i = 0; i < 9; i++) { const a = (i / 8 - .5) * 2.7; h = join(h, egg(u, v, w, [sin(a) * .66, .66 - abs(a) * .1, cos(a) * .66 - .02], [.17, .15, .16]), .06); }
-  return join(join(d, b + curl(b, .055), .035), h + curl(h, .06), .04);
+  return [d, join(b + curl(b, .055), h + curl(h, .06), .04)];
 }
 // Cloth: a swag round the hips, a fall between the legs, and a fold over the pointing arm
 const folds = (a, b, n, depth) => depth * (abs(sin(a * n + sin(b * 1.7) * .9)) - .5 + .25 * sin(a * n * 2.3 + b * 2));
@@ -137,6 +138,12 @@ export function god(x, y, z, stage) {
   if (abs(d) < .3) d += .018 * fbm(x * 3.1, y * 3.1, z * 3.1, 3) + .02 * max(0, noise(x * 2.2 + 9, y * 2.2, z * 2.2) - .45);
   return d;
 }
+
+// what a spot of the surface is: how deep in the cloth (0 at its hem), how deep in hair or beard, and whether this stage brought it
+export function kind(x, y, z, stage) {
+  const P = stage.parts; let cloth = 9, skin = legA(x, y, z), hair = 0; if (P.includes('R')) cloth = robe(x, y, z); if (P.includes('S')) { cloth = min(cloth, shawl(x, y, z)); skin = min(skin, armA(x, y, z)); }
+  if (P.includes('B')) skin = min(skin, legB(x, y, z)); if (P.includes('T')) skin = min(skin, torso(x, y, z)); if (P.includes('D')) skin = min(skin, armB(x, y, z)); if (P.includes('H') && y > 7) { const [d, m] = headOf(x, y, z); if (d < skin) hair = clamp(.5 + (d - m) * 9); }
+  const i = STAGES.indexOf(stage), old = i ? god(x, y, z, STAGES[i - 1]) : 1; return [old > .035 ? 1 : 0, clamp((skin - cloth) / .32), hair]; }
 
 // The way up from the path below to the top of the headland, in world units: x, y, z
 export const STAIRS = [[2.6, -6.4, 16.2], [6.4, -6.2, 15.2], [9.0, -4.9, 12.2], [9.5, -2.9, 8.6], [8.6, -.9, 5.4], [6.6, 0, 3.6], [4.6, 0, 3.9]];

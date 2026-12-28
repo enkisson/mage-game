@@ -71,8 +71,8 @@ function crane(p) {
     const on = (l, h, f, v = V()) => v.copy(q).addScaledVector(x, l * K).addScaledVector(u, h * K).addScaledVector(z, f * K); on(.3 + .16 * out, .84 - sink - .3 * gather, -.06, o.p); o.bend = .1 + sink + .4 * gather; o.nod = -.15; o.look = -.3 * out * Math.sin(t * 1.3); o.free = true; o.knees = .12; on(0, 1.42 - sink * .5, .04, o.hands[1]); const wave = Math.sin(t * 5) * .03; local(o, lerp(.35, .72, out * (1 - gather)), lerp(.2, .52, out * (1 - gather)) + wave, .12 - .3 * gather, o.hands[0]);
     on(.5, .06, -.12, o.feet[0]); on(.14, .06, .16, o.feet[1]); o.foot[0] = o.foot[1] = 0; limbs(o); }, { fade: .2 });
   const last = P[Math.min(P.length - 1, Math.round(D * 120))], vel = last.q.clone().sub(P[Math.round(D * 120) - 3].q); p.at.copy(last.q); p.dir.copy(vel).setY(0).normalize(); p.moving = true; p.sling('hand'); p.slow(.05, .5, .3);
-  // the two on the road. Where there is a village they came back from between the houses; for them others take over later
-  const homes = p.foes.filter(f => f.name === 'road'), far = [[31, 11], [22, 10.4], [15.4, 12.6], [12.9, 5.4]], from = homes.length ? [[[18.3, -5.2, -4.2], [16.2, -5.1]], [[18.1, .75, -4.2], [15.6, .9]]] : [far, far], [v, w] = [[post, [-.3, 0, 1]], [[13.7, 3.4], [0, 0, -1]]].map(([post, face], i) => new Foe(p, { post, face, y: -1, name: 'road', from: from[i], born: Math.max(30, p.time - (homes.length ? 16 : 24)) + i * 1.5 }));
-  S.drop(p, v, { go: true, high: .8 }); const T = S.kick(p, w, { beside: -.45 }); alert(w, T - .7); homes.forEach((f, i) => { f.born = p.time + i * .8; }); return p.run([[12.9, 5.4], [11.8, 8.6], [11.8, 10.8], [12.8, 12.7], [15.8, 12.7], [22, 10.4], [28, 10.8]], 'way on', { go: true }); }
+  // two guards who came along the road in the meantime
+  const far = [[31, 11], [22, 10.4], [15.4, 12.6], [12.9, 5.4]], [v, w] = [[post, [-.3, 0, 1]], [[13.7, 3.4], [0, 0, -1]]].map(([post, face], i) => new Foe(p, { post, face, y: -1, name: 'road', from: far, born: p.time - 17 + i * 1.5 }));
+  S.drop(p, v, { go: true, high: .8 }); const T = S.kick(p, w, { beside: -.45 }); alert(w, T - .7); return p.run([[12.9, 5.4], [11.8, 8.6], [11.8, 10.8], [12.8, 12.7], [15.8, 12.7], [22, 10.4], [28, 10.8]], 'way on', { go: true }); }
 
 export const SECRET = { eagle, landing, crane };

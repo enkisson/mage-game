@@ -1,3 +1,28 @@
+# Current direction (newest wishes, they win over everything below)
+
+- About ten obstacles, so each one is **simple, with a couple of things it does really, really well. Animations come above everything.**
+- **Upgrades:** one button, tap or hold, fills the bar of the tier (10 small upgrades at first, about 100 late). No more buying single objects. With every small upgrade the statue grows a bit out of the stone. 30 tiers, 8 of them completely new looks with a big moment.
+- **Fewer things, each one richer:** nearly all decorations go; camp, village, harbour, guards, stairs, statue stay. Detail goes into animations first, then statue, cliff and ground, buildings, hero and enemies.
+- **Screen:** top only money and settings (income shows on tapping the money). Bottom a slim bar with the tier number and one button with the price. The tier's name shows for a moment when it arrives.
+- **Finale:** Zeus and his lightning. No rainbow, trident, floating ruin, sun disc, ring of fire.
+- **Run:** one perfect route per obstacle, about 45 s, own hero and weapon per obstacle. At the statue: sneaking in, one takedown, the elite warrior, the climb, the lookout, the dive. No bronze giant.
+
+## The ten obstacles: what each one alone does best
+| | Best at | Fight | Hero |
+|---|---|---|---|
+| 1 Giant statue | climbing something huge | one silent takedown, one elite duel | spear |
+| 2 Minotaur's labyrinth | being hunted, walls that move | none, outsmart the beast | bare hands, ball of thread |
+| 3 Sea battle | swinging from ship to ship | many quick ones on the move | two short swords |
+| 4 Medusa's stone garden | sneaking, freezing, tension | one single blow at the end | mirror shield, curved blade |
+| 5 Cyclops' forge | swinging on chains over lava | none, dodge the giant's hammer | hook and chain |
+| 6 Temple siege | one against an army, never stopping | nearly all fight | sword and big shield |
+| 7 Hydra swamp | one giant monster fight, a head more per big look | one boss | torch and axe |
+| 8 The sphinx | clever traps and doors, exact timing | none | bow |
+| 9 Olympic arena | speed, driving a chariot | bumping rivals | reins and whip |
+| 10 Mount Olympus | flying, the grand finale | duel with a god | winged sandals, lightning spear |
+
+---
+
 # Plan: the giant statue, next version
 
 Working notes for whoever continues. The player's wishes come first; tick things off here.

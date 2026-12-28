@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { V, clamp, lerp, smooth, TAU } from './shapes.js';
 import { SCALE, J, headPoint } from './sculpt.js';
+import { GROW } from './work.js';
 import { U } from './look.js';
-import { SEA } from './land.js';
 const { sin, cos, PI } = Math, W = ([x, y, z]) => V(x * SCALE, y * SCALE, z * SCALE), out3 = k => 1 - (1 - k) ** 3, inOut = k => k * k * (3 - 2 * k), HEAD = W([.02, 9.05, .35]), FIST = W(J.fistB), UPRIGHT = new THREE.Quaternion();
 // back: goes a little too far and returns
 const back = (k, s = 1.4) => 1 + (s + 1) * (k - 1) ** 3 + s * (k - 1) ** 2;
@@ -32,10 +32,10 @@ export class Shows {
   }
   // the statue grows out of its old form. way: which way the new stone spreads, from and to: along it
   stone(old, now, { way = [0, 1, 0], from = 0, to = 20, t0 = .25, d = 2.1 } = {}) {
-    const w = this.w, a = w.gods[old.id], b = w.gods[now.id], cut = w.M.stonegrow.cut; b.material = w.M.stonegrow; a.visible = b.visible = true; cut.set(...way, from);
-    this.add(t0, d, k => { const at = lerp(from, to, inOut(k) * .6 + k * .4); cut.w = at; if (k < 1 && w.t > (this.rate || 0)) { this.rate = w.t + .06; const q = w.rand() * TAU, y = way[1] > 0 ? at : -at, r = y > 12 ? 4 : 5.5, p = V((way[1] > 0 ? 1 : -7) + sin(q) * r * 1.2, Math.max(.5, y), cos(q) * r + .5); if (p.z > -2) { w.puff(p, 2.2); w.fx.chips.add(p, V((w.rand() - .5) * 5, 2 + w.rand() * 3, 2 + w.rand() * 3), 0, 1 + w.rand()); } } },
-      () => { b.material = w.M.god; for (const k in w.gods) w.gods[k].visible = k === w.stage.id; });
-    this.sound(t0, 'rumble', 1); this.sound(t0 + d - .15, 'boom', .8); this.at(t0 + d - .1, () => { if (!this.skip) for (let i = 0; i < 6; i++) w.puff(V(-5 + i * 2, way[1] > 0 ? Math.min(to, 15) - 1 : 8, 4), 2.6); }); }
+    const w = this.w, a = w.gods[old.id], b = w.gods[now.id], cut = w.M.stonegrow.cut; b.material = w.M.stonegrow; b.customDepthMaterial = w.M.stonegrow.shade; w.M.stonegrow.hot.value = 1; a.visible = b.visible = true; cut.set(...way, from);
+    this.add(t0, d, k => { const at = lerp(from, to, inOut(k) * .6 + k * .4); cut.w = at; if (k < 1 && w.t > (this.rate || 0)) { this.rate = w.t + .06; const q = w.rand() * TAU, r = at > 12 ? 4 : 5.5, p = way[0] ? V(-at - .4, 13 - .35 * Math.max(0, at) + (w.rand() - .5) * 3, .5 * Math.max(0, at) + 1 + w.rand()) : V(1 + sin(q) * r * 1.2, Math.max(.5, at), cos(q) * r + .5); if (p.z > -2) { w.puff(p, 2.2); w.fx.chips.add(p, V((w.rand() - .5) * 5, 2 + w.rand() * 3, 2 + w.rand() * 3), 0, 1 + w.rand()); } } },
+      () => w.work.stand());
+    this.sound(t0, 'rumble', 1); this.sound(t0 + d - .15, 'boom', .8); this.at(t0 + d - .1, () => { if (!this.skip) for (let i = 0; i < 6; i++) w.puff(V(-5 + i * 2, way[1] ? Math.min(to, 15) - 1 : 9, 4), 2.6); }); }
   // a wave of light that runs over the whole land
   pulse(t0, at, { far = 170, d = 3, k = 1 } = {}) { const u = U.pulse.value; this.add(t0, d, q => { u.set(at.x, at.z, k * (1 - q) ** .8 * (this.skip ? 0 : 1), far * (1 - (1 - q) ** 1.6)); }, () => { u.z = 0; }); }
   zap(t0, to, o) { this.at(t0, () => { if (!this.skip) this.w.zap(to, o); }); }
@@ -43,8 +43,8 @@ export class Shows {
 
   // ---- one for each big upgrade
   big(tier, { old, now, fresh, gone, ships }) {
-    const w = this.w, grown = old && old !== now; this.build(fresh, gone, { d: 1.5 + .5 * clamp(fresh.length / 4), t0: grown ? .5 : .1 });
-    if (grown && tier !== 18) this.stone(old, now, tier === 15 ? { way: [0, -1, 0], from: -17.4, to: -6.4 } : tier === 20 ? { from: 11, to: 25 } : { from: Math.max(-1, old.top * SCALE - 7), to: now.top * SCALE + 1.4 });
+    const w = this.w, grown = old && old !== now, grow = grown && GROW[old.id]; this.build(fresh, gone, { d: 1.5 + .5 * clamp(fresh.length / 4), t0: grown ? .5 : .1 });
+    if (grown && tier !== 18) this.stone(old, now, grow ? { way: grow.way, from: grow.b, to: grow.end } : { from: Math.max(-1, old.top * SCALE - 7), to: now.top * SCALE + 1.4 });
     if (w.D.ships > ships) this.fleet(ships, w.D.ships);
     const f = this['t' + tier]; if (f) f.call(this, w); else if (fresh.length) { this.sound(.1, 'build'); this.sound(.75, 'thud'); this.sound(1.35, 'thud'); this.sound(1.6, 'boom', .5); }
     const voice = VOICE[tier]; if (voice) this.sound(grown ? 2.35 : 1.75, voice, .85); if ([2, 6, 10, 16, 23].includes(tier)) this.men(this.left - .3); }
@@ -66,7 +66,7 @@ export class Shows {
     this.at(3.3, () => { old.visible = false; now.visible = true; if (this.skip) return; for (let i = 0; i < 9; i++) w.puff(HEAD.clone().add(V(sin(i * .7) * 3.6, -3.2, cos(i * .7) * 3 + 1)), 2.4); w.fx.slam(HEAD.clone().add(V(0, -3, 0)), 2.2, () => 0); w.zap(HEAD.clone().add(V(0, 3.6, 0)), { flash: .4 }); });
     this.sound(.8, 'whoosh', .8); this.sound(3.25, 'boom', 1); this.sound(3.3, 'thunder', .7); this.pulse(3.3, HEAD, { d: 2.4 }); this.men(3.9); }
   t19() { this.sound(.1, 'crash', .8); this.sound(.55, 'crash', .6); this.sound(1.1, 'thud'); this.men(1.3); }
-  t20(w) { this.pulse(2.4, FIST, { d: 2.6 }); this.men(2.6); this.sound(2.4, 'chime'); this.at(2.4, () => { if (!this.skip) w.fx.hit(FIST, 5, 24); }); }
+  t20(w) { U.raw.value = 1; U.line.value = 11; this.add(1.9, 1.5, k => { U.raw.value = 1; U.line.value = lerp(11, 23.5, inOut(k)); w.work.heat = 1; U.heat.value = 1; }, () => { U.raw.value = 0; U.line.value = 99; }); this.pulse(2.4, FIST, { d: 2.6 }); this.men(2.6); this.sound(2.4, 'chime'); this.at(2.4, () => { if (!this.skip) w.fx.hit(FIST, 5, 24); }); }
   t21(w) { this.roll(34); this.sound(.2, 'rumble'); for (const [t, x, z] of [[.7, 60, -150], [1.5, 0, -170], [2.5, 34, -130]]) this.at(t, () => { if (!this.skip) w.far1(V(x, 0, z)); }); this.sound(1.6, 'thunder', .6); this.add(0, 3.2, () => {}); }
   // the bolt is struck into the open hand
   t22(w) {
@@ -75,24 +75,26 @@ export class Shows {
     this.add(1.08, .9, k => { w.bolt.scale.setScalar(lerp(1.7, 1, back(k))); s.setW(0, lerp(34, 15, out3(k))); s.needsUpdate = true; }); this.sound(1.05, 'thunder', 1); this.sound(1.1, 'explode', .6); this.pulse(1.1, FIST, { d: 2.6, k: 1.3 }); this.men(2.6); }
   t24(w) { w.charge = 0; w.aura.geometry.instanceCount = 1; this.at(2.3, () => { w.aura.geometry.instanceCount = 2; }); this.add(2.3, .9, k => { w.charge = lerp(1.6, 1, k); }, () => { w.charge = 1; }); for (const [t, x, z] of [[.2, -22, -58], [.95, 62, -96], [1.6, 6, -84]]) this.at(t, () => { if (!this.skip) w.far1(V(x, 0, z)); }); this.zap(2.3, FIST, { w: .8, flash: .9 }); this.sound(.25, 'thunder', .5); this.sound(2.3, 'thunder', 1); this.pulse(2.35, FIST, { d: 2.2 }); }
   t25(w) { const u = w.beams.material.uniforms.k; this.add(0, 2.8, k => { u.value = Math.max(u.value, 0) * .0 + (k < .6 ? 1.9 * out3(k / .6) : lerp(1.9, 1, inOut((k - .6) / .4))) * (w.raysAt ?? 1); }); this.pulse(.4, V(74, 0, -128), { far: 240, d: 2.8 }); this.sound(.2, 'chime'); this.sound(.9, 'chest', .8); }
-  // gold comes down from above: first the crown, then the veins
+  // gold comes down from above: the crown
   t26(w) {
-    const up = V(...headPoint(0, 1, 0)).sub(V(...headPoint(0, 0, 0))).normalize(), y = U.giltY; U.gilt.value = 1; y.value = 40; w.cuffs.visible = false; this.add(0, 1.7, k => { const h = 11 * (1 - inOut(k)); w.crown.position.copy(up).multiplyScalar(h); if (w.rand() < .5) w.fx.hit(HEAD.clone().addScaledVector(up, h + 1.6).add(V((w.rand() - .5) * 4, 0, 1.5)), .5, 2); }, () => w.crown.position.set(0, 0, 0));
-    this.at(1.7, () => { if (!this.skip) w.fx.hit(HEAD.clone().add(V(0, 2, 2)), 6, 40); }); this.add(1.7, 1.9, k => { y.value = lerp(22, -3, inOut(k)); if (y.value < 9) w.cuffs.visible = true; }, () => { y.value = -99; w.cuffs.visible = true; }); this.sound(.1, 'chime'); this.sound(1.65, 'chest'); this.pulse(1.75, HEAD, { d: 2.4 }); }
-  // the eagle comes in over the bay and settles on its column
+    const up = V(...headPoint(0, 1, 0)).sub(V(...headPoint(0, 0, 0))).normalize(); w.cuffs.visible = false; this.add(0, 1.7, k => { const h = 11 * (1 - inOut(k)); w.crown.position.copy(up).multiplyScalar(h); if (w.rand() < .5) w.fx.hit(HEAD.clone().addScaledVector(up, h + 1.6).add(V((w.rand() - .5) * 4, 0, 1.5)), .5, 2); }, () => w.crown.position.set(0, 0, 0));
+    this.at(1.7, () => { if (!this.skip) w.fx.hit(HEAD.clone().add(V(0, 2, 2)), 6, 40); }); this.at(2.1, () => { w.cuffs.visible = true; if (!this.skip) for (const [a, b] of [[J.elbowA, J.wristA], [J.elbowB, J.wristB]]) w.fx.hit(W(a).lerp(W(b), .75), 3, 16); }); this.sound(.1, 'chime'); this.sound(1.65, 'chest'); this.pulse(1.75, HEAD, { d: 2.4 }); }
+  // the eagle comes in over the bay and settles on the god's outstretched hand
   t27(w) {
-    const b = w.bird, P = b.home, A = V(56, 6, -104), B1 = V(4, 12, -92), C = V(-30, 21, -34), v = V(), at = (k, o) => { const a = 1 - k; return o.set(0, 0, 0).addScaledVector(A, a ** 3).addScaledVector(B1, 3 * a * a * k).addScaledVector(C, 3 * a * k * k).addScaledVector(P, k ** 3); };
-    this.add(0, 3.1, k => { const u = 1 - (1 - k) ** 1.35; at(u, b.position); at(Math.min(1, u + .01), v).sub(b.position); const land = smooth(.8, 1, k); if (u < .985) b.rotation.y = lerp(Math.atan2(v.x, v.z), .5, land); b.rotation.x = -.5 * (1 - land) + .35 * sin(land * PI); b.rotation.z = .35 * (1 - land) * sin(k * 5); const f = sin(k * 34) * .22 * (1 - land * .4) * (1 - smooth(.93, 1, k)); b.scale.set(1 - f * .5, 1 + f, 1); }, () => { b.position.copy(P); b.rotation.set(0, .5, 0); b.scale.setScalar(1); });
+    const b = w.bird, P = b.home, A = V(56, 6, -104), B1 = V(4, 16, -92), C = V(-34, 26, -20), v = V(), at = (k, o) => { const a = 1 - k; return o.set(0, 0, 0).addScaledVector(A, a ** 3).addScaledVector(B1, 3 * a * a * k).addScaledVector(C, 3 * a * k * k).addScaledVector(P, k ** 3); };
+    this.add(0, 3.1, k => { const u = 1 - (1 - k) ** 1.35; at(u, b.position); at(Math.min(1, u + .01), v).sub(b.position); const land = smooth(.8, 1, k); if (u < .985) b.rotation.y = lerp(Math.atan2(v.x, v.z), b.turn, land); b.rotation.x = -.5 * (1 - land) + .35 * sin(land * PI); b.rotation.z = .35 * (1 - land) * sin(k * 5); const f = sin(k * 34) * .22 * (1 - land * .4) * (1 - smooth(.93, 1, k)); b.scale.set(1 - f * .5, 1 + f, 1); }, () => { b.position.copy(P); b.rotation.set(0, b.turn, 0); b.scale.setScalar(1); });
     this.at(3.05, () => { if (!this.skip) for (let i = 0; i < 6; i++) w.puff(P.clone().add(V(sin(i) * 2, -.4, cos(i) * 2)), 2.2); }); for (const t of [.6, 1.3, 2, 2.6]) this.sound(t, 'whoosh', .7); this.sound(3.05, 'boom', .8); }
-  t28(w) { const m = w.trident, y1 = m.home, foot = V(m.position.x, SEA + .3, m.position.z); this.add(.3, 2, k => { m.position.y = lerp(y1 - 34, y1, back(k, .9)); if (k < .9 && w.t > this.rate) { this.rate = w.t + .08; const a = w.rand() * TAU; w.puff(foot.clone().add(V(sin(a) * 1.6, -.3, cos(a) * 1.6)), 2); } }, () => { m.position.y = y1; }); for (const t of [.3, .8, 1.4]) this.at(t, () => { if (!this.skip) w.fx.slam(foot, 1.7, () => SEA - 1); }); m.position.y = y1 - 34; this.sound(.1, 'rumble'); this.sound(.4, 'splash'); this.sound(1.1, 'splash', .7); this.sound(1.7, 'boom'); }
-  t29(w) { w.ruins.forEach((r, i) => { r.rise = -46; this.add(.15 + i * .28, 2.3, k => { r.rise = -46 * (1 - back(k, .8)); if (k < .5 && w.rand() < .12) w.puff(r.home.clone().setY(1), 2.6); }, () => { r.rise = 0; }); }); this.sound(.1, 'rumble'); this.sound(1.3, 'rumble'); this.sound(2.2, 'chime'); }
+  // the lightning finds its way into the stone
+  t28(w) { this.zap(.5, FIST, { w: .9, flash: .9 }); this.sound(.5, 'thunder', .9); this.add(.55, 1.5, k => { U.awakeY.value = 99; U.awake.value = lerp(1.5, .45, k); }, () => {}); this.zap(1.1, HEAD.clone().add(V(0, 2.6, 0)), { w: .5, flash: .4 }); this.sound(1.1, 'rumble'); this.pulse(.6, FIST, { d: 2.4 }); this.add(2.05, .8, k => { U.awakeY.value = lerp(24, -1, inOut(k)); }); }
+  // the whole bay answers
+  t29(w) { for (const [t, x, z] of [[.2, -22, -62], [.7, 60, -100], [1.25, 18, -84], [1.8, 84, -120], [2.2, -8, -70]]) this.at(t, () => { if (!this.skip) w.far1(V(x, 0, z)); }); for (const [t, v] of [[.2, .5], [.9, .6], [1.8, .7]]) this.sound(t, 'thunder', v); this.zap(2.7, FIST, { w: 1, flash: .9 }); this.sound(2.7, 'thunder', 1); this.pulse(2.75, FIST, { d: 2.2 }); this.roll(20); }
   // the god opens his eyes
   t30(w) {
-    const y = U.awakeY, r = w.renderer, e = w.eyes.geometry; y.value = -4; U.awake.value = 1; e.instanceCount = 0; w.halo.visible = false; const spot = e.attributes.spot; w.goal.awake = 1;
+    const y = U.awakeY, r = w.renderer, e = w.eyes.geometry; y.value = -4; U.awake.value = 1; e.instanceCount = 0; const spot = e.attributes.spot; w.goal.awake = 1;
     this.add(0, .9, k => { r.toneMappingExposure = lerp(1, .32, inOut(k)); }); this.sound(0, 'rumble');
     this.at(1, () => { e.instanceCount = 2; if (this.skip) return; }); this.add(1, .8, k => { for (const i of [0, 1]) spot.setW(i, lerp(7, 1.5, out3(k))); spot.needsUpdate = true; }); this.sound(1, 'giant', 1);
     this.add(1.5, 2, k => { y.value = lerp(-3, 24, inOut(k)); }, () => { y.value = 99; }); this.sound(1.6, 'rumble');
     this.zap(3.5, FIST, { w: 1.1, flash: 1.1 }); this.zap(4, FIST, { w: .7, flash: .5 }); for (const [t, x, z] of [[3.65, -24, -60], [4.3, 60, -100], [5, 20, -84]]) this.at(t, () => { if (!this.skip) w.far1(V(x, 0, z)); });
     this.add(3.5, .5, k => { r.toneMappingExposure = lerp(.32, 1.12, out3(k)); }); this.add(4, 1.4, k => { r.toneMappingExposure = lerp(1.12, 1, k); }, () => { r.toneMappingExposure = 1; });
-    this.at(3.5, () => { w.halo.visible = true; }); this.add(3.5, 1.3, k => { w.halo.scale.setScalar(Math.max(.01, back(k, 1.2))); }); this.pulse(3.5, FIST, { far: 220, d: 3, k: 1.6 }); this.sound(3.5, 'explode', 1); this.sound(3.55, 'thunder', 1); this.men(4.6); this.sound(5, 'chest'); }
+    this.pulse(3.5, FIST, { far: 220, d: 3, k: 1.6 }); this.sound(3.5, 'explode', 1); this.sound(3.55, 'thunder', 1); this.men(4.6); this.sound(5, 'chest'); }
 }
