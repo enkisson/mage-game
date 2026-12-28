@@ -170,7 +170,7 @@ export function cliff(x, y, z) {
   const crack = max(0, .1 - abs(noise(x * .55 + 3, y * .16, z * .55))) * 3; d += crack * smooth(-.1, -.5, y) * (abs(Y - LEDGES[0] + .5) < 1 || abs(Y - LEDGES[1] + .5) < 1 ? 0 : 1);
   for (const { y: h, p } of PATHS) if (Y > h - .4 && Y < h + 4) { const f = nearLine(p, X, Z)[0]; d = max(d, -max(f - 1.45, h - Y, Y - h - 3.6) / SCALE); } // room for the hero on the ledges
   for (const { y: h, h: up, w, p } of CAVES) if (Y > h - 1 && Y < h + up + 1) { const f = nearLine(p, X, Z)[0]; if (f < w + 1) d = max(d, -max(f - w * (1 - .3 * smooth(.45, 1, (Y - h) / up)), h - Y, Y - h - up) / SCALE); }
-  for (const P of STAIRS) { const [f, h] = nearLine(P, X, Z); if (f < 5) { d = min(d, max(f - 1.5 - block * .8, Y - h + .14) / SCALE); d = max(d, -max(f - 1.5, h - .14 - Y) / SCALE); } }
+  for (const P of STAIRS) { const [f, h] = nearLine(P, X, Z); if (f < 5) { d = min(d, max(f - 1.5 - block * .8, Y - h + .14) / SCALE); const y0 = P[0][1], y1 = P.at(-1)[1], bed = .14 * min(smooth(.15, .4, h - y0), smooth(.05, .3, y1 - h)); /* room for the slabs, but none where the way is still level */ d = max(d, -max(f - 1.5, h - bed - Y) / SCALE); } }
   { const { x: a, z: b, n: [p, q], y0, y1 } = LADDER, v = (X - a) * p + (Z - b) * q, u = abs((X - a) * q - (Z - b) * p); if (u < 5 && abs(v) < 5) { d = min(d, max(u - 1.5, abs(v + 1) - 1, Y - y1) / SCALE); d = max(d, -max(u - 1.25, -v, v - 2.2, y0 - Y, Y - y1 - 3.4) / SCALE); } } // a flat face behind the ladder
   return max(d, LOW - 1.6 - y);
 }

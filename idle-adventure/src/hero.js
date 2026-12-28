@@ -26,8 +26,8 @@ export class Hero {
   // o: a finished pose from moves.js. o.gear: hand, back, or free (then o.spear says where it is)
   set(o, dt = 0) {
     const r = this.body.rig, at = this.spearAt; r.size = o.size; r.x.set(o.rig.x); r.w.set(o.rig.w); this.body.calm(dt); this.body.show();
-    if (o.gear !== this.gear) { this.away.p.copy(at.p); this.away.q.copy(at.q); this.gear = o.gear; this.mixed = this.fresh ? 1 : 0; } this.mixed = Math.min(1, this.mixed + dt * 2.7); if (this.fresh) this.mixed = 1;
-    if (o.gear === 'back') this.slung(at.p, at.q); else if (o.gear === 'free' && o.spear) { at.p.copy(o.spear.p); at.q.copy(o.spear.q); } else this.body.hold(0, at.p, at.q); if (o.gear !== 'free' && this.mixed < 1) { const w = this.mixed * this.mixed * (3 - 2 * this.mixed); at.p.lerp(this.away.p, 1 - w); at.q.slerp(this.away.q, 1 - w); }
+    if (o.gear !== this.gear) { this.pulled = this.gear === 'free'; this.away.p.copy(at.p); this.away.q.copy(at.q); this.gear = o.gear; this.mixed = this.fresh ? 1 : 0; } this.mixed = Math.min(1, this.mixed + dt * 2.7); if (this.fresh) this.mixed = 1;
+    if (o.gear === 'back') this.slung(at.p, at.q); else if (o.gear === 'free' && o.spear) { at.p.copy(o.spear.p); at.q.copy(o.spear.q); } else this.body.hold(0, at.p, at.q); if (o.gear !== 'free' && this.mixed < 1) { const w = this.mixed * this.mixed * (3 - 2 * this.mixed); at.p.lerp(this.away.p, 1 - w); at.q.slerp(this.away.q, 1 - w); if (this.pulled) { const n = one.set(0, 0, 1).applyQuaternion(r.spin(0, qb)); at.p.addScaledVector(n, 1.5 * w * (1 - w) * o.size); } /* taken out of the ground it comes round in front of him */ }
     this.spear.matrix.compose(at.p, at.q, one.setScalar(o.size)); this.spear.matrixWorldNeedsUpdate = true;
     r.point(B.spine3, CHEST, this.chestAt); const a = r.at(B.footL), b = r.at(B.footR); this.feetAt.copy(a.y < b.y ? a : b); this.feetAt.y -= REST[B.footL].y * o.size; if (dt > 0 && this.onStep) this.listen(a.y, b.y, r.at(0).y, dt, o.size); this.drape(dt);
   }

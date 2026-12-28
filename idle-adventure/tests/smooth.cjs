@@ -1,7 +1,7 @@
 // node tests/smooth.cjs [tiers…]: do the bodies of hero and enemies turn, bend and travel without sudden jerks, and do the coins, flashes and weapon light come and go?
 // A tier can carry an ending: crane:12. Films and stills hide a jerk of a single frame, so every frame is measured as it is shown.
 const { open } = require('./play.cjs'), LIMIT = { snap: 78, jolt: 13 }, FOE = { snap: 90, jolt: 14, hop: .3, low: .1 }, SOFT = /hay|water|plunge|land|pull/; // rad/s of a single joint; change of speed of the hips from one frame to the next. Falling into hay or landing is meant to be sudden
-const all = process.argv.slice(2), T = all.length ? all : ['1', '5', '10', '15', '20', '28', '30', 'crane:12', 'eagle:20'], k = 2; let bad = 0;
+const all = process.argv.slice(2), T = all.length ? all : ['1', '5', '10', '15', '20', '28', '30', 'crane:12', 'eagle:20', 'other:9', 'other:22'], k = 2; let bad = 0;
 const measure = ([tier, kind]) => {
   const G = __g, W = G.W, s = G.S; W.go(0); s.tier = +tier; s.n = 6; G.S = s; W.go(0); if (kind) W.begin(kind); const P = W.plan, dt = 1 / 60, n = P.act_.pose.q.length / 4, turn = [], hips = [], at = []; let q0 = null, p0 = null;
   for (let t = 0; t < P.time - .02; t += dt) { const o = P.pose(t); W.hero.set(o, dt); const R = W.hero.body.rig, w = Float32Array.from(R.w), p = [R.x[0], R.x[1], R.x[2]]; if (q0) { const each = []; for (let i = 0; i < n; i++) { let d = 0; for (let j = 0; j < 4; j++) d += w[i * 4 + j] * q0[i * 4 + j]; each.push(2 * Math.acos(Math.min(1, Math.abs(d))) / dt); } turn.push(each); hips.push(p.map((x, i) => (x - p0[i]) / dt)); at.push([t, o.name + '/' + o.part]); } q0 = w; p0 = p; }
