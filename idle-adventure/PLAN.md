@@ -58,7 +58,8 @@ Working notes for whoever continues. The player's wishes come first; tick things
    The run has two versions that take turns from tier 8 (`route(tier, turn)`, tests: `other:12`). The second throws the spear, slides under a guard and flips over to fetch it. Bronze guards from 21, lightning helps against the captain from 24, a bronze captain from 27. While hiding, the spear lies low beside the crate.
 11. [x] Look compared with well-known theme park idle games. They have few, clean, strongly coloured areas, an attraction that itself moves, small people everywhere and upgrades that pop into place. We have better light, sky, scale and hero.
    Done: slate rock in big flat faces, unbroken lawns, a sandy trail that shows the way, pale even statue, hardly any grain, stronger colours. Tiers from 11 on have 35 steps.
-   Open: the statue moves before the end; more small life; upgrades that pop; chunkier, brighter figures; village and harbour simpler and cleaner.
+   Open: village and harbour simpler and cleaner.
+12. [x] Life in the picture. The statue moves from the first day (`alive.js`): toes, breath, fingers, and the head follows the hero. It keeps still while somebody touches it (`tests/alive.cjs`). Upgrades drop in, squash and spring back; each small upgrade flashes and swells the stone. Bigger heads and hands, thicker weapons; hero red and gold, guards blue, captain violet. People on the road and in the village, smoke over the roofs, faster ships (`folk.js`).
 10. [ ] After the player tried it: the second obstacle, built with the same parts (route from contacts, one bar, shows, checks). Suggested: the labyrinth
 
 - **Reserved for later stages (the player's words):** no sphinx and no Medusa anywhere in the first obstacle, not even as decoration; they come as stages of their own.

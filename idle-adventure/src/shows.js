@@ -4,7 +4,7 @@ import { V, clamp, lerp, smooth, TAU } from './shapes.js';
 import { SCALE, J, headPoint, LYING } from './sculpt.js';
 import { GROW } from './work.js';
 import { U } from './look.js';
-const { sin, cos, PI } = Math, W = ([x, y, z]) => V(x * SCALE, y * SCALE, z * SCALE), out3 = k => 1 - (1 - k) ** 3, inOut = k => k * k * (3 - 2 * k), HEAD = W([.02, 9.05, .35]), FIST = W(J.fistB), UPRIGHT = new THREE.Quaternion();
+const { sin, cos, PI, min, max } = Math, W = ([x, y, z]) => V(x * SCALE, y * SCALE, z * SCALE), out3 = k => 1 - (1 - k) ** 3, inOut = k => k * k * (3 - 2 * k), HEAD = W([.02, 9.05, .35]), FIST = W(J.fistB), UPRIGHT = new THREE.Quaternion();
 // back: goes a little too far and returns
 const back = (k, s = 1.4) => 1 + (s + 1) * (k - 1) ** 3 + s * (k - 1) ** 2;
 
@@ -28,13 +28,18 @@ export class Shows {
     const w = this.w, high = l => l.reduce((m, p) => Math.max(m, p.pop.geometry.boundingBox.max.y + .28 * wide(p)), 1), wide = p => { const b = p.pop.geometry.boundingBox; return Math.max(-b.min.x, b.max.x); }, dust = (l, k) => { if (w.t < (this.rate || 0)) return; this.rate = w.t + .07; const p = l[Math.floor(w.rand() * l.length)], b = p.pop?.geometry.boundingBox; if (!b) return; const flat = b.max.x - b.min.x > 12; w.puff(p.at.clone().add(flat ? edge(p, w.rand()) : V(lerp(b.min.x, b.max.x, w.rand()), .2, lerp(b.min.z, b.max.z, w.rand()))), 1.3 + k); };
     const edge = (p, r) => { const a = p.pop.geometry.attributes.position, i = Math.floor(r * a.count); return V(a.getX(i), .2, a.getZ(i)); };
     if (gone.length) { const h = high(gone); w.M.fall.cut.set(0, 1, 0, h); this.add(t0, fall, k => { w.M.fall.cut.w = lerp(h, -1, k * k * .4 + k * .6); if (k < 1) dust(gone, 1); }, () => gone.forEach(p => w.drop(p))); }
-    if (fresh.length) { const h = high(fresh), a = t0 + (gone.length ? fall * .35 : 0); w.M.grow.cut.set(0, 1, 0, -1.4); this.add(a, d, k => { w.M.grow.cut.w = lerp(-1.4, h + 2, 1 - (1 - k) ** 1.7); if (k < .85) dust(fresh, .8); }, () => { fresh.forEach(p => w.settle(p)); }); }
+    // wide things grow out of the ground, everything else drops in, one after the other, squashes when it lands and springs back
+    const flat = p => { const b = p.pop.geometry.boundingBox; return max(b.max.x - b.min.x, b.max.z - b.min.z) > 9; }, wideOnes = fresh.filter(flat), few = fresh.filter(p => !flat(p)).sort((a, b) => a.at.x - b.at.x), a = t0 + (gone.length ? fall * .35 : 0);
+    if (wideOnes.length) { const h = high(wideOnes); w.M.grow.cut.set(0, 1, 0, -1.4); this.add(a, d, k => { w.M.grow.cut.w = lerp(-1.4, h + 2, 1 - (1 - k) ** 1.7); if (k < .85) dust(wideOnes, .8); }, () => { wideOnes.forEach(p => w.settle(p)); }); }
+    few.forEach((p, i) => { const b = p.pop.geometry.boundingBox, r = max(b.max.x, b.max.z, -b.min.x, -b.min.z), y = p.at.y, H = 5 + b.max.y * .5; p.pop.visible = false; p.pop.material = w.M.prop; p.pop.customDepthMaterial = w.M.prop.shade; let down = false;
+      this.add(a + (gone.length ? fall * .4 : 0) + i * .15, 1.05, k => { const t = k * 1.05, m = p.pop; if (!m) return; m.visible = true; if (t < .36) { const u = t / .36; m.position.y = y + H * (1 - u * u); m.scale.set(.86, 1.12, .86).multiplyScalar(smooth(0, .3, u)); return; } m.position.y = y; const q = t - .36, e = Math.exp(-q * 6.5) * cos(q * 19); m.scale.set(1 + .17 * e, 1 - .3 * e, 1 + .17 * e);
+        if (!down) { down = true; if (this.skip) return; w.onSound?.('thud', .9); for (let j = 0; j < 5; j++) w.puff(V(p.at.x + sin(j * 1.26) * r, y + .2, p.at.z + cos(j * 1.26) * r), 1.2 + min(1.4, r * .4)); w.fx.hit(V(p.at.x, y + min(b.max.y * .6, 5), p.at.z + r), 1.3 + min(3, r), 14); w.fx.ring(V(p.at.x, y, p.at.z), 1 + r * .6); } }, () => { if (p.pop) { p.pop.position.y = y; p.pop.visible = true; } w.settle(p); }); });
   }
   // the statue grows out of its old form. way: which way the new stone spreads, from and to: along it
   stone(old, now, { way = [0, 1, 0], from = 0, to = 20, t0 = .25, d = 2.1 } = {}) {
     const w = this.w, a = w.gods[old.id], b = w.gods[now.id], cut = w.M.stonegrow.cut; b.material = w.M.stonegrow; b.customDepthMaterial = w.M.stonegrow.shade; w.M.stonegrow.hot.value = 1; a.visible = b.visible = true; cut.set(...way, from);
     this.add(t0, d, k => { const at = lerp(from, to, inOut(k) * .6 + k * .4); cut.w = at; if (k < 1 && w.t > (this.rate || 0)) { this.rate = w.t + .06; const q = w.rand() * TAU, r = at > 12 ? 4 : 5.5, p = way[0] ? V(-at - .4, 13 - .35 * Math.max(0, at) + (w.rand() - .5) * 3, .5 * Math.max(0, at) + 1 + w.rand()) : V(1 + sin(q) * r * 1.2, Math.max(.5, at), cos(q) * r + .5); if (p.z > -2) { w.puff(p, 2.2); w.fx.chips.add(p, V((w.rand() - .5) * 5, 2 + w.rand() * 3, 2 + w.rand() * 3), 0, 1 + w.rand()); } } },
-      () => w.work.stand());
+      () => { w.work.stand(); if (this.skip) return; const up = now.parts.includes('H'), size = k => { b.scale.set(SCALE * (1 + .035 * k), SCALE * (1 - .05 * k), SCALE * (1 + .035 * k)); if (up) w.face.scale.copy(b.scale); }; w.fx.hit(V(way[1] ? 0 : -6, way[1] ? min(to, 17) * .7 : 11, 6), 6, 30); this.add(0, .8, k => size(Math.exp(-k * 5) * sin(k * 15) * (.3 + .7 * w.alive.still)), () => size(0)); });
     this.sound(t0, 'rumble', 1); this.sound(t0 + d - .15, 'boom', .8); this.at(t0 + d - .1, () => { if (!this.skip) for (let i = 0; i < 6; i++) w.puff(V(-5 + i * 2, way[1] ? Math.min(to, 15) - 1 : 9, 4), 2.6); }); }
   // a wave of light that runs over the whole land
   pulse(t0, at, { far = 170, d = 3, k = 1 } = {}) { const u = U.pulse.value; this.add(t0, d, q => { u.set(at.x, at.z, k * (1 - q) ** .8 * (this.skip ? 0 : 1), far * (1 - (1 - q) ** 1.6)); }, () => { u.z = 0; }); }
@@ -46,7 +51,7 @@ export class Shows {
     const w = this.w, grown = old && old !== now, grow = grown && GROW[old.id]; this.build(fresh, gone, { d: 1.5 + .5 * clamp(fresh.length / 4), t0: grown ? .5 : .1 });
     if (grown && tier !== 18) this.stone(old, now, grow ? { way: grow.way, from: grow.b, to: grow.end } : { from: Math.max(-1, old.top * SCALE - 7), to: now.top * SCALE + 1.4 });
     if (w.D.ships > ships) this.fleet(ships, w.D.ships);
-    const f = this['t' + tier]; if (f) f.call(this, w); else if (fresh.length) { this.sound(.1, 'build'); this.sound(.75, 'thud'); this.sound(1.35, 'thud'); this.sound(1.6, 'boom', .5); }
+    const f = this['t' + tier]; if (f) f.call(this, w); else if (fresh.length) { this.sound(.1, 'build'); this.sound(1.6, 'boom', .5); }
     const voice = VOICE[tier]; if (voice) this.sound(grown ? 2.35 : 1.75, voice, .85); if ([2, 6, 10, 16, 23].includes(tier)) this.men(this.left - .3); }
   // new ships come over the water, each on its own course
   fleet(a, b) { const w = this.w, d = 4.6, was = this.left; w.sailing = { a, k: 0 }; this.add(0, d, k => { w.sailing.k = k * d; }, () => { w.sailing = null; }); if (b - a > 4) { this.sound(.1, 'horn'); this.sound(1.5, 'horn', .7); } else this.left = was; }
