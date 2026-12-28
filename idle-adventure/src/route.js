@@ -46,7 +46,7 @@ const DOWN = {
 export { UP, thigh };
 
 // ---- the way in: along the road, stairs, ledge, ladder, ledge, stairs. Always the same way, more and more people on it
-const L = LOWER, [A, C] = LEDGES, EAST = [[21.6, 13.3], [15.6, 17.1], [13, 19.3], [11, 20.8], [7, 22.6]], wide = tier => Math.min(1, (stageAt(tier).tier - 1) / 18), away = tier => { const k = wide(tier); return [16.2 + 5.4 * k, 16.7 - 3.4 * k]; }, /* just off the screen, which shows more in the later stages */ UPSTAIRS = [[1, 23.1], [-3.4, 24], [-6.9, 23.5], [-7.1, 21.5, L], [-4.6, 20.2, L + .3], [0, 19.7, -12.2], [4.2, 18.7, -9.9], [5.5, 16.8, A]], RUNG = [LADDER.x + LADDER.n[0] * 1.05, LADDER.z + LADDER.n[1] * 1.05], TOP = [LADDER.x - LADDER.n[0] * 1.2, LADDER.z - LADDER.n[1] * 1.2], CORNER = [[8.4, 12.2, C], [9.4, 11.2, -4.6], [9.7, 8.4, -2.9], [8.8, 5.2, -.9], [7, 4, 0]];
+const L = LOWER, [A, C] = LEDGES, EAST = [[21.6, 13.3], [15.6, 17.1], [13, 19.3], [11, 20.8], [7, 22.6]], wide = tier => Math.min(1, (stageAt(tier).tier - 1) / 18), away = tier => { const k = wide(tier); return [16.2 + 5.4 * k, 16.7 - 3.4 * k]; }, /* just off the screen, which shows more in the later stages */ UPSTAIRS = [[1, 23.1], [-3.2, 23.9], [-6.2, 23.4], [-6.55, 21.4, L], [-4.6, 20.2, L + .3], [0, 19.7, -12.2], [4.2, 18.7, -9.9], [5.5, 16.8, A]], RUNG = [LADDER.x + LADDER.n[0] * 1.05, LADDER.z + LADDER.n[1] * 1.05], TOP = [LADDER.x - LADDER.n[0] * 1.2, LADDER.z - LADDER.n[1] * 1.2], CORNER = [[8.4, 12.2, C], [9.4, 11.2, -4.6], [9.7, 8.4, -2.9], [8.8, 5.2, -.9], [7, 4, 0]];
 const foe = (p, name, x, z, y, face, o = {}) => new Foe(p, { post: [x, z], y, face, name, ...o }), [UNDER, OVER] = CAVES.map(c => c.p.map((q, i) => i ? q : [...q, c.y])), LOW_ = { born: 1e6, from: UNDER }, HIGH_ = { born: 1e6, from: OVER }, HOME = { born: 1e6, from: [...OVER, [3, 12.1], [6.4, 12.2], ...CORNER.map(q => [...q])] }; // where each of them comes from: out of the caves
 // he slips behind the crates. The guard comes for a look, sees nothing and turns away: over the crates and into his back
 function sneak(p, k) {
@@ -57,7 +57,7 @@ function sneak(p, k) {
 const LOWGUARD = [-.6, 15.5], HIGH = [[1.4, 12], [4.4, 12.1]];
 function ascend(p, phase) {
   const n = p.foes.length;
-  p.run(UPSTAIRS.slice(phase ? 1 : 0, 3), 'stairs', { go: true, speed: phase ? 6 : 5.4 }).run(UPSTAIRS.slice(3), 'stairs', { go: true, speed: 4.3 });
+  p.run(UPSTAIRS.slice(phase ? 1 : 0, 3), 'stairs', { go: true, speed: phase ? 6.4 : 5.4 }).run(UPSTAIRS.slice(3), 'stairs', { go: true, speed: 4.3 });
   if (phase > 1) { const [f, g] = [foe(p, 'ledge', 1.6, 15.6, A + .5, [1, 0, .1], LOW_), foe(p, 'ledge', -3.2, 15.2, A + .5, [1, 0, .1], LOW_)]; const T = S.cut(p, f); alert(f, T - .75); S.flinch(p, g, T + .13, .2); S.parry(p, g, { answer: S.kick }); } else { const f = foe(p, 'ledge', ...LOWGUARD, A + .5, [1, 0, .1], LOW_); alert(f, S.thrust(p, f) - .75); }
   p.run([[-5, 14.6], RUNG], 'ledge', { speed: 6 }).climb([[LADDER.x, A + 1.2, LADDER.z], [LADDER.x, A + 3, LADDER.z], [LADDER.x, C - .55, LADDER.z]], 'ladder', { on: ladder(p.place), speed: 4.2 }).topout([TOP[0], C, TOP[1]], 'ladder');
   if (phase > 1) { const f = foe(p, 'high', ...HIGH[1], C + .5, [-1, 0, .02], HIGH_); alert(f, S.thrust(p, f) - .75); }
