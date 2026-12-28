@@ -46,8 +46,8 @@ const DOWN = {
 export { UP, thigh };
 
 // ---- the way in: along the road, stairs, ledge, ladder, ledge, stairs. Always the same way, more and more people on it
-const L = LOWER, [A, C] = LEDGES, EAST = [[19.6, 14.4], [15.4, 17.2], [11, 20.8], [7, 22.6]], UPSTAIRS = [[1, 22.9], [-4, 23.2], [-7.2, 22.5], [-6.6, 21.1, L], [-4.6, 20.2, L + .3], [0, 19.7, -12.2], [4.2, 18.7, -9.9], [5.5, 16.8, A]], RUNG = [LADDER.x + LADDER.n[0] * 1.05, LADDER.z + LADDER.n[1] * 1.05], TOP = [LADDER.x - LADDER.n[0] * 1.2, LADDER.z - LADDER.n[1] * 1.2], CORNER = [[8.4, 12.2, C], [9.4, 11.2, -4.6], [9.7, 8.4, -2.9], [8.8, 5.2, -.9], [7, 4, 0]];
-const foe = (p, name, x, z, y, face, o = {}) => new Foe(p, { post: [x, z], y, face, name, ...o }), HOME = { born: 1e6, from: [[-7, -4], [-6.3, 5], [-5.4, 7.6]] }, LOW_ = { born: 1e6, from: [[-13, 2.5], [-11.6, 8.6], [-8.6, 12.6]] }, HIGH_ = { born: 1e6, from: [[-10.2, 1.5], [-8.6, 7.6], [-5.6, 10.6]] }; // where each of them comes from: from behind the rock
+const L = LOWER, [A, C] = LEDGES, EAST = [[14.6, 17.9], [13, 19.3], [11, 20.8], [7, 22.6]], UPSTAIRS = [[1, 23.1], [-3.4, 24], [-6.9, 23.5], [-7.1, 21.5, L], [-4.6, 20.2, L + .3], [0, 19.7, -12.2], [4.2, 18.7, -9.9], [5.5, 16.8, A]], RUNG = [LADDER.x + LADDER.n[0] * 1.05, LADDER.z + LADDER.n[1] * 1.05], TOP = [LADDER.x - LADDER.n[0] * 1.2, LADDER.z - LADDER.n[1] * 1.2], CORNER = [[8.4, 12.2, C], [9.4, 11.2, -4.6], [9.7, 8.4, -2.9], [8.8, 5.2, -.9], [7, 4, 0]];
+const foe = (p, name, x, z, y, face, o = {}) => new Foe(p, { post: [x, z], y, face, name, ...o }), HOME = { born: 1e6, from: [[-7.4, -1, 0], [-7, 3.4], [-6.1, 6], [-4.9, 8.2]] }, LOW_ = { born: 1e6, from: [[-12.9, 1.8, LEDGES[0]], [-12.4, 6.6], [-10.4, 10.8], [-7.8, 13]] }, HIGH_ = { born: 1e6, from: [[-9.6, -2.8, LEDGES[1]], [-10, 1.6], [-8.9, 6.6], [-6.4, 10]] }; // where each of them comes from: from behind the rock
 // he slips behind the crates. The guard comes for a look, sees nothing and turns away: over the crates and into his back
 function sneak(p) {
   const x = CRATE.x, z = CRATE.z, b = foe(p, 'post', x - 4.3, z + .4, L + 1, [.5, 0, 1], { from: [...EAST, [x + 1, z + 1.3], [x - 2, z + 1.4]] });
@@ -57,11 +57,11 @@ function sneak(p) {
 const LOWGUARD = [-.6, 15.5], HIGH = [[1.4, 12], [4.4, 12.1]];
 function ascend(p, phase) {
   const n = p.foes.length;
-  p.run(phase ? UPSTAIRS.slice(1) : UPSTAIRS, 'stairs', { go: true, speed: 6 });
+  p.run(UPSTAIRS.slice(phase ? 1 : 0, 3), 'stairs', { go: true, speed: 6 }).run(UPSTAIRS.slice(3), 'stairs', { go: true, speed: 4.6 });
   if (phase > 1) { const [f, g] = [foe(p, 'ledge', 1.6, 15.6, A + .5, [1, 0, .1], LOW_), foe(p, 'ledge', -3.2, 15.2, A + .5, [1, 0, .1], LOW_)]; const T = S.cut(p, f); alert(f, T - .75); S.flinch(p, g, T + .13, .2); alert(g, S.kick(p, g) - .5); } else { const f = foe(p, 'ledge', ...LOWGUARD, A + .5, [1, 0, .1], LOW_); alert(f, S.thrust(p, f) - .75); }
   p.run([[-5, 14.6], RUNG], 'ledge', { speed: 6 }).climb([[LADDER.x, A + 1.2, LADDER.z], [LADDER.x, A + 3, LADDER.z], [LADDER.x, C - .55, LADDER.z]], 'ladder', { on: ladder(p.place), speed: 4.2 }).topout([TOP[0], C, TOP[1]], 'ladder');
   if (phase > 1) { const f = foe(p, 'high', ...HIGH[1], C + .5, [-1, 0, .02], HIGH_); alert(f, S.thrust(p, f) - .75); }
-  p.run([[-2, 11.8], [3, 12.1], ...CORNER].filter(q => q[0] > p.at.x + 1 || q.length > 2), 'corner', { go: true, speed: 6 }); p.foes.slice(n).forEach((f, i) => { f.born = p.time + i * 1.6; }); }
+  { const flat = [[-2, 11.8], [3, 12.1], [6.4, 12.2]].filter(q => q[0] > p.at.x + 1); if (flat.length) p.run(flat, 'high', { go: true, speed: 6 }); } p.run(CORNER, 'corner', { go: true, speed: 4.6 }); p.foes.slice(n).forEach((f, i) => { f.born = p.time + i * 1.6; }); }
 // at the statue's feet before there is a captain: one guard, or two
 function plaza(p, n) {
   const G = [[2.7, 6.2], [-.3, 6.8]].slice(0, n), list = G.map(([x, z], i) => foe(p, 'plaza', x, z, 1, [1, 0, .1 * i], HOME)), how = n === 1 ? [S.whirl] : [S.cut, S.parry]; let last = -99;
@@ -80,7 +80,7 @@ function goOn(p, tier, kind) {
     // someone has come to see what the noise was
   const seek = () => { const f = foe(p, 'hay', HAY[0] + 3.7, HAY[2] + 1.9, L + 1, [-1, 0, -.35], { from: [...EAST, [CRATE.x, 24.5], [-1.6, 24.3]], wait: 'look', born: 0 }); f.born = born = Math.max(3.5, p.time - 21); return f; }; let born;
   if (kind === 'crane') return SECRET.crane(p).finish(true); if (kind) SECRET[kind](p, seek); else { DOWN[p.stage.id]?.(p); p.dive(HAY, 'leap').rise(HAY, [HAY[0] + 2.2, L, HAY[2] + 1.1], 'hay', false); S.drop(p, seek(), { high: 1.2, go: true, quiet: true }); }
-  p.run([[-1, 24.3], [CRATE.x + .1, 24.6], [8, 22.9], [11, 20.8], [15.4, 17.2], [19.2, 14.8]], 'way on', { go: true, bend: .04, proud: .16 }); return p.finish(true);
+  p.run([[-1, 24.3], [CRATE.x + .1, 24.6], [8, 22.9], [11, 20.8], [14, 18.4]], 'way on', { go: true, bend: .04, proud: .16 }); return p.finish(true);
 }
 
 // the next place: in from the left, up to the sealed gate for a look, and on to the right

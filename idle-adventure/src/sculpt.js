@@ -150,14 +150,14 @@ export function kind(x, y, z, stage) {
 export const FOOT = -14.8, LEDGES = [-9.8, -4.9], STAIRS = [[[-6.4, FOOT, 21], [-4.6, FOOT + .2, 20.2], [0, -12.2, 19.7], [4.2, -9.9, 18.7], [5.6, -9.8, 16.6]], [[8.2, -4.9, 12.4], [9.3, -4.7, 11.6], [9.7, -2.9, 8.4], [8.8, -.9, 5.2], [7, 0, 3.6], [5, 0, 3.9]]];
 export const LADDER = { x: -6.9, z: 11.5, n: [-.55, .835], y0: LEDGES[0], y1: LEDGES[1] };
 export const LYING = [9.2, FOOT + 1.85, 18.6]; // where his head lies in the grass until it is raised
-export const PATHS = [{ y: LEDGES[0], p: [[5.6, 16.6], [3, 15.7], [-1, 15.4], [-5, 14.8], [-7.6, 12.8]] }, { y: LEDGES[1], p: [[-6.1, 10.3], [-2, 11.8], [3, 12.1], [6, 12.1], [8.2, 12.2]] }];
+export const PATHS = [{ y: LEDGES[0], p: [[5.6, 16.6], [3, 15.7], [-1, 15.4], [-5, 14.8], [-7.6, 12.8], [-10.4, 10.8], [-12.4, 6.6], [-12.9, 1.6]] }, { y: LEDGES[1], p: [[-9.6, -3], [-10, 1.6], [-8.9, 6.6], [-6.1, 10.3], [-2, 11.8], [3, 12.1], [6, 12.1], [8.2, 12.2]] }];
 const nearLine = (P, x, z) => { let best = 1e9, y = 0; for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], n = a.length - 1, dx = b[0] - a[0], dz = b[n] - a[n], t = clamp(((x - a[0]) * dx + (z - a[n]) * dz) / (dx * dx + dz * dz)), d = hypot(x - a[0] - dx * t, z - a[n] - dz * t); if (d < best) { best = d; y = lerp(a[1], b[1], t); } } return [best, y]; };
 export function onStairs(x, z) { const a = nearLine(STAIRS[0], x, z), b = nearLine(STAIRS[1], x, z); return a[0] < b[0] ? a : b; }
 // how far from the nearest ledge path
 export const onLedge = (x, z) => min(...PATHS.map(q => nearLine(q.p, x, z)[0]));
 // ---- the mountain, asked for in half units like the god: flat on top around y = 0, two ledges in front, sheer faces between them
 export const LOW = FOOT / SCALE; // height of the path below
-const CRAGS = [[-12.9, 6.2, 2.1, -5.6], [-10.6, .6, 2.2, -1.9], [-14.2, 9.6, 1.8, -10.6], [12.2, 12.4, 1.9, -7.4], [11.4, 1.4, 2, -3.4], [-11.4, 16.4, 1.6, -12.2], [2.6, -9.8, 3, -.9], [8.6, -6, 2.4, -1.6]]; // broken pillars of rock that keep it from looking like a cake
+const CRAGS = [[-14.8, 5.4, 2, -6.2], [-13, -2.4, 2.2, -3.2], [-14.2, 9.6, 1.8, -10.6], [11.9, 12.6, 1.5, -11.4], [-11.4, 16.4, 1.6, -12.2], [2.6, -9.8, 3, -.9], [8.6, -6, 2.4, -1.6]]; // broken pillars of rock that keep it from looking like a cake
 export function cliff(x, y, z) {
   if (y > .4) return y - .12; const X = x * SCALE, Y = y * SCALE, Z = z * SCALE, wide = hypot(X, Z - 3); if (wide > 26) return (wide - 23) / SCALE;
   const n = fbm(x * .35, y * .5, z * .35, 3), step = .098 * floor(y / .9 + n * 1.5), block = abs(noise(floor(x * .8 + n), floor(y * 1.1), floor(z * .8 - n))) * .28 - .12, swell = 1.5 * fbm(x * .19 + 7, y * .13, z * .19 + 3, 2), rough = step * .5 + n + block + swell * smooth(-.2, -1.6, y), ring = (cx, cz, rx, rz, k) => (hypot((X - cx) / rx, (Z - cz) / rz) - 1) * k + rough;

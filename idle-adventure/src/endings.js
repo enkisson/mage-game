@@ -7,7 +7,8 @@ import { ARMSET, GRAVITY, LEGS, Plan, limbs, local, turn, yawOf } from './moves.
 import { Foe, alert, beaten } from './fight.js';
 import { CRANES, craneAt, tipOf } from './decks.js';
 import * as S from './skills.js';
-import { LOWER as L } from './land.js';
+import { LOWER as L, ROAD } from './land.js';
+import { stageAt } from './route.js';
 
 // the same run up to here, free to go on in another way. Enemies are copied, because their rounds depend on how long the run is
 export function fork(p) {
@@ -16,7 +17,7 @@ export function fork(p) {
   q.foes = p.foes.map(f => { const n = Object.assign(Object.create(Object.getPrototypeOf(f)), f, { p: q, at: f.at.clone(), dir: f.dir.clone(), script: f.script.slice() }); twin.set(f, n); return n; }); q.events = p.events.map(e => e.foe ? { ...e, foe: twin.get(e.foe) } : e); return q; }
 
 // which secret ways down there are: the lookout has to be high enough, and the crane still there
-export const secretsAt = tier => [...(tier >= 3 ? ['landing'] : []), ...(tier >= 5 ? ['eagle'] : []), ...(tier >= 5 && craneAt(tier) ? ['crane'] : [])];
+export const secretsAt = tier => [...(tier >= 3 ? ['landing'] : []), ...(tier >= 5 ? ['eagle'] : []), ...(BLOCK[stageAt(tier).id] && craneAt(tier) ? ['crane'] : [])];
 
 const LEVEL = 1.15; // how far he leans forward at the end of the leap when he reaches for something above him
 // a leap with arms wide, flat on the air
@@ -54,17 +55,17 @@ function landing(p, seek) {
   p.act('ninjaLand', { name: 'landed', part: 'hay', from: .12, till: .2, d: .95, fade: .06, face: p.dir.toArray(), travel: 0, mould: (o, k) => { const w = smooth(0, .1, k); o.p.y -= .1 * w; o.turn(B.spine1, .28 * w); o.turn(B.spine2, .2 * w); o.turn(B.head, lerp(.3, -.55, smooth(.45, .9, k))); }, hold: fist(k => smooth(0, .06, k)) });
   p.act('ninjaLand', { name: 'rise', part: 'hay', from: .2, till: .92, d: .55, fade: .2, travel: 0, hold: fist(k => 1 - smooth(0, .3, k)) }); p.sling('hand'); return p; }
 
-// Onto the stone that hangs from the crane. The arm turns, the stone swings out, round behind the statue, and lets the hero go right above a guard on the road
+// Onto the stone that hangs from the crane. The arm turns, the stone swings out, round behind the statue, and lets the hero fall on a guard on the road at the foot of the mountain
 // before the leap, where the arm waits, how far the stone is above the lookout; then how fast the arm turns, how far the stone
 // is let down and when to jump. These three were searched for, so that the swing throws the hero just as far as the guard stands
-export const BLOCK = { knee: [null, 3.72, -.5, .85, 0, 3.9], lap: [null, 3.9, .7, .85, .75, 4.1], waist: [null, 3.85, 1.2, .6, 0, 5.7],
-  chest: [p => p.run([[-.4, .8, 14.6], [-1.2, .6, 14.4]], 'chest', { speed: 3.6 }), 3.6, .2, .65, .75, 4.85], arm: [null, 3.6, .2, .7, .75, 4.35], head: [null, 3.45, -7.4, .6, 1.5, 5.35] };
+export const BLOCK = { knee: [null, 3.72, -.5, .7, 2.2, 4.85, [14.8, -.8]], lap: [null, 3.9, .7, .8, 2.2, 4.4, [15, -1.2]], waist: [null, 3.85, 1.2, .55, 0, 6, [14.8, -3.2]],
+  chest: [p => p.run([[-.4, .8, 14.6], [-1.2, .6, 14.4]], 'chest', { speed: 3.6 }), 3.6, .2, .6, 0, 4.7, [14.6, -4.7]], arm: [null, 3.6, .2, .55, 1.5, 6, [15.4, -.5]] };
 const GRAV = 13; export const swingOf = (c, { a0, L0, L1, W, push, off = 9, T }) => { // the stone as a weight on a rope whose upper end moves
   const dt = 1 / 120, tip = tipOf(c, a0), q = tip.clone().add(V(0, -L0, 0)), o = q.clone().addScaledVector(push, -dt), n = V(), P = []; let a = a0; for (let i = 0; i * dt <= T; i++) { const t = i * dt, w = W * smooth(.1, 1.5, t) * (1 - smooth(off - .1, off + 1.5, t)); a -= w * dt; tipOf(c, a, tip); const L = lerp(L0, L1, smooth(.6, 3.2, t)); P.push({ a, L, q: q.clone(), u: tip.clone().sub(q).normalize() }); n.copy(q).multiplyScalar(2 - .0012).addScaledVector(o, -1 + .0012); n.y -= GRAV * dt * dt; n.sub(tip).setLength(L).add(tip); o.copy(q); q.copy(n); } return P; };
 function crane(p) {
-  const K = p.size, c = craneAt(p.stage.tier), [edge, a0, up, W, low, D] = BLOCK[p.stage.id]; edge?.(p); const L0 = tipOf(c, a0).y - p.at.y - up, stone = tipOf(c, a0).add(V(0, -L0, 0)), dir = stone.clone().sub(p.at).setY(0).normalize();
+  const K = p.size, c = craneAt(p.stage.tier), [edge, a0, up, W, low, D, post] = BLOCK[p.stage.id]; edge?.(p); const L0 = tipOf(c, a0).y - p.at.y - up, stone = tipOf(c, a0).add(V(0, -L0, 0)), dir = stone.clone().sub(p.at).setY(0).normalize();
   p.sling('back'); p.mark('leap', .2); p.jump(stone.clone().add(V(Math.cos(a0), 0, -Math.sin(a0)).multiplyScalar(.32 * K)).toArray(), 'leap', { y: stone.y, high: .9, wind: true, go: true, spot: .8 });
-  const post = [14.9, -2.7], push = dir.clone().multiplyScalar(1.6).setY(-1);
+  const push = dir.clone().multiplyScalar(1.6).setY(-1);
   const P = swingOf(c, { a0, L0, L1: L0 + low, W, push, off: D, T: D + 3 }), t0 = p.time, pick = (t, out) => { const k = clamp(t * 120, 0, P.length - 1.001), i = Math.floor(k), A = P[i], C = P[i + 1], w = k - i; out.a = lerp(A.a, C.a, w); out.L = lerp(A.L, C.L, w); out.q.lerpVectors(A.q, C.q, w); out.u.lerpVectors(A.u, C.u, w).normalize(); return out; }, now = { q: V(), u: V() }, x = V(), z = V();
   p.crane = { t0, off: t0 + D, a0, L0, end: t0 + D + 3, at: (T, out) => pick(T - t0, out) };
   p.mark('landed'); p.add('swing', 'crane', D, (k, t, o) => { pick(t, now); const { a, q, u } = now, sink = .22 * smooth(0, .12, t) * (1 - smooth(.15, .7, t)), out = smooth(.5, 1.6, t), gather = smooth(D - .4, D, t); z.set(Math.sin(a), 0, Math.cos(a)); x.copy(u).cross(z).normalize(); z.copy(x).cross(u); o.q.setFromRotationMatrix(m4.makeBasis(x, u, z)).multiply(turn(0, .12 - .1 * out + .5 * gather, 0)).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), -.3 * out * (1 - gather)));
@@ -72,7 +73,7 @@ function crane(p) {
     on(.5, .06, -.12, o.feet[0]); on(.14, .06, .16, o.feet[1]); o.foot[0] = o.foot[1] = 0; limbs(o); }, { fade: .2 });
   const last = P[Math.min(P.length - 1, Math.round(D * 120))], vel = last.q.clone().sub(P[Math.round(D * 120) - 3].q); p.at.copy(last.q); p.dir.copy(vel).setY(0).normalize(); p.moving = true; p.sling('hand'); p.slow(.05, .5, .3);
   // two guards who came along the road in the meantime
-  const far = [[31, 11], [22, 10.4], [15.4, 12.6], [12.9, 5.4]], [v, w] = [[post, [-.3, 0, 1]], [[13.7, 3.4], [0, 0, -1]]].map(([post, face], i) => new Foe(p, { post, face, y: -1, name: 'road', from: far, born: p.time - 17 + i * 1.5 }));
-  S.drop(p, v, { go: true, high: .8 }); const T = S.kick(p, w, { beside: -.45 }); alert(w, T - .7); return p.run([[12.9, 5.4], [11.8, 8.6], [11.8, 10.8], [12.8, 12.7], [15.8, 12.7], [22, 10.4], [28, 10.8]], 'way on', { go: true }); }
+  const Z = post[1] + 6.2, onRoad = z => { let i = 0; while (i < ROAD.length - 2 && ROAD[i + 1][1] > z) i++; const a = ROAD[i], b = ROAD[i + 1]; return [lerp(a[0], b[0], (z - a[1]) / (b[1] - a[1])), z]; }, far = [[30, 11], [20.6, 13.6], onRoad(13), onRoad(8)], [v, w] = [[post, [.05, 0, 1]], [onRoad(Z), [0, 0, -1]]].map(([post, face], i) => new Foe(p, { post, face, y: L + 4, name: 'road', from: far, born: p.time - 17 + i * 1.5 }));
+  S.drop(p, v, { go: true, high: .8 }); const T = S.kick(p, w, { beside: -.45 }); alert(w, T - .7); return p.run([onRoad(Z + 3), onRoad(13), [16.8, 15.4], [19.6, 14.2]], 'way on', { go: true }); }
 
 export const SECRET = { eagle, landing, crane };
