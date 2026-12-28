@@ -12,7 +12,7 @@ import { steps } from './economy.js';
 import { PAINT } from './things.js';
 const { sin, cos, PI, abs, hypot } = Math;
 // stages where the next part can already grow because the hero does not come near it: which way it spreads, from where, how far before its own tier, and all the way
-export const GROW = { knee: { to: 'lap', way: [0, 1, 0], b: 7.2, end: 11 }, chest: { to: 'arm', way: [-1, 0, 0], b: 5.4, end: 10.8 }, head: { to: 'whole', way: [0, 1, 0], b: 18.4, end: 25, from: .12 } };
+export const GROW = { knee: { to: 'lap', way: [0, 1, 0], b: 7.2, end: 11 }, chest: { to: 'arm', way: [-1, 0, 0], b: 5.4, end: 10.8 }, head: { to: 'whole', way: [0, 1, 0], b: 22, end: 25, from: .12 } };
 const CREW = 3, HALF = .55; // from: when the next part starts, as a share of the whole stage
 
 // Heights that split a kind of stone (new: what this stage adds, all, cloth, hair) into equal shares of what the player sees, so that every tap shows as much as the one before
