@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { Shape, V, clamp, lerp, smooth, random, TAU } from './shapes.js';
 import { NOW, mixMood, moodAt, materials, Sky, lights, uploadModel, U, NOISE } from './look.js';
 import { SCALE, J, headPoint, fbm, touch, STAGES } from './sculpt.js';
-import { groundShape, land, SEA, ROAD, FORT, ISLE, STEPS, TRAIL, shoreMap } from './land.js';
+import { groundParts, tufts, poppies } from './meadow.js';
+import { land, SEA, ROAD, FORT, ISLE, STEPS, TRAIL, shoreMap } from './land.js';
 import { T, PAINT } from './things.js';
 import { secretsAt } from './endings.js';
 import { TIERS, LAST, standing } from './tiers.js';
@@ -34,7 +35,7 @@ export class World {
   constructor(renderer, models, bin) {
     Object.assign(this, { renderer, models, bin }); const s = this.scene = new THREE.Scene(), M = this.M = materials(); this.sky = new Sky(renderer); this.light = lights(s); s.add(this.sky.dome); this.t = 0; this.pieces = new Map(); this.regions = {}; this.storm = -1; this.gods = {};
     const add = (g, m, o = {}) => { const q = new THREE.Mesh(g, m); q.castShadow = o.cast !== false; q.receiveShadow = true; s.add(q); return q; }; this.add = add;
-    this.cliff = add(uploadModel(bin, models.cliff), M.rock, { cast: false }); this.cliff.scale.setScalar(SCALE); this.ground = add(groundShape().geometry(), M.prop, { cast: false });
+    this.cliff = add(uploadModel(bin, models.cliff), M.rock, { cast: false }); this.cliff.scale.setScalar(SCALE); { const [g, stairs] = groundParts(); this.ground = add(g, M.ground, { cast: false }); add(stairs, M.prop, { cast: false }); this.grass = add(tufts(3600, floor), M.grass, { cast: false }); add(poppies(floor), M.prop, { cast: false }); }
     this.sea = add(new THREE.CircleGeometry(262, 64).rotateX(-PI / 2), M.sea, { cast: false }); this.sea.position.y = SEA; this.sea.receiveShadow = false;
     M.sea.uniforms.uShore.value = [[24, -116, 16, 11], [-34, -150, 26, 14], [84, -140, 28, 18], [126, -98, 16, 11], [178, -170, 36, 20]].map(a => new THREE.Vector4(...a));
     { const m = shoreMap(), t = new THREE.DataTexture(Uint16Array.from(m.d, THREE.DataUtils.toHalfFloat), m.w, m.h, THREE.RedFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; M.sea.uniforms.uMap.value = t; M.sea.uniforms.uBox.value.set(...m.box); }

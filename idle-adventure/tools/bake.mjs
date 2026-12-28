@@ -29,11 +29,12 @@ function finish({ P, I }, f, all, keep, kind, near) {
     let o = 0; for (const [d, w] of [[.08, .9], [.22, .8], [.55, .7], [1.2, .6]]) o += w * Math.max(0, d - all(x + n[0] * d, y + n[1] * d, z + n[2] * d)) / d; A.push(Math.exp(-o * .95)); M.push(Math.max(0, Math.min(1, .5 + 1.1 * S.fbm(x * .9 + 4, y * .9, z * .9, 3))));
     // what it is made of, and how far away the hero stays: rough stone and masons keep clear of the way up
     const k = kind ? kind(x, y, z) : [0, 0, 0]; K.push(k[0], near ? near(x * S.SCALE, y * S.SCALE, z * S.SCALE) : 0, k[1], k[2]); }
+  if (kind) { const n = P.length / 3; for (let r = 0; r < 26; r++) { const s = new Float32Array(n), c = new Float32Array(n); for (let i = 0; i < I.length; i += 3) for (let a = 0; a < 3; a++) { const u = I[i + a], v = I[i + (a + 1) % 3]; s[u] += K[v * 4]; s[v] += K[u * 4]; c[u]++; c[v]++; } for (let i = 0; i < n; i++) if (c[i]) K[i * 4] = K[i * 4] * .4 + .6 * s[i] / c[i]; } } // the edge of the new stone runs out softly, so that it can fray instead of following a cut
   if (keep) { const J = []; for (let i = 0; i < I.length; i += 3) if (keep(P, I[i], I[i + 1], I[i + 2])) J.push(I[i], I[i + 1], I[i + 2]); I = J; }
   const map = new Map(), q = []; I = I.map(i => { if (!map.has(i)) { map.set(i, q.length); q.push(i); } return map.get(i); });
   const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const i of q) for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], P[i * 3 + a]); hi[a] = Math.max(hi[a], P[i * 3 + a]); }
   const p = new Uint16Array(q.length * 3), m = new Int8Array(q.length * 3), s = new Uint8Array(q.length * 2), w = new Uint8Array(q.length * 4); q.forEach((i, k) => { for (let a = 0; a < 3; a++) { p[k * 3 + a] = Math.round((P[i * 3 + a] - lo[a]) / (hi[a] - lo[a]) * 65535); m[k * 3 + a] = Math.round(N[i * 3 + a] * 127); } s[k * 2] = A[i] * 255; s[k * 2 + 1] = M[i] * 255; for (let a = 0; a < 4; a++) w[k * 4 + a] = Math.round(K[i * 4 + a] * 255); });
-  const ys = kind ? q.filter(i => K[i * 4]).map(i => P[i * 3 + 1]).sort((a, b) => a - b) : [], rise = ys.length ? [ys[Math.floor(ys.length * .004)], ys.at(-1)].map(y => +(y * S.SCALE).toFixed(2)) : undefined;
+  const ys = kind ? q.filter(i => K[i * 4] > .5).map(i => P[i * 3 + 1]).sort((a, b) => a - b) : [], rise = ys.length ? [ys[Math.floor(ys.length * .004)], ys.at(-1)].map(y => +(y * S.SCALE).toFixed(2)) : undefined;
   return { p, m, s, w, rise, i: q.length > 65535 ? new Uint32Array(I) : new Uint16Array(I), lo, hi };
 }
 if (!isMainThread) {
