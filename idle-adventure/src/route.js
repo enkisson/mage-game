@@ -46,7 +46,7 @@ const DOWN = {
 export { UP, thigh };
 
 // ---- the way in: along the road, stairs, ledge, ladder, ledge, stairs. Always the same way, more and more people on it
-const L = LOWER, [A, C] = LEDGES, EAST = [[14.6, 17.9], [13, 19.3], [11, 20.8], [7, 22.6]], UPSTAIRS = [[1, 23.1], [-3.4, 24], [-6.9, 23.5], [-7.1, 21.5, L], [-4.6, 20.2, L + .3], [0, 19.7, -12.2], [4.2, 18.7, -9.9], [5.5, 16.8, A]], RUNG = [LADDER.x + LADDER.n[0] * 1.05, LADDER.z + LADDER.n[1] * 1.05], TOP = [LADDER.x - LADDER.n[0] * 1.2, LADDER.z - LADDER.n[1] * 1.2], CORNER = [[8.4, 12.2, C], [9.4, 11.2, -4.6], [9.7, 8.4, -2.9], [8.8, 5.2, -.9], [7, 4, 0]];
+const L = LOWER, [A, C] = LEDGES, EAST = [[15, 17.5], [13, 19.3], [11, 20.8], [7, 22.6]], UPSTAIRS = [[1, 23.1], [-3.4, 24], [-6.9, 23.5], [-7.1, 21.5, L], [-4.6, 20.2, L + .3], [0, 19.7, -12.2], [4.2, 18.7, -9.9], [5.5, 16.8, A]], RUNG = [LADDER.x + LADDER.n[0] * 1.05, LADDER.z + LADDER.n[1] * 1.05], TOP = [LADDER.x - LADDER.n[0] * 1.2, LADDER.z - LADDER.n[1] * 1.2], CORNER = [[8.4, 12.2, C], [9.4, 11.2, -4.6], [9.7, 8.4, -2.9], [8.8, 5.2, -.9], [7, 4, 0]];
 const foe = (p, name, x, z, y, face, o = {}) => new Foe(p, { post: [x, z], y, face, name, ...o }), HOME = { born: 1e6, from: [[-7.4, -1, 0], [-7, 3.4], [-6.1, 6], [-4.9, 8.2]] }, LOW_ = { born: 1e6, from: [[-12.9, 1.8, LEDGES[0]], [-12.4, 6.6], [-10.4, 10.8], [-7.8, 13]] }, HIGH_ = { born: 1e6, from: [[-9.6, -2.8, LEDGES[1]], [-10, 1.6], [-8.9, 6.6], [-6.4, 10]] }; // where each of them comes from: from behind the rock
 // he slips behind the crates. The guard comes for a look, sees nothing and turns away: over the crates and into his back
 function sneak(p) {
@@ -80,7 +80,7 @@ function goOn(p, tier, kind) {
     // someone has come to see what the noise was
   const seek = () => { const f = foe(p, 'hay', HAY[0] + 3.7, HAY[2] + 1.9, L + 1, [-1, 0, -.35], { from: [...EAST, [CRATE.x, 24.5], [-1.6, 24.3]], wait: 'look', born: 0 }); f.born = born = Math.max(3.5, p.time - 21); return f; }; let born;
   if (kind === 'crane') return SECRET.crane(p).finish(true); if (kind) SECRET[kind](p, seek); else { DOWN[p.stage.id]?.(p); p.dive(HAY, 'leap').rise(HAY, [HAY[0] + 2.2, L, HAY[2] + 1.1], 'hay', false); S.drop(p, seek(), { high: 1.2, go: true, quiet: true }); }
-  p.run([[-1, 24.3], [CRATE.x + .1, 24.6], [8, 22.9], [11, 20.8], [14, 18.4]], 'way on', { go: true, bend: .04, proud: .16 }); return p.finish(true);
+  p.run([[-1, 24.3], [CRATE.x + .1, 24.6], [8, 22.9], [11, 20.8], [15, 17.5]], 'way on', { go: true, bend: .04, proud: .16 }); return p.finish(true);
 }
 
 // the next place: in from the left, up to the sealed gate for a look, and on to the right
