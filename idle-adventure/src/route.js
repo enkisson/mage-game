@@ -45,7 +45,7 @@ const DOWN = {
 export { UP, thigh };
 
 // ---- the way in
-const L = LOWER, EAST = [[31, 11], [22, 10.4], [15.4, 12.6], [10.4, 15.9], [6.4, 17.0]], STAIRS = [[6.6, 15.1, -6.2], [9.0, 12.2, -4.9], [9.5, 8.6, -2.9], [8.6, 5.4, -.9], [7.0, 4.6, 0]], CLIFF = [[8.9, 13.2, -5.2], ...STAIRS.slice(1)];
+const L = LOWER, EAST = [[20.4, 10.6], [15.4, 12.6], [10.4, 15.9], [6.4, 17.0]], STAIRS = [[6.6, 15.1, -6.2], [9.0, 12.2, -4.9], [9.5, 8.6, -2.9], [8.6, 5.4, -.9], [7.0, 4.6, 0]], CLIFF = [[8.9, 13.2, -5.2], ...STAIRS.slice(1)];
 const foe = (p, name, x, z, y, face, o = {}) => new Foe(p, { post: [x, z], y, face, name, ...o });
 // he slips behind the crates. The guard comes for a look, sees nothing and turns away: over the crates and into his back
 function sneak(p) {
@@ -55,11 +55,11 @@ function sneak(p) {
   return p.run([[-10.6, 18.0], [-11.2, 15.0], [-10.4, 10.4], [-10.0, 7.3]], 'cliff', { speed: 7.2, go: true }).climb([[-9.0, -4.6, 4.9], [-8.7, -3, 4.9], [-8.3, -1.2, 4.8]], 'cliff', { speed: 3.9 }).topout([-7.1, .1, 4.8], 'cliff'); }
 // the plaza before there is a captain: one guard, two, or three at once
 function plaza(p, n, left) {
-  const born = 1e6, G = [[.6, 6.7], [2.6, 4.7], [4.6, 6.9]].slice(0, n), list = (left ? G : [...G].reverse()).map(([x, z], i) => foe(p, 'plaza', x, z, 1, [left ? -1 : 1, 0, .1 * i], { born, from: CLIFF })); if (left) p.run([[-6.1, 7.2], [-4, 7.9]], 'plaza', { go: true });
+  const born = 1e6, G = [[.6, 6.7], [2.7, 6.0], [4.6, 6.9]].slice(0, n), list = (left ? G : [...G].reverse()).map(([x, z], i) => foe(p, 'plaza', x, z, 1, [left ? -1 : 1, 0, .1 * i], { born, from: CLIFF })); if (left) p.run([[-6.1, 7.2], [-4, 7.9]], 'plaza', { go: true });
   const how = n === 1 ? [S.thrust] : n === 2 ? [S.cut, S.parry] : [S.cut, S.whirl, S.parry]; let last = -99; list.forEach((f, i) => { const next = list.slice(i + 1), T = how[i](p, f, how[i] === S.parry ? { answer: S.kick } : {}); if (how[i] !== S.parry) alert(f, Math.max(T - .75, last + .45)); last = T; next.forEach((g, j) => S.flinch(p, g, T + .13 + j * .07, .25)); }); return list; }
 
 export function route(tier) {
-  const stage = stageAt(tier), phase = phaseAt(tier), P = place(stage), p = new Plan(P, phase ? [EAST[0][0], L, EAST[0][1]] : [-25, L, 12.8], [phase ? -1 : 1, 0, phase ? 0 : .2]); p.moving = true; let late;
+  const stage = stageAt(tier), phase = phaseAt(tier), P = place(stage), p = new Plan(P, phase ? [EAST[0][0], L, EAST[0][1]] : [-18.6, L, 14], [phase ? -1 : 1, 0, phase ? .3 : .2]); p.moving = true; let late;
   if (phase) sneak(p); else p.run([[-16, 15], [-11.6, 17.4], [-7.8, 18.1], [-4.2, 17.1], [-2, 17.1], [2.6, 16.2], [6.0, 15.4, -6.2]], 'path', { go: true }).run([[9.0, 12.2, -4.9], [9.5, 8.6, -2.9], [8.6, 5.4, -.9], [7.4, 4.8, 0]], 'stairs', { go: true, speed: 5.4 });
   if (phase > 2) { p.run([[-6.1, 7.2], [-4, 7.9]], 'plaza', { go: true }); late = [S.captain(p, [2.7, 5.5], [-1, 0, .1], { from: CLIFF })]; } else late = plaza(p, [1, 1, 2][phase], phase > 0);
   p.run([[-.2, 7.0], [-1.9, 7.1]], 'foot', { go: true }); for (const f of late) f.born = p.time + 1 + late.indexOf(f) * 1.6;

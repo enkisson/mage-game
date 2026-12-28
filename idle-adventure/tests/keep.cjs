@@ -1,6 +1,6 @@
 // node tests/keep.cjs [cases…]: rare orders of events that once lost or doubled progress. Each opens real windows, hides them, moves the clock and looks at what is left
 const { open } = require('./play.cjs'); let bad = 0; const yes = (ok, text) => { if (!ok) { bad++; console.log('BAD ' + text); } }, H = 3600e3;
-const game = (tier, o = {}) => ({ v: 1, tier, n: 0, coins: 100, runs: 5, at: Date.now(), fast: false, sound: true, tilt: .6, rest: null, extra: 0, ...o });
+const game = (tier, o = {}) => ({ v: 2, tier, n: 0, coins: 100, runs: 5, at: Date.now(), fast: false, sound: true, tilt: .6, rest: null, extra: 0, ...o });
 const clock = `(()=>{const n=Date.now.bind(Date);Date.now=()=>n()+(+localStorage.getItem('__off')||0)})();`; // a clock that can be moved on for every window at once
 // the page's own storage: answers after a while, or not at all
 const page = (start, get = 200) => `if(!localStorage.getItem('__cloud')&&${!!start})localStorage.setItem('__cloud',JSON.stringify(${JSON.stringify(start)}));window.claude={use:async k=>k==='user'?{id:async()=>'u1'}:{doc:()=>({get:async()=>{if(window.__down)throw new Error('offline');await new Promise(f=>setTimeout(f,window.__get??${get}));const d=localStorage.getItem('__cloud');return{exists:!!d,metadata:{},data:()=>JSON.parse(d)}},set:async d=>{localStorage.setItem('__cloud',JSON.stringify(d))}})}};`;

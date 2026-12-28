@@ -4,7 +4,7 @@ export const AWAY = 8 * 3600; // the hero keeps earning for up to 8 hours alone
 // small upgrades per tier: 10 at first, 100 for the last one
 export const steps = tier => tier < 2 ? 10 : 5 * Math.round((10 + 90 * ((tier - 1) / (LAST - 2)) ** 1.15) / 5);
 // how many minutes of earning a whole tier costs
-const MIN = [.7, 1.5, 3, 6, 11, 18, 26, 36, 48, 70, 95, 120, 150, 180, 205, 225, 240, 250, 260, 270, 280, 290, 300, 305, 310, 315, 320, 325, 330];
+const MIN = [.7, 1.5, 3, 6, 13, 22, 32, 44, 56, 70, 95, 120, 150, 180, 205, 225, 240, 259, 278, 296, 293, 311, 328, 325, 342, 358, 374, 370, 386];
 export const index = (tier, n) => tier * 1000 + n;
 const UP = 1.589; // each tier earns this much more than the one before, in even small steps
 export const rate = (tier, n) => 60 * UP ** (tier - 1 + n / steps(tier)); // drachmas per minute
