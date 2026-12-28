@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Shape, V, clamp, lerp, smooth, random, TAU } from './shapes.js';
 import { NOW, mixMood, moodAt, materials, Sky, lights, uploadModel, U, NOISE } from './look.js';
-import { SCALE, J, headPoint, fbm, touch, STAGES, LYING, LADDER } from './sculpt.js';
+import { SCALE, J, headPoint, fbm, touch, STAGES, LYING, LADDER, CAVES } from './sculpt.js';
 import { groundParts, tufts, poppies } from './meadow.js';
 import { land, SEA, STEPS, TRAIL, shoreMap } from './land.js';
 import { T, PAINT } from './things.js';
@@ -21,7 +21,7 @@ export const floor = (x, z) => { let g = land(x, z); if (Math.abs(x) < 16 && z >
 // how far forward the rock face comes at this place
 // the ribbon of light belongs to blows, not to taking the spear from the back
 const BLOWS = new Set(['thrust', 'cut', 'whirl', 'throw', 'plunge', 'parry', 'slide', 'kick', 'backflip']);
-const front = (x, y) => { for (let z = 22, d; z > -8; z -= clamp(d * .7, .12, 1)) if ((d = rockOnly.f(x, y, z)) < .05) return z; return -9; }, ENV = { g: floor, front, stairs: STEPS, trail: TRAIL, ladder: LADDER }, FREE = new Set(['palisade', 'wall', 'rail', 'stairrail', 'paving', 'village', 'harbour', 'road', 'court', 'ladder']);
+const front = (x, y) => { for (let z = 22, d; z > -8; z -= clamp(d * .7, .12, 1)) if ((d = rockOnly.f(x, y, z)) < .05) return z; return -9; }, ENV = { g: floor, front, stairs: STEPS, trail: TRAIL, ladder: LADDER, caves: CAVES.map(c => ({ x: c.p[1][0], z: c.z, y: c.y, w: c.w, h: c.h })) }, FREE = new Set(['palisade', 'wall', 'rail', 'stairrail', 'paving', 'village', 'harbour', 'road', 'court', 'ladder', 'caves']);
 const region = p => p.x > 34 ? 'next' : p.z > 10.5 ? 'front' : p.z < -12 ? 'fort' : 'top';
 
 function join(list) { // several models drawn as one

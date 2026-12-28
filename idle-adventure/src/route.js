@@ -1,6 +1,6 @@
 // Where the hero goes, and who stands in the way. All points are rough: moves.js puts hands and feet on real ground and stone, fight.js the weapon on the enemy.
 import { V } from './shapes.js';
-import { touch, STAGES, FOOT, LEDGES, LADDER } from './sculpt.js';
+import { touch, STAGES, FOOT, LEDGES, LADDER, CAVES } from './sculpt.js';
 import { ladder } from './decks.js';
 import { land, stepAt, LOWER } from './land.js';
 import { Plan } from './moves.js';
@@ -46,41 +46,43 @@ const DOWN = {
 export { UP, thigh };
 
 // ---- the way in: along the road, stairs, ledge, ladder, ledge, stairs. Always the same way, more and more people on it
-const L = LOWER, [A, C] = LEDGES, EAST = [[15, 17.5], [13, 19.3], [11, 20.8], [7, 22.6]], UPSTAIRS = [[1, 23.1], [-3.4, 24], [-6.9, 23.5], [-7.1, 21.5, L], [-4.6, 20.2, L + .3], [0, 19.7, -12.2], [4.2, 18.7, -9.9], [5.5, 16.8, A]], RUNG = [LADDER.x + LADDER.n[0] * 1.05, LADDER.z + LADDER.n[1] * 1.05], TOP = [LADDER.x - LADDER.n[0] * 1.2, LADDER.z - LADDER.n[1] * 1.2], CORNER = [[8.4, 12.2, C], [9.4, 11.2, -4.6], [9.7, 8.4, -2.9], [8.8, 5.2, -.9], [7, 4, 0]];
-const foe = (p, name, x, z, y, face, o = {}) => new Foe(p, { post: [x, z], y, face, name, ...o }), HOME = { born: 1e6, from: [[-7.4, -1, 0], [-7, 3.4], [-6.1, 6], [-4.9, 8.2]] }, LOW_ = { born: 1e6, from: [[-12.9, 1.8, LEDGES[0]], [-12.4, 6.6], [-10.4, 10.8], [-7.8, 13]] }, HIGH_ = { born: 1e6, from: [[-9.6, -2.8, LEDGES[1]], [-10, 1.6], [-8.9, 6.6], [-6.4, 10]] }; // where each of them comes from: from behind the rock
+const L = LOWER, [A, C] = LEDGES, EAST = [[21.6, 13.3], [15.6, 17.1], [13, 19.3], [11, 20.8], [7, 22.6]], wide = tier => Math.min(1, (stageAt(tier).tier - 1) / 18), away = tier => { const k = wide(tier); return [16.2 + 5.4 * k, 16.7 - 3.4 * k]; }, /* just off the screen, which shows more in the later stages */ UPSTAIRS = [[1, 23.1], [-3.4, 24], [-6.9, 23.5], [-7.1, 21.5, L], [-4.6, 20.2, L + .3], [0, 19.7, -12.2], [4.2, 18.7, -9.9], [5.5, 16.8, A]], RUNG = [LADDER.x + LADDER.n[0] * 1.05, LADDER.z + LADDER.n[1] * 1.05], TOP = [LADDER.x - LADDER.n[0] * 1.2, LADDER.z - LADDER.n[1] * 1.2], CORNER = [[8.4, 12.2, C], [9.4, 11.2, -4.6], [9.7, 8.4, -2.9], [8.8, 5.2, -.9], [7, 4, 0]];
+const foe = (p, name, x, z, y, face, o = {}) => new Foe(p, { post: [x, z], y, face, name, ...o }), [UNDER, OVER] = CAVES.map(c => c.p.map((q, i) => i ? q : [...q, c.y])), LOW_ = { born: 1e6, from: UNDER }, HIGH_ = { born: 1e6, from: OVER }, HOME = { born: 1e6, from: [...OVER, [3, 12.1], [6.4, 12.2], ...CORNER.map(q => [...q])] }; // where each of them comes from: out of the caves
 // he slips behind the crates. The guard comes for a look, sees nothing and turns away: over the crates and into his back
-function sneak(p) {
-  const x = CRATE.x, z = CRATE.z, b = foe(p, 'post', x - 4.3, z + .4, L + 1, [.5, 0, 1], { from: [...EAST, [x + 1, z + 1.3], [x - 2, z + 1.4]] });
-  p.run([...EAST.slice(1, 3), [x + 2.6, z - .05]], 'road', { go: true }).run([[x + 1.35, z]], 'crates', { speed: 2.9, gait: 'sneak', rest: 'crouch', rise: 1 }); const t = p.time; p.act('crouch', { name: 'hide', part: 'crates', d: 1.35, face: [-1, 0, 0], fade: .3, hold: (o, k, t, { yaw }) => p.level(o, 1, yaw, 0, 1), mould: (q, k) => { q.p.y -= .1 * Math.sin(Math.min(1, k * 1.6) * Math.PI); q.turn(5, 0, .3 * Math.sin(k * 6)); } });
-  b.then(t - 1.35, f => f.run([[x - 2.15, z + .25]], 'post', { speed: 1.9 })); b.then(t, f => f.act('look', { d: .7, fade: .25, face: [1, 0, -.05], part: 'post' })); b.then(t + .7, f => f.run([[x - 4.1, z + .4]], 'post', { speed: 1.9 })); b.at.set(x - 4.1, b.at.y, z + .4); p.vault([x, L + CRATE.h, z], [x - 1.8, L, z + .4], 'crates'); S.kick(p, b); b.born = p.time + 1; } // the next one is on his way before the hero comes down again
+function sneak(p, k) {
+  const x = CRATE.x, z = CRATE.z, b = foe(p, 'post', x - 4.3, z + .4, L + 1, [.5, 0, 1], { from: [[-16.4 - 4.6 * k, 21 - 3 * k], [-13.2, 23.2], [-9.4, 24.9], [-4.6, 24.4]], march: 4.5 });
+  p.run([...EAST.slice(1, 4), [x + 2.6, z - .05]], 'road', { go: true }).run([[x + 1.35, z]], 'crates', { speed: 2.9, gait: 'sneak', rest: 'crouch', rise: 1 }); const t = p.time; p.act('crouch', { name: 'hide', part: 'crates', d: 1.35, face: [-1, 0, 0], fade: .3, hold: (o, k, t, { yaw }) => p.level(o, 1, yaw, 0, 1), mould: (q, k) => { q.p.y -= .1 * Math.sin(Math.min(1, k * 1.6) * Math.PI); q.turn(5, 0, .3 * Math.sin(k * 6)); } });
+  b.then(t - 1.35, f => f.run([[x - 2.15, z + .25]], 'post', { speed: 1.9 })); b.then(t, f => f.act('look', { d: .7, fade: .25, face: [1, 0, -.05], part: 'post' })); b.then(t + .7, f => f.run([[x - 4.1, z + .4]], 'post', { speed: 1.9 })); b.at.set(x - 4.1, b.at.y, z + .4); p.vault([x, L + CRATE.h, z], [x - 1.8, L, z + .4], 'crates'); S.kick(p, b); } // the next one comes along the road from the left once the hero is leaving to the right
 // people along the way up, then up the ladder
 const LOWGUARD = [-.6, 15.5], HIGH = [[1.4, 12], [4.4, 12.1]];
 function ascend(p, phase) {
   const n = p.foes.length;
-  p.run(UPSTAIRS.slice(phase ? 1 : 0, 3), 'stairs', { go: true, speed: 6 }).run(UPSTAIRS.slice(3), 'stairs', { go: true, speed: 4.6 });
-  if (phase > 1) { const [f, g] = [foe(p, 'ledge', 1.6, 15.6, A + .5, [1, 0, .1], LOW_), foe(p, 'ledge', -3.2, 15.2, A + .5, [1, 0, .1], LOW_)]; const T = S.cut(p, f); alert(f, T - .75); S.flinch(p, g, T + .13, .2); alert(g, S.kick(p, g) - .5); } else { const f = foe(p, 'ledge', ...LOWGUARD, A + .5, [1, 0, .1], LOW_); alert(f, S.thrust(p, f) - .75); }
+  p.run(UPSTAIRS.slice(phase ? 1 : 0, 3), 'stairs', { go: true, speed: phase ? 6 : 5.4 }).run(UPSTAIRS.slice(3), 'stairs', { go: true, speed: 4.3 });
+  if (phase > 1) { const [f, g] = [foe(p, 'ledge', 1.6, 15.6, A + .5, [1, 0, .1], LOW_), foe(p, 'ledge', -3.2, 15.2, A + .5, [1, 0, .1], LOW_)]; const T = S.cut(p, f); alert(f, T - .75); S.flinch(p, g, T + .13, .2); S.parry(p, g, { answer: S.kick }); } else { const f = foe(p, 'ledge', ...LOWGUARD, A + .5, [1, 0, .1], LOW_); alert(f, S.thrust(p, f) - .75); }
   p.run([[-5, 14.6], RUNG], 'ledge', { speed: 6 }).climb([[LADDER.x, A + 1.2, LADDER.z], [LADDER.x, A + 3, LADDER.z], [LADDER.x, C - .55, LADDER.z]], 'ladder', { on: ladder(p.place), speed: 4.2 }).topout([TOP[0], C, TOP[1]], 'ladder');
   if (phase > 1) { const f = foe(p, 'high', ...HIGH[1], C + .5, [-1, 0, .02], HIGH_); alert(f, S.thrust(p, f) - .75); }
-  { const flat = [[-2, 11.8], [3, 12.1], [6.4, 12.2]].filter(q => q[0] > p.at.x + 1); if (flat.length) p.run(flat, 'high', { go: true, speed: 6 }); } p.run(CORNER, 'corner', { go: true, speed: 4.6 }); p.foes.slice(n).forEach((f, i) => { f.born = p.time + i * 1.6; }); }
+  { const flat = [[-2, 11.8], [3, 12.1], [6.4, 12.2]].filter(q => q[0] > p.at.x + 1); if (flat.length) p.run(flat, 'high', { go: true, speed: 6 }); } p.run(CORNER, 'corner', { go: true, speed: 4.6 }); p.foes.slice(n).forEach((f, i) => { f.born = p.time + 5 + i * 1.8; }); }
 // at the statue's feet before there is a captain: one guard, or two
 function plaza(p, n) {
   const G = [[2.7, 6.2], [-.3, 6.8]].slice(0, n), list = G.map(([x, z], i) => foe(p, 'plaza', x, z, 1, [1, 0, .1 * i], HOME)), how = n === 1 ? [S.whirl] : [S.cut, S.parry]; let last = -99;
   list.forEach((f, i) => { const next = list.slice(i + 1), T = how[i](p, f, how[i] === S.parry ? { answer: S.kick } : {}); if (how[i] !== S.parry) alert(f, Math.max(T - .75, last + .45)); last = T; next.forEach((g, j) => S.flinch(p, g, T + .13 + j * .07, .25)); }); return list; }
 
 export function route(tier) {
-  const stage = stageAt(tier), phase = phaseAt(tier), P = place(stage), p = new Plan(P, [EAST[0][0], L, EAST[0][1]], [-1, 0, .7]); p.moving = true;
-  if (phase) sneak(p); else p.run(EAST.slice(1), 'road', { go: true }); ascend(p, phase);
+  const stage = stageAt(tier), phase = phaseAt(tier), P = place(stage), p = new Plan(P, [away(tier)[0], L, away(tier)[1]], [-1, 0, .6]); p.moving = true;
+  if (phase) sneak(p, wide(tier)); else p.run(EAST.slice(1), 'road', { go: true }); ascend(p, phase);
   const late = phase > 2 ? [S.captain(p, [-1.1, 6.9], [1, 0, 0], HOME)] : plaza(p, [1, 1, 2][phase]);
-  p.run([[-1.9, 7.1]], 'foot', { go: true }); late.forEach((f, i) => { f.born = p.time + 1 + i * 1.6; });
+  p.run([[-1.9, 7.1]], 'foot', { go: true }); late.forEach((f, i) => { f.born = p.time + 1 + i * 1.8; });
   UP[stage.id](p); p.sync('view', [-.35, 0, 1]); p.stage = stage; const trunk = fork(p); goOn(p, tier); p.trunk = trunk; return p; }
+// the next guard on the road comes in from the left once the hero is leaving to the right
+const relief = p => { const f = p.foes.find(f => f.name === 'post'); if (f) f.born = p.time - 4.6; };
 // the same run with a secret way down
 export const secret = (plan, tier, kind, later) => goOn(Object.assign(fork(plan.trunk), { later }), tier, kind);
 // from the lookout to the ground, and on to the next place
 function goOn(p, tier, kind) {
     // someone has come to see what the noise was
-  const seek = () => { const f = foe(p, 'hay', HAY[0] + 3.7, HAY[2] + 1.9, L + 1, [-1, 0, -.35], { from: [...EAST, [CRATE.x, 24.5], [-1.6, 24.3]], wait: 'look', born: 0 }); f.born = born = Math.max(3.5, p.time - 21); return f; }; let born;
-  if (kind === 'crane') return SECRET.crane(p).finish(true); if (kind) SECRET[kind](p, seek); else { DOWN[p.stage.id]?.(p); p.dive(HAY, 'leap').rise(HAY, [HAY[0] + 2.2, L, HAY[2] + 1.1], 'hay', false); S.drop(p, seek(), { high: 1.2, go: true, quiet: true }); }
-  p.run([[-1, 24.3], [CRATE.x + .1, 24.6], [8, 22.9], [11, 20.8], [15, 17.5]], 'way on', { go: true, bend: .04, proud: .16 }); return p.finish(true);
+  const seek = () => { const f = foe(p, 'hay', HAY[0] + 3.7, HAY[2] + 1.9, L + 1, [-1, 0, -.35], { from: [away(tier), ...EAST.slice(1), [CRATE.x, 24.5], [-1.6, 24.3]], wait: 'look', born: 0 }); f.born = born = Math.max(3.5, p.time - 21); return f; }; let born;
+  if (kind === 'crane') { SECRET.crane(p); relief(p); return p.finish(true); } if (kind) SECRET[kind](p, seek); else { DOWN[p.stage.id]?.(p); p.dive(HAY, 'leap').rise(HAY, [HAY[0] + 2.2, L, HAY[2] + 1.1], 'hay', false); S.drop(p, seek(), { high: 1.2, go: true, quiet: true }); }
+  p.run([[-1, 24.3], [CRATE.x + .1, 24.6], [8, 22.9], [11, 20.8], [15.6, 17.1], away(tier)], 'way on', { go: true, bend: .04, proud: .16 }); relief(p); return p.finish(true);
 }
 
 // the next place: in from the left, up to the sealed gate for a look, and on to the right
