@@ -12,18 +12,18 @@ import { steps } from './economy.js';
 import { PAINT } from './things.js';
 const { sin, cos, PI, abs, hypot } = Math;
 // stages where the next part can already grow because the hero does not come near it: which way it spreads, from where, how far before its own tier, and all the way
-export const GROW = { knee: { to: 'lap', way: [0, 1, 0], a: .6, b: 7.2, end: 11 }, chest: { to: 'arm', way: [-1, 0, 0], a: -3.8, b: 5.4, end: 10.8 }, head: { to: 'whole', way: [0, 1, 0], a: 12.8, b: 18.8, end: 25, from: .12 } };
+export const GROW = { knee: { to: 'lap', way: [0, 1, 0], a: .6, b: 7.2, end: 11 }, chest: { to: 'arm', way: [-1, 0, 0], a: -3.8, b: 5.4, end: 10.8 }, head: { to: 'whole', way: [0, 1, 0], a: 12.8, b: 18.4, end: 25, from: .12 } };
 const CREW = 3, HALF = .55; // from: when the next part starts, as a share of the whole stage
 
 // Heights that split a kind of stone (new: what this stage adds, all, cloth, hair) into equal shares of what the player sees, so that every tap shows as much as the one before
 const cuts = {}, SHARES = 24;
-export function height(L, id, kind, k) { const Q = cuts[id + kind] ??= (() => { const y = []; for (const g of L) { const P = g.attributes.position, N = g.attributes.normal, K = g.attributes.mark; for (let i = 0; i < P.count; i++) { if (N.getZ(i) < -.1) continue; if (kind === 'new' && K.getX(i) < .5 || kind === 'cloth' && K.getZ(i) < .15 || kind === 'hair' && K.getW(i) < .5) continue; y.push(P.getY(i) * SCALE); } } y.sort((a, b) => a - b); return Array.from({ length: SHARES + 1 }, (_, i) => y[Math.min(y.length - 1, Math.floor(i / SHARES * y.length))] ?? 0); })(); const u = clamp(k) * SHARES, i = Math.min(SHARES - 1, Math.floor(u)); return lerp(Q[i], Q[i + 1], u - i); }
+export function height(L, id, kind, k) { const Q = cuts[id + kind] ??= (() => { const y = []; for (const g of L) { const P = g.attributes.position, N = g.attributes.normal, K = g.attributes.mark; for (let i = 0; i < P.count; i++) { if (N.getZ(i) * .85 + N.getY(i) * .5 < .12) continue; /* only what faces the player */ if (kind === 'new' && K.getX(i) < .5 || kind === 'cloth' && K.getZ(i) < .15 || kind === 'hair' && K.getW(i) < .5) continue; y.push(P.getY(i) * SCALE); } } y.sort((a, b) => a - b); return Array.from({ length: SHARES + 1 }, (_, i) => y[Math.min(y.length - 1, Math.floor(i / SHARES * y.length))] ?? 0); })(); const u = clamp(k) * SHARES, i = Math.min(SHARES - 1, Math.floor(u)); return lerp(Q[i], Q[i + 1], u - i); }
 
 // what has to be seen at this point of the bar. at: the height for a share of some kind of stone
 export function state(tier, n, at) {
   const s = stageAt(tier), next = STAGES[STAGES.indexOf(s) + 1], in_ = (a, b) => clamp((tier - a + n / steps(tier)) / (b - a));
   if (next) { const p = in_(s.tier, next.tier), G = GROW[s.id], H = G?.from ?? HALF; return { stage: s, raw: 1, k: G ? clamp(p / H) : p, grow: G && p > H ? (p - H) / (1 - H) : 0, G, polish: -9, hem: -9, veins: 40, beard: 40 }; }
-  return { stage: s, raw: 0, k: 1, grow: 0, polish: tier >= 22 ? 40 : at('all', in_(20, 22)) + .3, hem: tier < 22 ? -9 : tier >= 26 ? 40 : at('cloth', lerp(.06, 1, in_(22, 26))) + .2, beard: tier < 26 ? 40 : tier >= 28 ? -9 : at('hair', 1 - lerp(.1, 1, in_(26, 28))) - .2, veins: tier < 28 ? 40 : tier >= 30 ? -99 : at('all', 1 - lerp(.2, 1, in_(28, 30))) - .3 };
+  return { stage: s, raw: 0, k: 1, grow: 0, polish: tier >= 22 ? 40 : at('all', in_(20, 22)) + .3, hem: tier < 22 ? -9 : tier >= 27 ? 40 : at('cloth', lerp(.06, 1, in_(22, 26.5))) + .2, beard: !in_(26.5, 28) ? 40 : tier >= 28 ? -9 : at('hair', 1 - in_(26.5, 28)) - .2, veins: tier < 28 ? 40 : tier >= 30 ? -99 : at('all', 1 - lerp(.36, 1, in_(28, 30))) - .3 };
 }
 
 export class Work {
@@ -41,7 +41,7 @@ export class Work {
   }
   // now: without any show, right after loading
   set(tier, n, now) {
-    const w = this.w, id = stageAt(tier).id, g = id === 'head' || id === 'whole' ? [w.gods[id].geometry, w.face.geometry] : [w.gods[id].geometry], T = this.to = state(tier, n, (kind, k) => height(g, id, kind, k)); this.tier = tier; T.line = T.raw ? height(g, id, 'new', lerp(.08, 1, T.k)) + .7 * T.k : 99; const G = T.G, next = G && w.gods[G.to], cut = w.M.stonegrow.cut;
+    const w = this.w, id = stageAt(tier).id, g = id === 'head' || id === 'whole' ? [w.gods[id].geometry, w.face.geometry] : [w.gods[id].geometry], T = this.to = state(tier, n, (kind, k) => height(g, id, kind, k)); this.tier = tier; T.line = T.raw ? height(g, id, 'new', lerp(.08, 1, T.k)) + .5 * smooth(.8, 1, T.k) : 99; const G = T.G, next = G && w.gods[G.to], cut = w.M.stonegrow.cut;
     if (!w.shows.list.length || now) { this.stand(); if (T.raw && (now || this.id !== T.stage.id)) U.line.value = T.line; } this.id = T.stage.id; if (next && T.grow && !now && !next.visible) { cut.set(...G.way, G.a); this.stand(); }
     if (now) this.jump(); return T; }
   // which models are seen while nothing else is going on
@@ -51,7 +51,7 @@ export class Work {
   points(free) {
     const T = this.to, w = this.w, up = T.grow > 0, id = up ? T.G.to : T.stage.id, g = w.gods[id].geometry, P = g.attributes.position, N = g.attributes.normal, K = g.attributes.mark, out = [], c = w.M.stonegrow.cut, line = this.line(), key = id + free + up + (line * 2 | 0); if (this.key === key) return this.near; this.key = key;
     for (let down = .5; down < 6 && out.length < (free ? 60 : 1); down += free ? 1.8 : 9) for (let i = out.length = 0; i < P.count; i += 2) /* nothing free at the line: a little below it, the finished stone still gets its last touch */ { if (T.raw && K.getX(i) < .55 || free && K.getY(i) < .97) continue; const x = P.getX(i) * SCALE, y = P.getY(i) * SCALE, z = P.getZ(i) * SCALE, h = up ? c.x * x + c.y * y + c.z * z : y; if ((free ? h > line + .5 || h < line - down : abs(h - line) > .5) || abs(N.getY(i)) > .55 || !free && N.getZ(i) < .1) continue; out.push(i); } this.near = { g, out }; return this.near; }
-  line() { const T = this.to; return T.raw ? T.grow ? this.w.M.stonegrow.cut.w : U.line.value : this.tier < 22 ? U.polish.value : this.tier < 26 ? U.hem.value : this.tier < 28 ? U.beard.value : U.awakeY.value; }
+  line() { const T = this.to; return T.raw ? T.grow ? this.w.M.stonegrow.cut.w : U.line.value : this.tier < 22 ? U.polish.value : this.to.beard > 39 ? U.hem.value : this.tier < 28 ? U.beard.value : U.awakeY.value; }
   spot(i, g, out = V()) { const P = g.attributes.position; return out.set(P.getX(i), P.getY(i), P.getZ(i)).multiplyScalar(SCALE); }
   // one small upgrade: the line glows and moves on, dust and chips fly
   tap() { const w = this.w; this.heat = 1; this.burst = 3; for (const m of this.crew) m.fast = 1; if (w.t < (this.quiet || 0)) return; this.quiet = w.t + .05; const { g, out } = this.points(false); if (!out.length) return; const gold = this.tier > 21, v = V();

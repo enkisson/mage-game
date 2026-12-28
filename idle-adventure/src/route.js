@@ -45,7 +45,7 @@ const DOWN = {
 export { UP, thigh };
 
 // ---- the way in
-const L = LOWER, EAST = [[20.4, 10.6], [15.4, 12.6], [10.4, 15.9], [6.4, 17.0]], STAIRS = [[6.6, 15.1, -6.2], [9.0, 12.2, -4.9], [9.5, 8.6, -2.9], [8.6, 5.4, -.9], [7.0, 4.6, 0]], CLIFF = [[8.9, 13.2, -5.2], ...STAIRS.slice(1)];
+const L = LOWER, EAST = [[18.9, 11], [15.4, 12.6], [10.4, 15.9], [6.4, 17.0]], STAIRS = [[6.6, 15.1, -6.2], [9.0, 12.2, -4.9], [9.5, 8.6, -2.9], [8.6, 5.4, -.9], [7.0, 4.6, 0]], CLIFF = [[8.9, 13.2, -5.2], ...STAIRS.slice(1)];
 const foe = (p, name, x, z, y, face, o = {}) => new Foe(p, { post: [x, z], y, face, name, ...o });
 // he slips behind the crates. The guard comes for a look, sees nothing and turns away: over the crates and into his back
 function sneak(p) {
@@ -59,7 +59,7 @@ function plaza(p, n, left) {
   const how = n === 1 ? [S.thrust] : n === 2 ? [S.cut, S.parry] : [S.cut, S.whirl, S.parry]; let last = -99; list.forEach((f, i) => { const next = list.slice(i + 1), T = how[i](p, f, how[i] === S.parry ? { answer: S.kick } : {}); if (how[i] !== S.parry) alert(f, Math.max(T - .75, last + .45)); last = T; next.forEach((g, j) => S.flinch(p, g, T + .13 + j * .07, .25)); }); return list; }
 
 export function route(tier) {
-  const stage = stageAt(tier), phase = phaseAt(tier), P = place(stage), p = new Plan(P, phase ? [EAST[0][0], L, EAST[0][1]] : [-18.6, L, 14], [phase ? -1 : 1, 0, phase ? .3 : .2]); p.moving = true; let late;
+  const stage = stageAt(tier), phase = phaseAt(tier), P = place(stage), p = new Plan(P, phase ? [EAST[0][0], L, EAST[0][1]] : [-18.6, land(-18.6, 14), 14], [phase ? -1 : 1, 0, phase ? .3 : .2]); p.moving = true; let late;
   if (phase) sneak(p); else p.run([[-16, 15], [-11.6, 17.4], [-7.8, 18.1], [-4.2, 17.1], [-2, 17.1], [2.6, 16.2], [6.0, 15.4, -6.2]], 'path', { go: true }).run([[9.0, 12.2, -4.9], [9.5, 8.6, -2.9], [8.6, 5.4, -.9], [7.4, 4.8, 0]], 'stairs', { go: true, speed: 5.4 });
   if (phase > 2) { p.run([[-6.1, 7.2], [-4, 7.9]], 'plaza', { go: true }); late = [S.captain(p, [2.7, 5.5], [-1, 0, .1], { from: CLIFF })]; } else late = plaza(p, [1, 1, 2][phase], phase > 0);
   p.run([[-.2, 7.0], [-1.9, 7.1]], 'foot', { go: true }); for (const f of late) f.born = p.time + 1 + late.indexOf(f) * 1.6;
@@ -72,7 +72,7 @@ function goOn(p, tier, kind) {
   // someone has come to see what the noise was
   const seek = () => { const f = foe(p, 'hay', -4.6, 17.9, L + 1, [-1, 0, -.35], { from: [...EAST, [2, 17.6], [-1.6, 18.7]], wait: 'look', born: 0 }); f.born = born = Math.max(3.5, p.time - 21); return f; }; let born;
   if (kind === 'crane') return SECRET.crane(p).finish(true); if (kind) SECRET[kind](p, seek); else { DOWN[p.stage.id]?.(p); p.dive(HAY, 'leap').rise(HAY, [-6.1, L, 17.1], 'hay', false); S.drop(p, seek(), { high: 1.2, go: true, quiet: true }); }
-  p.run([...(phase ? [[CRATE.x + .1, 18.6], [1.6, 17.6]] : [[-2, 17.4], [2.6, 16.5]]), [6.2, 16.9], [10.4, 15.6], [15.4, 12.6], [21, 10.4]], 'way on', { go: true, bend: .04, proud: .16 }); return p.finish(true);
+  p.run([...(phase ? [[CRATE.x + .1, 18.6], [1.6, 17.6]] : [[-2, 17.4], [2.6, 16.5]]), [6.2, 16.9], [10.4, 15.6], [15.4, 12.6], [18.6, 11.4]], 'way on', { go: true, bend: .04, proud: .16 }); return p.finish(true);
 }
 
 // the next place: in from the left, up to the sealed gate for a look, and on to the right

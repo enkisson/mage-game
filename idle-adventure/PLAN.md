@@ -52,8 +52,8 @@ Working notes for whoever continues. The player's wishes come first; tick things
 7. [x] Polish of the first route: no jerks between moves, feet step instead of sliding, backflip facing the enemy, straight arms on the rope, open stride in leaps, coins lie on slopes, standing lightning from tier 24. enemies walk where they go, the captain is pinned to the ground and stood on. `tests/smooth.cjs` measures every frame of hero and enemies
    Later additions: hands-first leaps onto walls instead of being pulled there, the shaft passes beside the hip, never through the body. `tests/clip.cjs` finds every limb, weapon or body that passes through something, at every tier and in the rare endings
    `tests/seen.cjs` measures when the player cannot see the hero in the everyday view, flames included: the fight on the plaza must be free, and late decoration must not stand in front of the camp
-   A small landing on the beach shows what the next step costs: eight marble blocks pile up as the money comes in
-8. [ ] After playing the first route: two more routes, other weapons, something to do after the last tier
+8. [x] New direction: `work.js` (the bar carves the stone, polishes, gilds, wakes; masons hang where the work is), short run in `route.js`, calm panel, `meadow.js` (soft ground, grass and poppies in the wind), old scenery deleted
+9. [ ] After the player tried it: the second obstacle, built with the same parts (route from contacts, one bar, shows, checks). Suggested: the labyrinth
 
 - **Reserved for later stages (the player's words):** no sphinx and no Medusa anywhere in the first obstacle, not even as decoration; they come as stages of their own.
 
