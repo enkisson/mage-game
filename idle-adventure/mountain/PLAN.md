@@ -13,19 +13,21 @@ Built from eight pictures by the owner. They are private: never store them, or a
 - Runs may take 2 to 3 minutes at the top, then two adventurers at a time, far apart. Stairs first; stunts as the bridges, rings and cranes arrive. Way down: hay at first, the dive into the falls once there is water, swing and dive at 30.
 - Soldiers: most are sneaked past, a few short fights, crossbows and archers shoot, one captain at the upper fort.
 - Model first, moves later: the hero may float for now. At most one or two helpers.
+- The dive plank stands at the foot of Zeus' stairs, not on the far cliff. This mountain gets refined until the owner is happy; only then the other pictures.
 - The current game stays online until the owner says otherwise. The mountain has its own page.
 
 ## How it works
-The world is solid; the picture is projected onto it from the place it was taken. What the picture does not show (backs, tops, hidden places) gets stone, wood, grass or marble in the same colors.
+The world is solid; the picture is projected onto it from the place it was taken. What the picture does not show (backs, tops, hidden places) gets stone, wood, grass or marble of its own, with one sun, real shadows and less light in corners. Only upright walls and Zeus carry the picture (`Kit.painted`); tops, battlements, stairs, wood, cloth and temples are their own material.
 
 - `space.js`: the picture's camera and helpers. A place in the picture is x, y (2000 x 1125 points) and its nearness (height of a 1.8 m person there, in points).
 - `kit.js`: building pieces (tower, wall, stairs, bridge, scaffold, temple, tent ...). `fort.js`: picture 8 made of them, every number read off the picture.
 - `solid.js`: ground, pieces, trees and the projection. `main.js`: page, view, fire, mist, hero. `scenes.js`: water, fires, mist and route in picture points.
-- `tiles.jpg`: rock, brick, wood, grass, roof tiles, marble (Poly Haven, CC0).
+- `zeus.js`: Zeus as one smooth body made of soft shapes. `people.js`: guards. `greens.js`: trees, bushes, rocks. Places of the guards and the route: `scenes.js`; the hero's height always comes from `surface()` in `solid.js`.
+- `tiles.jpg`: rock, wall stone, planks, grass, roof tiles, marble slabs, yard ground, floor stones (Poly Haven, CC0).
 
 Making a picture into a scene (DIR is a private folder, models: Depth Anything ViT-B and LaMa as ONNX):
 1. `relief.py PICTURE DEPTH.onnx DIR p8` reads how near everything is.
-2. `trees.py DIR p8 LAMA.onnx` lifts single trees out (`p8-clean.jpg`), then `relief.py DIR/p8-clean.jpg DEPTH.onnx DIR p8c`.
+2. `trees.py DIR p8 LAMA.onnx` lifts single trees out (`p8-clean.jpg`), then `people.py DIR p8 LAMA.onnx` paints out soldiers, flags and the old plank (once, on a fresh p8-clean.jpg), then `relief.py DIR/p8-clean.jpg DEPTH.onnx DIR p8c`.
 3. `mask.mjs DIR` draws where the solid pieces are. Again after every change to `fort.js`.
 4. `bare.py DIR p8 LAMA.onnx DIR/mask.png` paints the buildings out: the ground's own picture, and the base for early tiers.
 5. `ground.py DIR p8 DIR/mask.png` makes the height map and the far background.
@@ -34,5 +36,6 @@ Making a picture into a scene (DIR is a private folder, models: Depth Anything V
 ## Steps
 1. [x] Picture 8 as a rough model with the whole route.
 2. [x] Solid models of the ground, towers, walls, plank, crane, bridges, temples and Zeus. The view tilts from the picture's own angle up to about 35 degrees above it.
+   Refined: plank at Zeus, sculpted Zeus, own guards, trees, streams, shadows, closed upper fort, route on real ground. Still rough: some blurred rock behind the right-hand stairs, stretched rock on the right cliff.
 3. [ ] The other pictures as earlier stages, and the pieces that small upgrades add.
-4. [ ] Soldiers and water of our own in place of the painted ones; then the moves; then tier 30.
+4. [ ] Hero and guards with real moves, then tier 30.
