@@ -1,0 +1,27 @@
+# Lifts trees out of a picture: python trees.py DIR NAME LAMA.onnx  -> NAME-trees.png (all trees on one sheet), NAME-trees.json, NAME-clean.jpg (the picture without them)
+import sys, json, numpy as np, cv2, onnxruntime as ort
+D, NAME, MODEL = sys.argv[1:4]; img = cv2.imread(f'{D}/{NAME}.jpg'); K = img.shape[1] / 2000
+# a rough outline around each tree and where its trunk stands
+TREES = {'p8': [
+    [[(1820, 588), (1833, 518), (1880, 496), (1950, 496), (2000, 516), (2000, 568), (1966, 602), (1946, 640), (1950, 690), (1964, 754), (1910, 754), (1924, 700), (1921, 612), (1880, 602), (1845, 600)], (1935, 748)],
+    [[(1666, 834), (1694, 900), (1697, 1000), (1682, 1022), (1638, 1022), (1630, 960), (1644, 890)], (1659, 1010), 1], [[(1551, 940), (1600, 923), (1634, 950), (1632, 1000), (1613, 1038), (1600, 1038), (1580, 1012), (1551, 988)], (1606, 1030)],
+    [[(1866, 368), (1884, 306), (1951, 304), (1951, 346), (1941, 360), (1937, 405), (1921, 405), (1914, 386), (1868, 373)], (1932, 400)], [[(568, 405), (600, 376), (640, 376), (664, 408), (656, 419), (633, 423), (627, 442), (613, 442), (611, 421), (570, 410)], (620, 436)],
+    [[(263, 729), (278, 800), (276, 882), (251, 882), (249, 790)], (265, 878)], [[(290, 691), (314, 740), (318, 774), (301, 790), (299, 868), (275, 868), (267, 830), (271, 740)], (290, 862)],
+    [[(1183, 690), (1205, 662), (1250, 668), (1282, 700), (1262, 713), (1239, 717), (1225, 749), (1207, 749), (1204, 713)], (1217, 744)], [[(1266, 797), (1284, 774), (1330, 766), (1364, 778), (1376, 815), (1350, 830), (1329, 834), (1319, 851), (1303, 851), (1299, 827), (1270, 814)], (1312, 846)],
+    [[(1961, 284), (1984, 340), (1981, 402), (1955, 402), (1947, 350)], (1966, 398), 1]]}[NAME]
+sess = ort.InferenceSession(MODEL); names = [i.name for i in sess.get_inputs()]
+def fill(pic, mask, pad=1.):  # paints over the white places of the mask with what could be behind
+    ys, xs = np.nonzero(mask); w = max(xs.max() - xs.min(), ys.max() - ys.min()); S = int(max(512, w * (1 + pad))); S = min(S, *pic.shape[:2]); cx, cy = (xs.max() + xs.min()) // 2, (ys.max() + ys.min()) // 2; x0 = int(np.clip(cx - S // 2, 0, pic.shape[1] - S)); y0 = int(np.clip(cy - S // 2, 0, pic.shape[0] - S)); c = pic[y0:y0 + S, x0:x0 + S]; m = mask[y0:y0 + S, x0:x0 + S]
+    a = cv2.resize(c, (512, 512), interpolation=cv2.INTER_AREA)[..., ::-1].astype('f4').transpose(2, 0, 1)[None] / 255; q = (cv2.resize(m, (512, 512), interpolation=cv2.INTER_LINEAR) > 8).astype('f4')[None, None]; o = sess.run(None, dict(zip(names, [a, q])))[0][0].transpose(1, 2, 0)[..., ::-1]; o = np.clip(o * (255 if o.max() < 3 else 1), 0, 255); o = cv2.resize(o.astype('f4'), (S, S), interpolation=cv2.INTER_CUBIC); w = cv2.GaussianBlur((m > 8).astype('f4'), (0, 0), 1.5)[..., None]; w = np.maximum(w, (m > 8)[..., None]); pic[y0:y0 + S, x0:x0 + S] = np.clip(c * (1 - w) + o * w, 0, 255).astype('u1')
+if __name__ == '__main__':
+    clean = img.copy(); cards = []; X = 4; W, H = 1024, 512; sheet = np.zeros((H, W, 4), 'u1'); row = 4; tall = 0; allm = np.zeros(img.shape[:2], 'u1')
+    for poly, foot, *dense in TREES:  # dense: the tree fills its outline, green alone decides
+        area = np.zeros(img.shape[:2], 'u1'); cv2.fillPoly(area, [np.array([[x * K, y * K] for x, y in poly], 'i4')], 255); before = clean.copy(); fill(clean, cv2.dilate(area, np.ones((17, 17), 'u1'))); ys, xs = np.nonzero(area); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1; o, b = before[y0:y1, x0:x1].astype('f4'), clean[y0:y1, x0:x1].astype('f4')
+        # the tree is what differs from the filled picture, and green or dark
+        diff = np.abs(cv2.GaussianBlur(o, (0, 0), 1) - cv2.GaussianBlur(b, (0, 0), 1)).max(2); green = (o[..., 1] - o[..., 0]) / (o[..., 1] + o[..., 0] + 20) - (b[..., 1] - b[..., 0]) / (b[..., 1] + b[..., 0] + 20); lum = o.mean(2) - b.mean(2); m = ((diff > 20) & ((green > .03) | (lum < -14)) & (area[y0:y1, x0:x1] > 0)).astype('u1'); m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((3, 3), 'u1')); 
+        if dense: gr = (o[..., 1] - o[..., 0]) / (o[..., 1] + o[..., 0] + 20); m = (((gr > .1) & (o.mean(2) < 135) | (o.mean(2) < 62)) & (area[y0:y1, x0:x1] > 0)).astype('u1')
+        n, lab, st, _ = cv2.connectedComponentsWithStats(cv2.dilate(m, np.ones((3, 3), 'u1'))); big = st[1:, 4].max(); a = (np.isin(lab, [q for q in range(1, n) if st[q, 4] > .02 * big]) & (m > 0)).astype('u1') * 255; allm |= area
+        ys, xs = np.nonzero(a); bx0, bx1, by0, by1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1; rgb = before[y0 + by0:y0 + by1, x0 + bx0:x0 + bx1]; al = a[by0:by1, bx0:bx1]; core = cv2.erode(al, np.ones((3, 3), 'u1')); solid = cv2.inpaint(rgb, 255 - core, 3, cv2.INPAINT_TELEA); z = .8 if by1 - by0 > 250 else 1.; h, w = int((by1 - by0) * z), int((bx1 - bx0) * z); solid = cv2.resize(solid, (w, h), interpolation=cv2.INTER_AREA); al = cv2.resize(cv2.GaussianBlur(al, (0, 0), .8), (w, h), interpolation=cv2.INTER_AREA)
+        if X + w + 4 > W: X = 4; row += tall + 6; tall = 0
+        sheet[row:row + h, X:X + w] = np.dstack([solid, al]); cards.append(dict(uv=[X, row, w, h], box=[(x0 + bx0) / K, (y0 + by0) / K, (x0 + bx1) / K, (y0 + by1) / K], foot=foot)); X += w + 6; tall = max(tall, h)
+    cv2.imwrite(f'{D}/{NAME}-clean.jpg', clean, [1, 93]); cv2.imwrite(f'{D}/{NAME}-trees.png', sheet); cv2.imwrite(f'{D}/{NAME}-treemask.png', allm); json.dump(cards, open(f'{D}/{NAME}-trees.json', 'w')); print(len(cards), row + tall)

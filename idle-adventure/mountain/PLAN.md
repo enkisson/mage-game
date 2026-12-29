@@ -16,10 +16,23 @@ Built from eight pictures by the owner. They are private: never store them, or a
 - The current game stays online until the owner says otherwise. The mountain has its own page.
 
 ## How it works
-`relief.py` reads the distance of every point of a picture (Depth Anything, ViT-B) and sets the scale by the height of the people in it. `main.js` turns that into a surface, cut where near things stand before far ones, with a second surface behind. `scenes.js` holds water, fires, mist and the route in picture points. `build.mjs PICTUREDIR OUT.html` packs a page.
+The world is solid; the picture is projected onto it from the place it was taken. What the picture does not show (backs, tops, hidden places) gets stone, wood, grass or marble in the same colors.
+
+- `space.js`: the picture's camera and helpers. A place in the picture is x, y (2000 x 1125 points) and its nearness (height of a 1.8 m person there, in points).
+- `kit.js`: building pieces (tower, wall, stairs, bridge, scaffold, temple, tent ...). `fort.js`: picture 8 made of them, every number read off the picture.
+- `solid.js`: ground, pieces, trees and the projection. `main.js`: page, view, fire, mist, hero. `scenes.js`: water, fires, mist and route in picture points.
+- `tiles.jpg`: rock, brick, wood, grass, roof tiles, marble (Poly Haven, CC0).
+
+Making a picture into a scene (DIR is a private folder, models: Depth Anything ViT-B and LaMa as ONNX):
+1. `relief.py PICTURE DEPTH.onnx DIR p8` reads how near everything is.
+2. `trees.py DIR p8 LAMA.onnx` lifts single trees out (`p8-clean.jpg`), then `relief.py DIR/p8-clean.jpg DEPTH.onnx DIR p8c`.
+3. `mask.mjs DIR` draws where the solid pieces are. Again after every change to `fort.js`.
+4. `bare.py DIR p8 LAMA.onnx DIR/mask.png` paints the buildings out: the ground's own picture, and the base for early tiers.
+5. `ground.py DIR p8 DIR/mask.png` makes the height map and the far background.
+6. `build.mjs DIR OUT.html` packs the page.
 
 ## Steps
 1. [x] Picture 8 as a rough model with the whole route.
-2. [ ] Real solid models for what one picture cannot show from above: towers, walls, plank, cranes, bridges, Zeus. Then the view can go higher.
+2. [x] Solid models of the ground, towers, walls, plank, crane, bridges, temples and Zeus. The view tilts from the picture's own angle up to about 35 degrees above it.
 3. [ ] The other pictures as earlier stages, and the pieces that small upgrades add.
 4. [ ] Soldiers and water of our own in place of the painted ones; then the moves; then tier 30.
