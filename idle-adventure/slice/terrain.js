@@ -33,12 +33,13 @@ export const terrain = (H, TEX, ROCK) => {
         float big=n3(wP*.07)*.6+n3(wP*.23)*.4, mid=n3(wP*.9), fine=n3(wP*3.7);
         vec3 ra=tri(cliffA,wP*.175,gW), rb=tri(cliffB,wP*.21+3.,gW), rf=tri(cliffA,wP*.047+5.,gW);
         vec3 rock=mix(ra,rb,smoothstep(.35,.7,big))*mix(vec3(1.),rf/max(vec3(.08),vec3(dot(rf,vec3(.333)))) ,.0)*(.62+.9*dot(rf,vec3(.333)));
-        rock=mix(vec3(dot(rock,vec3(.333))),rock,.5)*vec3(1.02,.99,.95)*1.25; rock*=mix(vec3(1.06,1.,.92),vec3(.94,.97,1.04),big);  rock*=1.-.22*smoothstep(.55,.9,n3(vec3(wP.x*.4,wP.y*2.6,wP.z*.4)));
+        rock=mix(vec3(dot(rock,vec3(.333))),rock,.38)*vec3(.95,.94,.95)*1.02; rock*=mix(vec3(1.06,1.,.92),vec3(.94,.97,1.04),big);  rock*=1.-.22*smoothstep(.55,.9,n3(vec3(wP.x*.4,wP.y*2.6,wP.z*.4)));
         gTop=smoothstep(.62,.86,gN.y+(mid-.5)*.16); gGrass=gTop*smoothstep(.35,.6,vOpen.y)*smoothstep(.42,.62,n3(wP*.19+9.)*.6+mid*.25+fine*.15+(gN.y-.9)*1.2);
-        vec3 earth=texture2D(soil,wP.xz*.25).rgb*vec3(.9,.88,.8), turf=texture2D(grass,wP.xz*.5).rgb*mix(vec3(.95,1.05,.7),vec3(1.2,1.12,.75),fine);
+        vec3 earth=texture2D(soil,wP.xz*.25).rgb*vec3(.72,.7,.64), turf=texture2D(grass,wP.xz*.5).rgb*mix(vec3(.5,.72,.36),vec3(.72,.82,.4),fine);
         vec3 top=mix(mix(earth,rock*1.05,.55*(1.-smoothstep(.3,.6,vOpen.y))),turf,gGrass); diffuseColor.rgb=mix(rock,top,gTop);
         diffuseColor.rgb*=mix(.5,1.,smoothstep(.1,.85,vOpen.x));`)
       .replace('#include <normal_fragment_maps>', `if(hasN>.5){ vec3 nr=triN(cliffAn,wP*.175,gW,gN), nt=triN(soilN,wP*.25,gW,gN); vec3 wn=normalize(mix(nr,nt,gTop)); normal=normalize((viewMatrix*vec4(wn,0.)).xyz); }`)
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse*=mix(.1,1.,smoothstep(.04,.38,vOpen.y));')
       .replace('#include <aomap_fragment>', `float occ=mix(.05,1.,smoothstep(.05,.85,vOpen.y))*mix(.4,1.,vOpen.x); diffuseColor.rgb*=mix(vec3(.5,.56,.66),vec3(1.),smoothstep(.0,.5,vOpen.y)); reflectedLight.indirectDiffuse*=occ; reflectedLight.indirectSpecular*=occ;`); };
   const mesh = new THREE.Mesh(g, m); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
   const rp = new Float32Array(nv * 3), rn = new Float32Array(nv * 3), ro = new Float32Array(nv * 2); for (let i = 0; i < nv; i++) { rp[i * 3] = q16[i * 3] / 65535 * sx + ox; rp[i * 3 + 1] = q16[i * 3 + 1] / 65535 * sy + oy; rp[i * 3 + 2] = q16[i * 3 + 2] / 65535 * sz + oz; rn[i * 3] = n8[i * 3] / 127; rn[i * 3 + 1] = n8[i * 3 + 1] / 127; rn[i * 3 + 2] = n8[i * 3 + 2] / 127; ro[i * 2] = ao8[i * 2] / 255; ro[i * 2 + 1] = ao8[i * 2 + 1] / 255; }
