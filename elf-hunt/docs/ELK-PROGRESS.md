@@ -211,3 +211,7 @@ hunt designer 8.6/8.7/8.8/9.0/8.0 - art director 8.4/8.5/8.8/8.9/7.8 - creature 
 **Average 8.4/8.6/8.9/8.9/7.8.** Blind against round 10: two of three would ship round 11; one prefers round 10 for its fuller crown.
 Round 12 plan: rebuild the sitting haunch (all five), deeper back half, joined round sap, full crown back, white dotted outlines, heavier walk (three feet down),
 call with the whole body, body settles in two drops, wave through blossom and mane, winter legs warmer, ear, far model.
+
+## Parked
+
+The model is good enough for now (user, December 2026). Critic rounds have stopped. Work has moved to the bow: see [BOW.md](BOW.md).
