@@ -1,7 +1,7 @@
 // Sculpts the ravine's rock as a true shape and writes it as a mesh: node rock.mjs GROUNDDIR OUT.bin
 // The smooth ground read off the picture becomes blocks with flat tops and upright faces, the chasm under the bridges is cut out,
 // and the faces get joints, ledges and overhangs. Built once, ahead of time; the result is private like the ground it comes from.
-import { readFileSync, writeFileSync } from 'fs'; import { fort } from '../mountain/fort.js'; import { AREA } from './area.js'; import { REGION, CHASMS, PADS, RAMPS } from './shape.js';
+import { readFileSync, writeFileSync } from 'fs'; import { fort } from '../mountain/fort.js'; import { AREA } from './area.js'; import { REGION, CHASMS, PADS, RAMPS } from './shape.js'; import { GROUND } from './routepath.js';
 const [, , dir, out] = process.argv, { x: X0, z: Z0, cell: C, n: N, low } = AREA;
 const raw = readFileSync(`${dir}/p8-ground.bin`), u16 = new Uint16Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)), H = Float32Array.from(u16, v => v / 256 + low);
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
@@ -25,6 +25,7 @@ const col = (x, z, S = 3.5, rot = .35, seed = 1) => { const c = Math.cos(rot), s
 const mixAt = (x, z) => Math.max(ss(.3, .75, slope(x, z)) * (1 - ss(.04, .3, keep(x, z))), zone(x, z)) * edge(x, z);
 const top = (x, z) => { const g = h(x, z), m = mixAt(x, z); let t = g; if (m > 0) { const { e, p1, p2 } = col(x, z), t1 = colTop(p1), t2 = colTop(p2); let c = mix(t2, t1, .5 + .5 * ss(0, .2, e)); c -= 2.4 * (1 - ss(.02, .3, e)) + .32 * (1 - ss(0, 1.2, e)); const w = col(x, z, 1.3, -.5, 3); c -= (.35 * (1 - ss(0, .16, w.e)) + (w.p1[2] - .5) * .3) * ss(.3, .9, e); t = mix(g, c, m); }
   for (const r of RAMPS) { const ex = r.b[0] - r.a[0], ez = r.b[2] - r.a[2], l2 = ex * ex + ez * ez, k = ((x - r.a[0]) * ex + (z - r.a[2]) * ez) / l2, kc = clamp(k, -.12, 1.05), d = Math.hypot(x - r.a[0] - ex * kc, z - r.a[2] - ez * kc), y = r.a[1] + (r.b[1] - r.a[1]) * clamp(k, -.12, 1.05) - r.under - (hash2(Math.floor(x / 1.7), Math.floor(z / 1.7), 12) - .3) * .5, w = 1 - ss(r.w, r.w + 1.4, d); if (w > 0 && y > t) t = mix(t, y, w); }
+  { let bw = 0, by = 0; for (const p of GROUND) { const dx = x - p[0], dz = z - p[2]; if (dx > 2 || dx < -2 || dz > 2 || dz < -2) continue; const w = 1 - ss(.9, 1.9, Math.hypot(dx, dz)); if (w > bw) { bw = w; by = p[1]; } } if (bw > 0) t = mix(t, by, bw); }
   for (const p of PADS) { const d = Math.hypot(x - p.x, z - p.z); t = mix(t, p.y, 1 - ss(p.r, p.r + .5, d + (hash2(Math.floor(x * 1.3), Math.floor(z * 1.3), 7) - .5) * .5)); } return t; };
 
 // ---------- the solid, cell by cell: below zero is rock
