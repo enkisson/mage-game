@@ -1,0 +1,10 @@
+// Puts the real slice into one page: node build.mjs GROUNDDIR ASSETDIR OUT.html  (the sculpted rock, rock.bin, is read from OUT's folder)
+// The ground's heights come from the player's picture, so they are private and never stored with the source; the materials are CC0 from Poly Haven.
+import { build } from 'esbuild'; import { readFileSync, writeFileSync, existsSync } from 'fs'; import { gzipSync } from 'zlib'; import { dirname } from 'path'; import { fileURLToPath } from 'url';
+const D = dirname(fileURLToPath(import.meta.url)), [, , ground, assets, out] = process.argv, b64 = b => Buffer.from(b).toString('base64');
+const map = f => { const r = readFileSync(f), a = new Uint16Array(r.buffer.slice(r.byteOffset, r.byteOffset + r.length)), u = new Uint8Array(a.length * 2); for (let i = 0; i < a.length; i++) { const v = a[i] - (i ? a[i - 1] : 0) & 65535; u[i] = v & 255; u[a.length + i] = v >> 8; } return b64(gzipSync(u, { level: 9 })); };
+const tex = {}; for (const n of ['cliff_a', 'cliff_b', 'ground', 'grass', 'steps', 'wood_planks', 'wood_beam', 'rope', 'brick']) { tex[n] = {}; for (const k of ['col', 'nor', 'orm']) { const f = `${assets}/${n}_${k}.jpg`; if (existsSync(f)) tex[n][k] = b64(readFileSync(f)); } }
+const models = {}; for (const n of ['shrub_rooibos', 'shrub_broadleaf', 'shrub_rosemary', 'tree_olive', 'tree_pine', 'rock_block', 'rock_crag']) { const f = `${assets}/../models/${n}.glb`; if (existsSync(f)) models[n] = b64(readFileSync(f)); }
+const pack = { ground: map(`${ground}/p8-ground.bin`), rock: b64(gzipSync(readFileSync(`${dirname(out)}/rock.bin`), { level: 9 })), tex, models };
+const js = (await build({ entryPoints: [D + '/main.js'], bundle: true, minify: true, write: false, format: 'esm', target: 'es2022', logLevel: 'warning' })).outputFiles[0].text.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--');
+const h = readFileSync(D + '/index.html', 'utf8').replace('/*PACK*/', () => 'window.PACK=' + JSON.stringify(pack)).replace('/*JS*/', () => js); writeFileSync(out, h); console.log(out, (h.length / 1e6).toFixed(2) + ' MB');

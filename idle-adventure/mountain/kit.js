@@ -4,12 +4,12 @@ export const ROCK = 0, BRICK = 1, WOOD = 2, GROUND = 3, ROOF = 4, MARBLE = 5, RE
 const clamp01 = x => Math.min(1, Math.max(0, x));
 export class Kit {
   // paint: the picture may be projected on what is built now; everything else keeps its own material (kind + 20)
-  constructor(root = 1) { this.root = root; this.paint = false; this.pos = []; this.nor = []; this.mat = []; }
-  tri(a, b, c, m, na, nb, nc) { const n = na || unit(cross(sub(b, a), sub(c, a))); this.pos.push(...a, ...b, ...c); this.nor.push(...n, ...(nb || n), ...(nc || n)); if (!this.paint) m += 20; this.mat.push(m, m, m); }
+  constructor(root = 1) { this.root = root; this.paint = false; this.pos = []; this.nor = []; this.mat = []; this.grain = []; this.g = [0, 1, 0]; }
+  tri(a, b, c, m, na, nb, nc) { const n = na || unit(cross(sub(b, a), sub(c, a))); this.pos.push(...a, ...b, ...c); this.nor.push(...n, ...(nb || n), ...(nc || n)); this.grain.push(...this.g, ...this.g, ...this.g); if (!this.paint) m += 20; this.mat.push(m, m, m); }
   painted(f) { const p = this.paint; this.paint = true; f(); this.paint = p; }
   quad(a, b, c, d, m) { this.tri(a, b, c, m); this.tri(a, c, d, m); }
   // o = one corner, x, y, z = the three edges
-  block(o, x, y, z, m) { if (dot(cross(x, y), z) < 0) [x, z] = [z, x]; const p = (i, j, k) => add(add(add(o, mul(x, i)), mul(y, j)), mul(z, k)); this.quad(p(0, 0, 1), p(1, 0, 1), p(1, 1, 1), p(0, 1, 1), m); this.quad(p(1, 0, 0), p(0, 0, 0), p(0, 1, 0), p(1, 1, 0), m); this.quad(p(1, 0, 1), p(1, 0, 0), p(1, 1, 0), p(1, 1, 1), m); this.quad(p(0, 0, 0), p(0, 0, 1), p(0, 1, 1), p(0, 1, 0), m); this.quad(p(0, 1, 1), p(1, 1, 1), p(1, 1, 0), p(0, 1, 0), m); this.quad(p(0, 0, 0), p(1, 0, 0), p(1, 0, 1), p(0, 0, 1), m); }
+  block(o, x, y, z, m) { if (dot(cross(x, y), z) < 0) [x, z] = [z, x]; const g0 = this.g; this.g = unit([x, y, z].reduce((a, b) => len(b) > len(a) ? b : a)); const p = (i, j, k) => add(add(add(o, mul(x, i)), mul(y, j)), mul(z, k)); this.quad(p(0, 0, 1), p(1, 0, 1), p(1, 1, 1), p(0, 1, 1), m); this.quad(p(1, 0, 0), p(0, 0, 0), p(0, 1, 0), p(1, 1, 0), m); this.quad(p(1, 0, 1), p(1, 0, 0), p(1, 1, 0), p(1, 1, 1), m); this.quad(p(0, 0, 0), p(0, 0, 1), p(0, 1, 1), p(0, 1, 0), m); this.quad(p(0, 1, 1), p(1, 1, 1), p(1, 1, 0), p(0, 1, 0), m); this.quad(p(0, 0, 0), p(1, 0, 0), p(1, 0, 1), p(0, 0, 1), m); this.g = g0; }
   beam(a, b, w = .25, m = WOOD, h = w) { const d = sub(b, a); let s = cross(d, UP); s = len(s) < 1e-3 ? [1, 0, 0] : unit(s); const u = unit(cross(s, d)); this.block(add(a, add(mul(s, -w / 2), mul(u, -h / 2))), mul(s, w), mul(u, h), d, m); }
   // round things: rings [center, radius x, radius z] from below to above
   turned(c, rings, m, sides = 12, ax = [1, 0, 0], az = [0, 0, 1]) { const P = rings.map(([y, r, q = r]) => Array.from({ length: sides + 1 }, (_, i) => { const a = i / sides * Math.PI * 2; return add(add(add(c, mul(UP, y)), mul(ax, Math.cos(a) * r)), mul(az, Math.sin(a) * q)); })); for (let j = 0; j < P.length - 1; j++) for (let i = 0; i < sides; i++) this.quad(P[j][i + 1], P[j][i], P[j + 1][i], P[j + 1][i + 1], m); }

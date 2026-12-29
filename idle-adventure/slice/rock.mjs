@@ -1,0 +1,55 @@
+// Sculpts the ravine's rock as a true shape and writes it as a mesh: node rock.mjs GROUNDDIR OUT.bin
+// The smooth ground read off the picture becomes blocks with flat tops and upright faces, the chasm under the bridges is cut out,
+// and the faces get joints, ledges and overhangs. Built once, ahead of time; the result is private like the ground it comes from.
+import { readFileSync, writeFileSync } from 'fs'; import { fort } from '../mountain/fort.js'; import { AREA } from './area.js'; import { REGION, CHASMS, PADS } from './shape.js';
+const [, , dir, out] = process.argv, { x: X0, z: Z0, cell: C, n: N, low } = AREA;
+const raw = readFileSync(`${dir}/p8-ground.bin`), u16 = new Uint16Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)), H = Float32Array.from(u16, v => v / 256 + low);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
+const grid = G => (x, z) => { const u = clamp((x - X0) / C, 0, N - 1.001), v = clamp((z - Z0) / C, 0, N - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * N + i; return (G[k] * (1 - a) + G[k + 1] * a) * (1 - b) + (G[k + N] * (1 - a) + G[k + N + 1] * a) * b; };
+const h = grid(H), hash2 = (i, j, s = 0) => { const v = Math.sin(i * 127.1 + j * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); }, hash3 = (i, j, k) => { const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v); };
+const blur = G => { const o = new Float32Array(G.length); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { let s = 0, n = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const x = i + a, y = j + b; if (x >= 0 && y >= 0 && x < N && y < N) { s += G[y * N + x]; n++; } } o[j * N + i] = s / n; } return o; };
+// how steep the ground is, and where something is built on it (there the ground stays as it is)
+let SL = new Float32Array(N * N); for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const k = j * N + i; SL[k] = Math.hypot(H[k + 1] - H[k - 1], H[k + N] - H[k - N]) / (2 * C); } SL = blur(blur(blur(SL)));
+let KEEP = new Float32Array(N * N); { const { kit } = fort(1), P = kit.pos; for (let t = 0; t < P.length; t += 9) { let on = false, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let v = 0; v < 9; v += 3) { const g = h(P[t + v], P[t + v + 2]); if (P[t + v + 1] > g - 1 && P[t + v + 1] < g + 1.1) on = true; x0 = Math.min(x0, P[t + v]); x1 = Math.max(x1, P[t + v]); z0 = Math.min(z0, P[t + v + 2]); z1 = Math.max(z1, P[t + v + 2]); } if (!on || x1 - x0 > 9 || z1 - z0 > 9) continue; for (let j = Math.floor((z0 - Z0) / C) - 1; j <= Math.ceil((z1 - Z0) / C) + 1; j++) for (let i = Math.floor((x0 - X0) / C) - 1; i <= Math.ceil((x1 - X0) / C) + 1; i++) if (i >= 0 && j >= 0 && i < N && j < N) KEEP[j * N + i] = 1; } KEEP = blur(blur(KEEP)); }
+const slope = grid(SL), keep = grid(KEEP);
+// blocks: the nearest of scattered points owns a place; the ground there takes the height at that point, so tops are flat and sides upright
+const cells = (x, z, S, rot, seed, f) => { const c = Math.cos(rot), s = Math.sin(rot), u = (x * c + z * s) / S, v = (-x * s + z * c) / S, i0 = Math.floor(u), j0 = Math.floor(v); let d1 = 1e9, d2 = 1e9, p1 = null, p2 = null; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const i = i0 + a, j = j0 + b, px = i + .15 + .7 * hash2(i, j, seed), pz = j + .15 + .7 * hash2(i, j, seed + 9), d = (px - u) ** 2 + (pz - v) ** 2, P = [(px * c - pz * s) * S, (px * s + pz * c) * S, hash2(i, j, seed + 5)]; if (d < d1) { d2 = d1; p2 = p1; d1 = d; p1 = P; } else if (d < d2) { d2 = d; p2 = P; } }
+  const e = (d2 - d1) * S * S / (2 * Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) + 1e-6), w = .5 + .5 * ss(0, .22, e); return mix(f(p2), f(p1), w); };
+const inPoly = (P, x, z) => { let d = 1e9, inside = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [ax, az] = P[j], [bx, bz] = P[i], ex = bx - ax, ez = bz - az, t = clamp(((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez)); d = Math.min(d, Math.hypot(x - ax - ex * t, z - az - ez * t)); if ((az > z) !== (bz > z) && x < ax + (z - az) / ez * ex) inside = !inside; } return inside ? -d : d; };
+const edge = (x, z) => ss(0, 4, Math.min(x - REGION.x0, REGION.x1 - x, z - REGION.z0, REGION.z1 - z));
+const T1 = (x, z) => cells(x, z, 4.4, .35, 1, p => h(p[0], p[1]) + (p[2] - .5) * 1.5 * ss(.2, .7, slope(p[0], p[1])));
+const T2 = (x, z) => cells(x, z, 1.9, -.5, 2, p => p[2] < .62 ? T1(p[0], p[1]) + (hash2(p[0] * 3.1, p[1] * 1.7, 4) - .5) * .9 : T1(x, z));
+const top = (x, z) => { const g = h(x, z), m = ss(.3, .75, slope(x, z)) * (1 - ss(.15, .6, keep(x, z))) * edge(x, z); let t = m > 0 ? mix(g, T2(x, z), m) : g;
+  for (const p of PADS) { const d = Math.hypot(x - p.x, z - p.z); t = mix(t, p.y, 1 - ss(p.r, p.r + .5, d + (hash2(Math.floor(x * 1.3), Math.floor(z * 1.3), 7) - .5) * .5)); }
+  for (const c of CHASMS) { const d = inPoly(c.poly, x, z) + (cells(x, z, 2.3, .9, 6, p => p[2]) - .5) * 1.1, f = c.floor(x, z) + (cells(x, z, 2.1, .2, 8, p => p[2]) - .5) * 1.6; if (f < t) t = mix(t, f, 1 - ss(-.12, .12, d)); } return t; };
+
+// ---------- the solid, cell by cell: below zero is rock
+const V = REGION.v, nx = Math.round((REGION.x1 - REGION.x0) / V) + 1, ny = Math.round((REGION.y1 - REGION.y0) / V) + 1, nz = Math.round((REGION.z1 - REGION.z0) / V) + 1, D = new Float32Array(nx * ny * nz), TOP = new Float32Array(nx * nz), at = (i, j, k) => (k * ny + j) * nx + i;
+console.log('cells', nx, ny, nz, (nx * ny * nz / 1e6).toFixed(1) + ' M');
+const block = (x, y, z) => { let s = 0; for (const [S, sy, a, rot, tilt] of [[2.7, 1.5, .62, .4, .1], [1.25, .8, .3, -.3, -.12], [.55, .5, .12, .8, .05]]) { const c = Math.cos(rot), q = Math.sin(rot), u = (x * c + z * q) / S, w = (-x * q + z * c) / S, v = (y + u * tilt * S) / (S * sy); s += (hash3(Math.floor(u), Math.floor(v), Math.floor(w)) - .5) * a; } return s; };
+for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) { const x = REGION.x0 + i * V, z = REGION.z0 + k * V, t = top(x, z), e = .12, gx = (top(x + e, z) - top(x - e, z)) / (2 * e), gz = (top(x, z + e) - top(x, z - e)) / (2 * e), g = Math.hypot(gx, gz), inv = 1 / Math.sqrt(1 + Math.min(g * g, 400)), wall = ss(1, 3, g) * edge(x, z); TOP[k * nx + i] = t;
+  for (let j = 0; j < ny; j++) { const y = REGION.y0 + j * V; let d = (y - t) * inv; if (Math.abs(d) < 1.6 && wall > 0) d -= block(x, y, z) * wall * ss(.25, 1.3, t - y + .5 * (1 - inv)); D[at(i, j, k)] = d; } }
+
+// ---------- its skin: one point in every cell the surface passes through, joined to its neighbours
+const vid = new Int32Array(nx * ny * nz).fill(-1), pos = [], quads = [];
+for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { let m = 0; const c = []; for (let q = 0; q < 8; q++) { const v = D[at(i + (q & 1), j + (q >> 1 & 1), k + (q >> 2))]; c.push(v); if (v < 0) m |= 1 << q; } if (m === 0 || m === 255) continue; let sx = 0, sy = 0, sz = 0, n = 0;
+  for (const [a, b] of [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]]) if ((c[a] < 0) !== (c[b] < 0)) { const t = c[a] / (c[a] - c[b]); sx += (a & 1) + ((b & 1) - (a & 1)) * t; sy += (a >> 1 & 1) + ((b >> 1 & 1) - (a >> 1 & 1)) * t; sz += (a >> 2) + ((b >> 2) - (a >> 2)) * t; n++; }
+  vid[at(i, j, k)] = pos.length / 3; pos.push(REGION.x0 + (i + sx / n) * V, REGION.y0 + (j + sy / n) * V, REGION.z0 + (k + sz / n) * V); }
+for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const d = D[at(i, j, k)] < 0;
+  if (d !== D[at(i + 1, j, k)] < 0) { const q = [vid[at(i, j - 1, k - 1)], vid[at(i, j, k - 1)], vid[at(i, j, k)], vid[at(i, j - 1, k)]]; quads.push(d ? q : q.reverse()); }
+  if (d !== D[at(i, j + 1, k)] < 0) { const q = [vid[at(i - 1, j, k - 1)], vid[at(i - 1, j, k)], vid[at(i, j, k)], vid[at(i, j, k - 1)]]; quads.push(d ? q : q.reverse()); }
+  if (d !== D[at(i, j, k + 1)] < 0) { const q = [vid[at(i - 1, j - 1, k)], vid[at(i, j - 1, k)], vid[at(i, j, k)], vid[at(i - 1, j, k)]]; quads.push(d ? q : q.reverse()); } }
+const idx = []; for (const q of quads) { if (q.some(v => v < 0)) continue; idx.push(q[0], q[1], q[2], q[0], q[2], q[3]); }
+// how open each point is: to the air right around it (cracks and corners are darker) and to the sky (the chasm is darker)
+const dAt = (x, y, z) => { const u = clamp((x - REGION.x0) / V, 0, nx - 1.001), v = clamp((y - REGION.y0) / V, 0, ny - 1.001), w = clamp((z - REGION.z0) / V, 0, nz - 1.001), i = u | 0, j = v | 0, k = w | 0, a = u - i, b = v - j, c = w - k, L = (p, q, t) => p + (q - p) * t; if (y > REGION.y1) return y - REGION.y1 + 2; return L(L(L(D[at(i, j, k)], D[at(i + 1, j, k)], a), L(D[at(i, j + 1, k)], D[at(i + 1, j + 1, k)], a), b), L(L(D[at(i, j, k + 1)], D[at(i + 1, j, k + 1)], a), L(D[at(i, j + 1, k + 1)], D[at(i + 1, j + 1, k + 1)], a), b), c); };
+const nv = pos.length / 3, nor = new Float32Array(nv * 3), ao = new Uint8Array(nv * 2), DIRS = []; for (let a = 0; a < 10; a++) { const t = a / 10 * Math.PI * 2 + .3, e = a % 2 ? .45 : 1.0; DIRS.push([Math.cos(t) * Math.cos(e), Math.sin(e), Math.sin(t) * Math.cos(e)]); } DIRS.push([0, 1, 0]);
+for (let v = 0; v < nv; v++) { const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2], e = V * .7; let gx = dAt(x + e, y, z) - dAt(x - e, y, z), gy = dAt(x, y + e, z) - dAt(x, y - e, z), gz = dAt(x, y, z + e) - dAt(x, y, z - e); const l = Math.hypot(gx, gy, gz) || 1; gx /= l; gy /= l; gz /= l; nor.set([gx, gy, gz], v * 3);
+  let near = 0; for (const r of [.35, .8, 1.6]) near += clamp(dAt(x + gx * r, y + gy * r, z + gz * r) / r); near /= 3;
+  let skyv = 0, wsum = 0; for (const d of DIRS) { const w = Math.max(.15, d[0] * gx + d[1] * gy + d[2] * gz + .4); let free = 1; for (const r of [1, 2.2, 4, 7, 11, 16]) if (dAt(x + gx * .4 + d[0] * r, y + gy * .4 + d[1] * r, z + gz * .4 + d[2] * r) < 0) { free = 0; break; } skyv += free * w; wsum += w; }
+  ao[v * 2] = Math.round(clamp(near * 1.15) * 255); ao[v * 2 + 1] = Math.round(skyv / wsum * 255); }
+// write: counts, the region, points as 16 bit steps, normals, openness, corners, then the tops for walking
+const q16 = new Uint16Array(nv * 3), size = [REGION.x1 - REGION.x0, REGION.y1 - REGION.y0, REGION.z1 - REGION.z0], org = [REGION.x0, REGION.y0, REGION.z0]; for (let i = 0; i < nv * 3; i++) q16[i] = Math.round(clamp((pos[i] - org[i % 3]) / size[i % 3]) * 65535);
+const n8 = Int8Array.from(nor, v => Math.round(v * 127)), top16 = Uint16Array.from(TOP, v => Math.round(clamp((v - REGION.y0) / size[1]) * 65535)), head = new Float32Array([nv, idx.length, nx, nz, ...org, ...size, V]);
+const pad = b => { const n = (4 - b.length % 4) % 4; return n ? Buffer.concat([b, Buffer.alloc(n)]) : b; };
+writeFileSync(out, Buffer.concat([head, q16, n8, ao, new Uint32Array(idx), top16].map(a => pad(Buffer.from(a.buffer, a.byteOffset, a.byteLength)))));
+console.log('points', nv, 'triangles', idx.length / 3);
