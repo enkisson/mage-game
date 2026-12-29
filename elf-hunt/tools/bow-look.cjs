@@ -21,8 +21,8 @@ const { chromium } = require('playwright');
   const shot = async (n) => {
     fs.writeFileSync(path.join(out, n + '.jpg'), await p.screenshot({ type: 'jpeg', quality: 86 }));
     // the same moment from beside the elf, close, to judge the pose
-    for (const [name, ang, dist] of close ? [['side', -1.35, 2.6], ['front', 0.75, 2.6]] : []) {
-      await p.evaluate(({ ang, dist }) => { const g = window.game, c = g.camera.clone(), m = g.mover.pos, y = g.input.yaw + ang; c.fov = 50; c.updateProjectionMatrix(); c.position.set(m.x + Math.sin(y) * dist, m.y + 1.45, m.z + Math.cos(y) * dist); c.lookAt(m.x, m.y + 1.25, m.z); c.updateMatrixWorld(); window.real(g.scenery.scene, c); }, { ang, dist });
+    for (const [name, ang, dist] of close ? [['side', -1.35, 3.1], ['front', 0.6, 3.1]] : []) {
+      await p.evaluate(({ ang, dist }) => { const g = window.game, c = g.camera.clone(), m = g.mover.pos, y = g.input.yaw + ang; c.fov = 50; c.updateProjectionMatrix(); c.position.set(m.x + Math.sin(y) * dist, m.y + 1.3, m.z + Math.cos(y) * dist); c.lookAt(m.x, m.y + 0.95, m.z); c.updateMatrixWorld(); window.real(g.scenery.scene, c); }, { ang, dist });
       fs.writeFileSync(path.join(out, `${n}-${name}.jpg`), await p.screenshot({ type: 'jpeg', quality: 86, clip: { x: 340, y: 60, width: 600, height: 600 } }));
     }
   };
