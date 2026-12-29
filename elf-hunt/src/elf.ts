@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { clamp, ease, lerp, smooth } from './math';
 import { limb } from './leaves';
 import type { Mover } from './mover';
+import { arrowMesh } from './arrows';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const Y = V(0, 1, 0);
@@ -37,6 +38,23 @@ function bend(a: THREE.Vector3, b: THREE.Vector3, l1: number, l2: number, pole: 
 }
 
 const COLS = 6, ROWS = 7;
+const Zf = V(0, 0, 1), Xr = V(1, 0, 0), A = V(0, 0, 1);
+/** The bow at rest and at full draw: the limbs bend back and the tips come in. */
+const REST = [V(0, -0.72, -0.1), V(0, -0.6, -0.17), V(0, -0.33, -0.04), V(0, 0, 0.03), V(0, 0.33, -0.04), V(0, 0.6, -0.17), V(0, 0.72, -0.1)];
+const BENT = [V(0, -0.62, -0.27), V(0, -0.55, -0.31), V(0, -0.32, -0.1), V(0, 0, 0.03), V(0, 0.32, -0.1), V(0, 0.55, -0.31), V(0, 0.62, -0.27)];
+
+/** What the bow arm is doing this frame. */
+export interface BowPose {
+  /** The string is in the hand. */
+  raised: boolean;
+  /** How far back it is, 0 to 1. */
+  draw: number;
+  /** Seconds since the last arrow left, how far back the string was then, and how heavy that shot was (0 snap, 1 full). */
+  since: number; was: number; heft: number;
+  /** Where the arrow will go, in the world. Without it the bow follows `pitch`. */
+  aim: THREE.Vector3 | null; pitch: number;
+}
+export const NO_BOW: BowPose = { raised: false, draw: 0, since: 9, was: 0, heft: 0, aim: null, pitch: 0 };
 
 export class Elf {
   readonly root = new THREE.Group();
@@ -56,7 +74,10 @@ export class Elf {
   private headG = new THREE.Group();
   readonly bow = new THREE.Group();
   private string: THREE.Line;
-  private nock: THREE.Mesh;
+  private stave: THREE.Mesh;
+  private nock: THREE.Group;
+  private pull = 0.12;
+  private aimQ = new THREE.Quaternion();
   private quiver = new THREE.Group();
   private cape: THREE.Mesh;
   private cp: THREE.Vector3[] = [];
@@ -92,11 +113,13 @@ export class Elf {
     this.rig.add(H);
 
     // the bow, held at its middle; +z is where the arrow goes
-    const curve = new THREE.CatmullRomCurve3([V(0, -0.72, -0.1), V(0, -0.6, -0.17), V(0, -0.33, -0.04), V(0, 0, 0.03), V(0, 0.33, -0.04), V(0, 0.6, -0.17), V(0, 0.72, -0.1)]);
-    const stave = new THREE.Mesh(new THREE.TubeGeometry(curve, 28, 0.016, 6), mat(COL.wood)); stave.castShadow = true;
+    const sg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(REST), 28, 0.017, 6);
+    sg.morphAttributes.position = [new THREE.TubeGeometry(new THREE.CatmullRomCurve3(BENT), 28, 0.017, 6).attributes.position];
+    const stave = this.stave = new THREE.Mesh(sg, mat(COL.wood)); stave.castShadow = true; stave.frustumCulled = false; stave.morphTargetInfluences = [0];
     const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.15, 7).translate(0, 0, 0.03), leather);
     this.string = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(0, 0.72, -0.1), V(0, 0, -0.12), V(0, -0.72, -0.1)]), new THREE.LineBasicMaterial({ color: '#f3ecd0' }));
-    this.nock = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.8, 5).rotateX(Math.PI / 2).translate(0, 0, 0.4), mat('#e9ddb8', { emissive: '#6b5a2a' }));
+    this.nock = arrowMesh()(); this.nock.visible = false;
+    this.string.frustumCulled = false;
     this.bow.add(stave, grip, this.string, this.nock);
     this.rig.add(this.bow);
     const q = new THREE.Mesh(limb(V(0, -0.28, 0), V(0, 0.2, 0), 0.06, 0.075, { sides: 8 }), leather);
@@ -122,7 +145,10 @@ export class Elf {
     if (dist > 9.5) { this.flipT = 0; this.flipLen = time * 0.8; }
   }
 
-  update(dt: number, m: Mover, draw: number, aiming: boolean, pitch: number, time: number) {
+  update(dt: number, m: Mover, bow: BowPose, time: number) {
+    // after the arrow goes the body holds its line for a moment, longer for a heavy shot
+    const hang = 0.2 + 0.2 * bow.heft, rel = !bow.raised && bow.since < hang ? bow.since : -1;
+    const aiming = (bow.raised || rel >= 0) && m.mode !== 'climb' && m.mode !== 'mantle', draw = bow.draw;
     const T = this.t, sp = m.speed, run = clamp(sp / 6.8, 0, 1.35);
     // where the body stands: upright on foot, flat to the surface on a climb
     if (m.mode === 'climb') {
@@ -184,20 +210,27 @@ export class Elf {
       T.pelvis.set(0, 0.8, 0); T.chest.set(0, 1.2, 0.18); T.head.set(0, 1.45, 0.3);
       T.handL.set(0.25, 0.75, 0.4); T.handR.set(-0.25, 0.75, 0.4); T.footL.set(0.14, 0.4, 0.25); T.footR.set(-0.12, 0.05, -0.15); stiff = 22;
     }
-    const sp1 = Math.sin(pitch), cp1 = Math.cos(pitch);
-    if (aiming && m.mode !== 'climb' && m.mode !== 'mantle') {
-      twist = -1.05;
-      T.chest.z *= 0.4; T.head.set(-0.02, T.chest.y + 0.29, T.chest.z + 0.03);
-      const sy = T.chest.y + 0.12;
-      T.handL.set(0.03, sy + sp1 * 0.5, 0.1 + cp1 * 0.46);
-      const back = 0.12 + 0.43 * draw;
-      T.handR.set(T.handL.x - 0.035, T.handL.y - sp1 * back, T.handL.z - cp1 * back);
+    // the line the arrow will leave on, as the body sees it: +z ahead, +x to its left
+    if (bow.aim) { A.copy(bow.aim).applyQuaternion(Q2.copy(this.root.quaternion).multiply(this.rig.quaternion).invert()); if (A.z < 0.35) { A.z = 0.35; A.normalize(); } }
+    else A.set(0, Math.sin(bow.pitch), Math.cos(bow.pitch));
+    this.aimQ.setFromUnitVectors(Zf, A);
+    if (aiming) {
+      const gone = rel >= 0 ? 1 - Math.exp(-rel * 24) : 0, weight = rel >= 0 ? bow.heft : draw;
+      twist = -1.05 - 0.1 * gone * bow.heft;
+      // a heavy draw settles the weight back; letting go lets the chest come through
+      T.chest.z = T.chest.z * 0.4 - 0.03 * weight * (1 - gone); T.chest.y += 0.012 * weight * (1 - gone);
+      T.head.set(-0.02, T.chest.y + 0.29, T.chest.z + 0.03);
+      const sy = T.chest.y + 0.16, shove = rel >= 0 ? 0.05 * (0.4 + bow.heft) * Math.exp(-rel * 9) : 0;
+      T.handL.set(0.03, sy, 0.1).addScaledVector(A, 0.48 + shove);
+      // the string hand: back to the jaw as it draws, and on past the ear when it lets go
+      const back = rel >= 0 ? 0.12 + 0.43 * bow.was + (0.1 + 0.16 * bow.heft) * gone : 0.12 + 0.43 * draw;
+      T.handR.copy(T.handL).addScaledVector(A, -back); T.handR.x -= 0.035 + 0.08 * gone; T.handR.y += 0.07 * gone;
       if (m.mode === 'ground' && sp < 0.5) { T.footL.set(0.08, 0.06, 0.24); T.footR.set(-0.14, 0.06, -0.2); }
       stiff = Math.max(stiff, 22);
     }
     this.twist = lerp(this.twist, twist, ease(16, dt));
     const e = ease(stiff, dt), run2 = m.mode === 'ground' && !m.roll ? ease(34, dt) : e;
-    for (const k of ['pelvis', 'chest', 'head', 'handL', 'handR', 'footL', 'footR'] as const) this.j[k].lerp(T[k], k.startsWith('foot') ? run2 : aiming && k.startsWith('hand') ? ease(30, dt) : e);
+    for (const k of ['pelvis', 'chest', 'head', 'handL', 'handR', 'footL', 'footR'] as const) this.j[k].lerp(T[k], k.startsWith('foot') ? run2 : aiming && k.startsWith('hand') ? ease(rel >= 0 ? 44 : 34, dt) : e);
 
     // somersaults: long leaps, and rolling out of a fall
     let spin = 0;
@@ -208,19 +241,19 @@ export class Elf {
     const pivot = m.roll > 0 ? 0.42 : 1.05;
     this.rig.quaternion.setFromEuler(new THREE.Euler(this.flip, 0, this.lean));
     this.rig.position.set(0, pivot, 0).sub(m1.set(0, pivot, 0).applyQuaternion(this.rig.quaternion));
-    this.skeleton(draw, aiming, sp1, cp1, m.mode === 'climb');
+    this.skeleton(bow, aiming, rel, m.mode === 'climb');
     this.root.updateMatrixWorld(true);
     this.cloth(dt, m, time);
   }
 
-  private skeleton(draw: number, aiming: boolean, sp1: number, cp1: number, climbing: boolean) {
+  private skeleton(bow: BowPose, aiming: boolean, rel: number, climbing: boolean) {
     const J = this.j, P = this.parts, c = Math.cos(this.twist), s = Math.sin(this.twist);
     P.hips.set(m1.copy(J.pelvis).setY(J.pelvis.y - 0.06), m2.copy(J.pelvis).setY(J.pelvis.y + 0.1));
     P.torso.set(J.pelvis, J.chest);
     P.belt.set(m1.lerpVectors(J.pelvis, J.chest, 0.17), m2.lerpVectors(J.pelvis, J.chest, 0.28));
     P.neck.set(m1.copy(J.chest).setY(J.chest.y + 0.08), m2.copy(J.head).setY(J.head.y - 0.06));
     this.headG.position.copy(J.head);
-    this.headG.rotation.set(aiming ? -Math.asin(sp1) * 0.8 : climbing ? -0.35 : 0, 0, 0);
+    this.headG.rotation.set(aiming ? -Math.asin(A.y) * 0.8 : climbing ? -0.35 : 0, aiming ? Math.atan2(A.x, A.z) * 0.8 : 0, 0);
     for (const side of ['L', 'R'] as const) {
       const x = side === 'L' ? 1 : -1;
       const hip = V(J.pelvis.x + x * 0.085, J.pelvis.y - 0.04, J.pelvis.z), foot = J[('foot' + side) as 'footL'].clone();
@@ -239,16 +272,27 @@ export class Elf {
       P['pad' + side].set(V().copy(sh).addScaledVector(m2.subVectors(sh, el).normalize(), 0.03), V().lerpVectors(sh, el, 0.28));
       if (side === 'L') {
         if (climbing) { this.bow.position.set(-0.03, J.chest.y - 0.1, J.chest.z - 0.24); this.bow.rotation.set(0, Math.PI / 2, 0.6, 'YXZ'); }
-        else { this.bow.position.copy(hand).addScaledVector(m2, 0.05); this.bow.rotation.set(aiming ? -Math.asin(sp1) : 0.9, 0, aiming ? -0.12 : 0.15); }
+        else {
+          this.bow.position.copy(hand).addScaledVector(m2, 0.05);
+          if (aiming) {
+            // the bow rocks forward out of the hand as the arrow goes, and comes back
+            const rock = rel >= 0 ? (0.16 + 0.3 * bow.heft) * Math.exp(-rel * 7) * Math.sin(Math.min(rel * 16, Math.PI)) : 0;
+            this.bow.quaternion.copy(this.aimQ).multiply(Q.setFromAxisAngle(Zf, -0.12)).multiply(Q.setFromAxisAngle(Xr, rock));
+          } else this.bow.rotation.set(0.9, 0, 0.15);
+        }
       }
     }
-    const pull = aiming ? 0.12 + 0.43 * draw : 0.12, a = this.string.geometry.attributes.position as THREE.BufferAttribute;
-    a.setXYZ(1, 0, 0, -pull); a.needsUpdate = true;
-    this.nock.visible = aiming && draw > 0.02;
-    this.nock.position.z = -pull;
+    // limbs bend with the draw and twang past straight when it is let go; the string shivers
+    const held = aiming && bow.raised, twang = rel >= 0 ? Math.exp(-rel * 12) * (0.4 + bow.heft) : 0;
+    const flex = held ? bow.draw : -0.16 * twang * Math.cos(rel * 85), a = this.string.geometry.attributes.position as THREE.BufferAttribute;
+    this.stave.morphTargetInfluences![0] = flex;
+    const ty = lerp(REST[6].y, BENT[6].y, flex), tz = lerp(REST[6].z, BENT[6].z, flex), pull = held ? 0.12 + 0.43 * bow.draw : -tz + 0.02 + 0.035 * twang * Math.sin(rel * 150);
+    a.setXYZ(0, 0, ty, tz); a.setXYZ(1, 0, 0, -pull); a.setXYZ(2, 0, -ty, tz); a.needsUpdate = true;
+    this.pull = held ? pull : 0.34;
+    this.nock.visible = held && bow.draw > 0.03;
+    this.nock.position.set(0.018, 0, 0.72 - pull);
     this.quiver.position.set(J.chest.x - 0.05, J.chest.y - 0.02, J.chest.z - 0.2);
     this.quiver.rotation.set(0.12, 0, 0.45);
-    void cp1;
   }
 
   /** The cape and the braid: loose points that trail behind the body. */
@@ -301,7 +345,8 @@ export class Elf {
     }
     for (let it = 0; it < 4; it++) for (let i = 1; i < this.hair.length; i++) link(this.hair[i - 1].p, this.hair[i].p, 0.095, true);
     this.hairB.forEach((b, i) => b.set(this.hair[i].p, this.hair[i + 1].p));
-    this.bow.localToWorld(this.bowTip.set(0, 0, 0.4));
+    // where the point of the nocked arrow is: the next shot starts here
+    this.bow.localToWorld(this.bowTip.set(0.018, 0, 0.72 - this.pull));
     void Q2;
   }
 }

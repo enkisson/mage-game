@@ -24,6 +24,7 @@ npm run dev
 | `npm test` | Rules of movement, checked without graphics |
 | `npm run build` | Type-check and build; also writes the one-file `dist/elf-hunt.html` |
 | `node tools/playtest.cjs` | Plays the build with real key and mouse events |
+| `node tools/bow-look.cjs <folder> [target] [hold seconds]` | Pictures of one shot, moment by moment, from the game view and from beside the elf |
 | `node tools/look.cjs <folder>` | Screenshots of set situations |
 
 Everything solid is a tapered capsule (`src/solids.ts`), so a trunk and a walking giant follow the

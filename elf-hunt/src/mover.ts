@@ -8,6 +8,8 @@ export interface Intent {
   x: number; y: number;
   yaw: number; pitch: number;
   sprint: boolean; jump: boolean; jumpHeld: boolean; drop: boolean; aiming: boolean;
+  /** How far a heavy draw has slowed the feet, 0 to 1. Left out, any aiming slows them fully. */
+  heavy?: number; glide?: number;
 }
 export type Mode = 'ground' | 'air' | 'climb' | 'mantle';
 export type MoveEvent = 'jump' | 'leap' | 'land' | 'hard' | 'climb' | 'hop' | 'vault' | 'mantle' | 'slip' | 'sheer';
@@ -111,7 +113,7 @@ export class Mover {
     if (this.stun > 0) w.multiplyScalar(0.15);
     if (w.lengthSq() < 0.02 || w.x * this.surfN.x + w.z * this.surfN.z > -0.2) this.arrived = false;
     if (i.jump && this.stun <= 0) return this.jump(i);
-    const top = i.aiming ? 3.6 : i.sprint ? SPRINT : RUN;
+    const free = i.sprint ? SPRINT : RUN, top = lerp(free, Math.min(free, i.glide ?? 3.6), i.heavy ?? (i.aiming ? 1 : 0));
     const s = this.on;
     if (s && this.isBeam(s)) {
       if (this.runBeam(dt, i, s, top)) return;

@@ -18,16 +18,27 @@ button:hover { background: #ffe08a; }
 button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 button:disabled { opacity: .7; cursor: default; }
 .hud { opacity: 0; transition: opacity .3s; pointer-events: none; }
-.playing .hud:not(.bar), .playing #goals { position: fixed; left: 20px; top: 16px; margin: 0; padding: 0; list-style: none; font-size: 15px; max-width: 280px; text-shadow: 0 1px 3px #000, 0 0 12px rgb(0 0 0 / .7); }
+.playing .hud:not(.bar):not(#hint) { opacity: 1; }
+#goals { position: fixed; left: 20px; top: 16px; margin: 0; padding: 0; list-style: none; font-size: 15px; max-width: 280px; text-shadow: 0 1px 3px #000, 0 0 12px rgb(0 0 0 / .7); }
 #goals li { display: flex; gap: 10px; justify-content: space-between; padding: 2px 0; }
 #goals b { white-space: nowrap; color: var(--gold); }
 #goals .done { opacity: .5; text-decoration: line-through; }
 #reticle { position: fixed; left: 50%; top: 50%; width: 0; height: 0; }
 #reticle i { position: absolute; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 3px #000; opacity: .75; }
-#reticle::before { content: ""; position: absolute; --s: calc(16px + var(--d, 1) * 44px); width: var(--s); height: var(--s); margin: calc(var(--s) / -2); border: 2px solid #fff; border-radius: 50%; opacity: 0; filter: drop-shadow(0 0 2px #000); }
+#reticle::before { content: ""; position: absolute; --s: calc(9px + var(--d, 1) * 46px); width: var(--s); height: var(--s); margin: calc(var(--s) / -2); border: 2px solid #fff; border-radius: 50%; opacity: 0; filter: drop-shadow(0 0 2px #000); }
 #reticle.on::before { opacity: .85; }
-#reticle.hit::after { content: ""; position: absolute; width: 26px; height: 26px; margin: -13px; border: 3px solid var(--gold); transform: rotate(45deg); animation: hit .35s forwards; }
+#reticle.perfect::before { border-color: var(--gold); opacity: 1; box-shadow: 0 0 10px 1px var(--gold); }
+#reticle.hit::after { content: ""; position: absolute; width: 14px; height: 14px; margin: -7px; border: 2px solid #fff; transform: rotate(45deg); animation: hit .28s forwards; }
+#reticle.hit.weak::after { width: 22px; height: 22px; margin: -11px; border: 3px solid var(--gold); }
 @keyframes hit { from { scale: .5; opacity: 1; } to { scale: 1.5; opacity: 0; } }
+#tune[hidden] { display: none; }
+#tune { position: fixed; right: 0; top: 0; bottom: 0; width: min(350px, 92vw); overflow-y: auto; padding: 18px 18px 26px; background: rgb(14 22 10 / .9); font-size: 15px; }
+#tune h2 { margin: 0 0 4px; font: 500 28px/1 "Almendra", "Palatino Linotype", serif; }
+#tune p { margin: 0 0 12px; opacity: .8; }
+#tune label { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; align-items: baseline; margin: 0 0 8px; }
+#tune output { color: var(--gold); font-weight: 700; white-space: nowrap; }
+#tune input { grid-column: 1 / -1; max-width: none; width: 100%; height: 24px; }
+#tune button { font-size: 16px; min-height: 44px; padding: 0 18px; margin-top: 6px; }
 .bar { position: fixed; left: 50%; width: 170px; height: 6px; margin-left: -85px; background: rgb(0 0 0 / .45); border-radius: 4px; overflow: hidden; opacity: 0; transition: opacity .3s; }
 .bar.on { opacity: 1; }
 .bar::before { content: ""; position: absolute; inset: 0; background: var(--c); transform: scaleX(var(--v, 1)); }

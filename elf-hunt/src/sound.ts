@@ -1,3 +1,4 @@
+const lerp2 = (a: number, b: number, t: number) => a + (b - a) * t;
 /** Every sound is made here, from noise and simple tones. No audio files. */
 export class Sound {
   private ctx: AudioContext | null = null;
@@ -6,6 +7,10 @@ export class Sound {
   private wind!: BiquadFilterNode;
   private windGain!: GainNode;
   private bird = 3;
+  private pullO: OscillatorNode | null = null;
+  private pullG!: GainNode;
+  private singG!: GainNode;
+  private creak = 0;
   muted = false;
 
   start() {
@@ -43,9 +48,51 @@ export class Sound {
   leap() { this.hiss(500, 0.9, 0.16, 0.32, 'bandpass', 2.6); }
   land(hard: number) { this.tone(120, 0.2 * hard, 0.14, 'sine', 0.5); this.hiss(700, 0.7, 0.18 * hard, 0.16); }
   climb() { this.hiss(1300 + Math.random() * 500, 1.5, 0.07, 0.08); }
-  draw() { this.tone(150, 0.035, 0.45, 'sawtooth', 1.7); }
-  loose(p: number) { this.tone(230, 0.2 * p, 0.22, 'triangle', 0.55); this.hiss(2400, 1.1, 0.22 * p, 0.24, 'bandpass', 0.4); }
-  thunk(far: number) { const v = 0.35 / (1 + far * 0.05); this.tone(210, v, 0.09, 'triangle', 0.5); this.hiss(1500, 1, v * 0.7, 0.06); }
+  /** A breath taken as the string is caught. */
+  draw() { this.hiss(1700, 0.7, 0.03, 0.2, 'bandpass', 1.5); }
+  /**
+   * The bow under load, every frame: the string tightens in pitch, the wood ticks as it bends,
+   * and at full draw one quiet note sounds for as long as the perfect moment lasts.
+   */
+  tension(dt: number, draw: number, sing: boolean) {
+    const c = this.ctx; if (!c) return;
+    if (!this.pullO) {
+      const o = this.pullO = c.createOscillator(), f = c.createBiquadFilter(); o.type = 'sawtooth'; f.type = 'lowpass'; f.frequency.value = 520;
+      this.pullG = c.createGain(); this.pullG.gain.value = 0; o.connect(f).connect(this.pullG).connect(this.out); o.start();
+      this.singG = c.createGain(); this.singG.gain.value = 0; this.singG.connect(this.out);
+      for (const [hz, v] of [[1318.5, 1], [1975.5, 0.45], [2637, 0.2]]) { const s = c.createOscillator(), g = c.createGain(); s.frequency.value = hz; g.gain.value = v; s.connect(g).connect(this.singG); s.start(); }
+    }
+    const t = c.currentTime;
+    this.pullO.frequency.setTargetAtTime(74 + 92 * draw * draw, t, 0.03);
+    this.pullG.gain.setTargetAtTime(draw > 0.02 ? 0.012 + 0.03 * draw : 0, t, draw > 0.02 ? 0.05 : 0.015);
+    this.singG.gain.setTargetAtTime(sing ? 0.05 : 0, t, sing ? 0.02 : 0.09);
+    // wood ticking under strain, quicker and higher as the limbs come back
+    this.creak -= dt * (draw > 0.42 && draw < 0.995 ? 1 : 0);
+    if (this.creak < 0 && draw > 0.42) { this.creak = 0.05 + Math.random() * 0.07; this.hiss(500 + draw * 900 + Math.random() * 300, 7, 0.05 + 0.05 * draw, 0.035); this.tone(180 + draw * 160, 0.012, 0.03, 'square', 0.8); }
+  }
+  /** Letting the string down without shooting. */
+  ease() { this.hiss(900, 0.8, 0.04, 0.15, 'bandpass', 0.5); }
+  /** The release: a thin slap for a snap shot; string, wood and air together for a full draw; a clear note on top of a perfect one. */
+  loose(heft: number, perfect: boolean) {
+    const v = 0.5 + 0.5 * heft;
+    this.tone(lerp2(420, 300, heft), 0.16 * v, 0.07 + 0.16 * heft, 'triangle', lerp2(0.5, 0.3, heft));
+    this.hiss(lerp2(3200, 2300, heft), 1.1, 0.12 + 0.16 * heft, 0.12 + 0.18 * heft, 'bandpass', 0.4);
+    if (heft > 0.15) { this.tone(96, 0.42 * heft, 0.2, 'sine', 0.5); this.hiss(190, 0.7, 0.3 * heft, 0.16, 'lowpass'); }
+    if (perfect) [1318.5, 1975.5, 2637].forEach((f, i) => this.tone(f, 0.07 / (i + 1), 1.1, 'sine', 1, i * 0.012));
+  }
+  /** An arrow arriving. Flesh is deep and wet, wood knocks, stone clacks, earth only thuds. */
+  hit(kind: 'hide' | 'weak' | 'wood' | 'straw' | 'stone' | 'ground', force: number, far: number, bull = false) {
+    const v = (0.22 + 0.4 * Math.min(1.3, force)) / (1 + far * 0.025), big = Math.min(1, force);
+    if (kind === 'hide' || kind === 'weak') {
+      this.tone(lerp2(150, 105, big), v * 1.1, 0.12 + 0.12 * big, 'sine', 0.45); this.hiss(420, 0.8, v * 0.9, 0.11, 'lowpass', 0.5); this.hiss(1400, 2, v * 0.3, 0.05);
+      if (kind === 'weak') { this.tone(880, v * 0.35, 0.5, 'sine', 0.7); this.tone(1320, v * 0.2, 0.7, 'sine', 0.8, 0.02); this.hiss(3200, 3, v * 0.4, 0.09); }
+    } else if (kind === 'wood') { this.tone(lerp2(260, 190, big), v, 0.08, 'triangle', 0.55); this.hiss(1500, 1, v * 0.6, 0.05); if (big > 0.6) this.tone(92, v * 0.6, 0.12, 'sine', 0.6); }
+    else if (kind === 'straw') {
+      this.tone(lerp2(210, 150, big), v * 0.9, 0.09, 'triangle', 0.5); this.hiss(700, 0.9, v, 0.09, 'bandpass', 0.6); if (big > 0.6) this.tone(80, v * 0.7, 0.14, 'sine', 0.6);
+      if (bull) [988, 1482].forEach((f, i) => this.tone(f, v * 0.3, 0.8, 'sine', 1, i * 0.03));
+    } else if (kind === 'stone') { this.tone(1500, v * 0.5, 0.035, 'square', 0.6); this.hiss(4200, 3, v, 0.04); this.tone(240, v * 0.4, 0.05, 'triangle', 0.7); }
+    else this.hiss(320, 0.7, v * 0.8, 0.09, 'lowpass');
+  }
   chime() { [659, 880, 1318].forEach((f, i) => this.tone(f, 0.1, 1.5, 'sine', 1, i * 0.07)); }
   goal() { [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.07, 1.1, 'triangle', 1, i * 0.1)); }
   thud(near: number) { this.tone(58, 0.65 * near, 0.45, 'sine', 0.5); this.hiss(130, 0.6, 0.6 * near, 0.35, 'lowpass'); }

@@ -92,38 +92,42 @@ Numbers are **my starting values**, to be tuned by feel on the range. The list i
 ### Step 1. One perfect shot
 
 **Controls**
-- [ ] **Every click fires.** A tap always gives a snap shot, however short.
-- [ ] **No waiting.** The arrow leaves within 50 thousandths of a second of letting go. A click made slightly too early is remembered.
-- [ ] **Raw mouse input** where the browser allows it, and aiming speed that changes smoothly as you draw.
+- [x] **Every click fires.** A tap always gives a snap shot, however short.
+- [x] **No waiting.** The arrow leaves within 50 thousandths of a second of letting go. A click made slightly too early is remembered.
+- [x] **Raw mouse input** where the browser allows it, and aiming speed that changes smoothly as you draw.
 
 **The draw**
-- [ ] **Two gears.** Released before 0.25 seconds: a snap shot. Full heavy draw at 0.75 seconds.
-- [ ] **Tension you can see.** The bow's limbs bend, the string pulls to the cheek, the shoulders open, the fingers tighten, and the arrow settles.
-- [ ] **Tension you can hear.** Wood creaks, the string tightens in pitch, breath is held. At full draw, one quiet elven tone.
-- [ ] **Two camera levels.** Wide for snap shots, then a slow tightening from 0.25 seconds on.
-- [ ] **Perfect release.** Letting go within 0.15 seconds of reaching full draw gives a brighter sound, a cleaner trail, more stagger and a faster next draw. Missing it costs nothing.
+- [x] **Two gears.** Released before 0.25 seconds: a snap shot. Full heavy draw at 0.75 seconds.
+- [ ] **Tension you can see.** The bow's limbs bend, the string pulls to the cheek, the shoulders open, the fingers tighten, and the arrow settles. *Partly built: limbs, string, arrow and arm are in. Fingers and shoulders wait for the new body in step 2.*
+- [x] **Tension you can hear.** Wood creaks, the string tightens in pitch, breath is held. At full draw, one quiet elven tone.
+- [x] **Two camera levels.** Wide for snap shots, then a slow tightening from 0.25 seconds on.
+- [x] **Perfect release.** Letting go within 0.15 seconds of reaching full draw gives a brighter sound, a cleaner trail, more stagger and a faster next draw. Missing it costs nothing.
 
 **The release**
-- [ ] **Follow-through.** The string hand flicks back past the ear, the bow rocks forward, the string shivers, the body holds for a moment, then flows on. You can always interrupt it.
-- [ ] **A layered release sound:** string snap, low thump of the wood, air. Thin when released early, full at full draw.
-- [ ] **A small kick** of the camera, never a shake that spoils the next aim.
+- [x] **Follow-through.** The string hand flicks back past the ear, the bow rocks forward, the string shivers, the body holds for a moment, then flows on. You can always interrupt it.
+- [x] **A layered release sound:** string snap, low thump of the wood, air. Thin when released early, full at full draw.
+- [x] **A small kick** of the camera, never a shake that spoils the next aim.
 
 **The flight**
-- [ ] **Faster arrows:** about 95 metres a second for a heavy shot, 70 for a snap shot.
-- [ ] **Honest path.** The arrow starts at the bow, meets the crosshair at 25 metres and is never bent afterwards. Up to 30 metres a heavy shot stays within about 12 centimetres of the crosshair. At 80 metres it lands about 3.4 metres low, so you aim higher.
-- [ ] **An arrow you can follow:** it wobbles for a moment, spins, and leaves a thin painted trail. It whistles when it passes close.
+- [x] **Faster arrows:** about 95 metres a second for a heavy shot, 70 for a snap shot.
+- [x] **Honest path.** The arrow starts at the bow, meets the crosshair at 25 metres and is never bent afterwards. Up to 30 metres a heavy shot stays within about 12 centimetres of the crosshair. At 80 metres it lands about 3.4 metres low, so you aim higher.
+- [ ] **An arrow you can follow:** it wobbles for a moment, spins, and leaves a thin painted trail. It whistles when it passes close. *Partly built: wobble, spin and trail are in. The whistle is not.*
 
 **The hit**
-- [ ] **Heavy hits freeze** for about 0.1 seconds, perfect ones slightly longer. Snap shots barely, or not at all.
-- [ ] **The spot answers:** bark splinters, fur ripples, sap runs, and that part of the body flinches away from the arrow.
-- [ ] **Three clear sounds:** flesh or weak point (deep and wet), wood (solid knock), armour (dull thump and the arrow springs off).
-- [ ] **A tiny crosshair tick** for a weak point. No numbers.
-- [ ] **Power matters.** A heavy shot does what several snap shots do.
-- [ ] **Arrows stay** in the monster, shaking when they land and moving with it.
+- [x] **Heavy hits freeze** for about 0.1 seconds, perfect ones slightly longer. Snap shots barely, or not at all.
+- [ ] **The spot answers:** bark splinters, fur ripples, sap runs, and that part of the body flinches away from the arrow. *Partly built: dust, sap and the flinch scale with the shot. Fur does not ripple yet.*
+- [ ] **Three clear sounds:** flesh or weak point (deep and wet), wood (solid knock), armour (dull thump and the arrow springs off). *Partly built: flesh, weak point, wood, straw and stone each have a sound, and arrows spring off rock. The Elderhorn has no armour yet.*
+- [x] **A tiny crosshair tick** for a weak point. No numbers.
+- [x] **Power matters.** A heavy shot does what several snap shots do.
+- [x] **Arrows stay** in the monster, shaking when they land and moving with it.
 
 **The range**
-- [ ] A forest clearing with still, swinging and running targets, long shots, and shots from a leap.
-- [ ] A panel with sliders for all these numbers, so you can tune the feel yourself.
+- [x] A forest clearing with still, swinging and running targets, long shots, and shots from a leap.
+- [x] A panel with sliders for all these numbers, so you can tune the feel yourself.
+
+**Built, and waiting for your hands.** Everything ticked is in the game and passes its tests: 13 tests of the bow's rules and a playtest in a real browser that hits every target. Whether it *feels* right is yours to judge, and the sounds have not been heard by anyone yet: they are made in code and I cannot listen. Press T on the range to change any number.
+
+Two things changed from the list while building. The longest target stands at 72 metres, not 80, because that is where the trees open. And the view no longer slides sideways as you draw, because that dragged the crosshair off its mark.
 
 *Done when: shooting a plain wooden target for five minutes is fun, and you do not want to stop.*
 
@@ -193,10 +197,10 @@ About six in the whole game. Each must change what you *do*. My proposal:
 
 ---
 
-## Two things for you to settle
+## Two things, settled
 
-1. **Right-click.** You chose right-click to change *or* cancel. One button for both will cause mistakes in a fight. I suggest right-click only cancels, and the wheel or number keys change arrows.
-2. **How strong elements are.** I suggest a noticeable difference, about a third faster or slower, and never a monster that is immune.
+1. **Changing arrows.** You chose: the mouse wheel and the number keys change arrows. Right-click only lowers the bow.
+2. **How strong elements are.** Unless you say otherwise: a noticeable difference, about a third faster or slower, and never a monster that is immune.
 
 ## How far to trust this
 

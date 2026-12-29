@@ -22,6 +22,55 @@ const check = (n, ok, d = '') => { console.log(ok ? 'ok  ' : 'FAIL', n, d); if (
   await p.mouse.move(500, 300); await p.mouse.move(560, 300);
   check('the mouse turns the view without pointer lock', Math.abs(await f.evaluate(() => window.game.input.yaw) - y0) > 0.05);
   await p.mouse.move(500, 300);
+  // the bow, on the practice ground
+  const G = (x, a) => f.evaluate(x, a);
+  const loosed = () => G(() => window.game.arrows.next);
+  await p.mouse.down(); await p.mouse.up(); await run(0.1);
+  check('a click shorter than one frame still looses an arrow', await loosed() === 1);
+  await p.mouse.down(); await run(0.06); await p.mouse.up(); await run(0.07);
+  check('a quick tap is a snap shot', await loosed() === 2 && await G(() => window.game.bow.last.kind) === 'snap', await G(() => window.game.bow.last.kind));
+  await p.mouse.down(); await run(0.4); await p.mouse.down({ button: 'right' }); await p.mouse.up({ button: 'right' }); await run(0.1); await p.mouse.up(); await run(0.2);
+  check('right click lowers the bow without shooting', await loosed() === 2);
+  const aimAt = (i) => G((i) => { const g = window.game, t = g.range.targets[i]; window.at(t.c); }, i);
+  await run(1);
+  // a perfect release at the nearest target: full draw takes 0.75 s, the window is 0.15 s
+  await aimAt(0); await p.mouse.down(); await run(0.7); await aimAt(0); await run(0.1);
+  check('the crosshair shows the perfect moment', await G(() => document.getElementById('reticle').classList.contains('perfect')));
+  await p.mouse.up(); await run(1 / 60);
+  check('the crosshair and the goal list can be seen', await G(() => getComputedStyle(document.getElementById('reticle')).opacity === '1' && getComputedStyle(document.getElementById('goals')).opacity === '1'));
+  check('letting go then is a perfect shot', await G(() => window.game.bow.last.kind) === 'perfect', await G(() => window.game.bow.last.kind));
+  let froze = 0; for (let k = 0; k < 30 && !froze; k++) { await run(1 / 60); froze = await G(() => window.game.freeze); }
+  check('a perfect hit holds the world still for an instant', froze > 0.08 && froze < 0.2, froze.toFixed(3) + ' s');
+  await run(0.5);
+  check('it lands in the gold of the target under the crosshair', await G(() => window.game.range.targets[0].hits) === 1 && await G(() => document.getElementById('reticle').classList.contains('weak')));
+  const rocked = await G(() => { const t = window.game.range.targets[0]; let m = 0; for (let k = 0; k < 40; k++) { window.run(1 / 60); m = Math.max(m, Math.abs(t.tilt)); } return m; });
+  const lodged = await G(() => { const g = window.game, t = g.range.targets[0], a = g.arrows.list.find((o) => o.g.parent === t.g); if (!a) return 'none'; a.g.updateWorldMatrix(true, false); const e = a.g.matrixWorld.elements, d = -(e[8] * t.n.x + e[9] * t.n.y + e[10] * t.n.z) / Math.hypot(e[8], e[9], e[10]); return d; });
+  check('the arrow stands in the face of the target, pointing in', lodged > 0.9, String(lodged));
+  check('the target rocks back', rocked > 0.05, rocked.toFixed(2) + ' rad');
+  // the rest of the still targets: inside 25 m the crosshair is exact, beyond it you aim above by the drop
+  for (let i = 1; i < 6; i++) {
+    await G((i) => { const g = window.game, t = g.range.targets[i], T = t.dist / 95, y = t.dist > 25 ? 7 * T * (T - 25 / 95) : 0; window.at({ x: t.c.x, y: t.c.y + y, z: t.c.z }); }, i);
+    await p.mouse.down(); await run(1.1); await p.mouse.up(); await run(1.4);
+  }
+  const hitFar = await G(() => window.game.range.targets.slice(0, 6).filter((t) => t.hits).length);
+  check('heavy shots reach every still target, out to the long one', hitFar === 6, `${hitFar} of 6`);
+  // the runner: lead it by its own speed
+  let ran = 0;
+  for (let k = 0; k < 8 && !ran; k++) {
+    await p.mouse.down(); await run(0.9);
+    await G(() => { const g = window.game, t = g.range.targets.find((o) => o.kind === 'runner'), a = t.c.clone(); window.run(1 / 60); const v = t.c.clone().sub(a).multiplyScalar(60), T = t.c.distanceTo(g.mover.pos) / 95 + 1 / 60; window.at(t.c.clone().addScaledVector(v, T)); });
+    await p.mouse.up(); await run(0.8);
+    ran = await G(() => window.game.range.targets.find((o) => o.kind === 'runner').hits);
+  }
+  check('a led shot hits the running target', ran > 0);
+  check('the goal list counts the targets struck', await G(() => document.querySelector('#goal-range b').textContent) === `${await G(() => window.game.range.struck)} of 11`, await G(() => document.querySelector('#goal-range b').textContent));
+  await p.keyboard.press('t'); await run(0.1);
+  check('T opens the tuning panel without pausing', await G(() => !document.getElementById('tune').hidden && window.game.playing && document.querySelectorAll('#tune input').length > 15));
+  await G(() => { const i = document.getElementById('tune-full'); i.value = '0.5'; i.dispatchEvent(new Event('input')); });
+  await p.mouse.move(500, 300); await p.mouse.down(); await run(0.56); await p.mouse.up(); await run(0.1);
+  check('a slider changes the bow at once', await G(() => window.game.bow.last.kind) === 'perfect', await G(() => window.game.bow.last.kind));
+  await G(() => document.getElementById('tune-reset').click()); await p.keyboard.press('t'); await run(0.1);
+  check('the panel resets and hides', await G(() => document.getElementById('tune').hidden && document.getElementById('tune-full').value === '0.75'));
   await p.keyboard.down('w'); await p.keyboard.down('Shift'); await run(0.8);
   check('W and Shift sprint', await f.evaluate(() => window.game.mover.speed) > 8);
   await f.evaluate(() => { const g = window.game, t = [...g.world.trees].sort((a, c) => Math.hypot(a.x - 4, a.z - 30) - Math.hypot(c.x - 4, c.z - 30))[0], q = g.world.branches[t.trunk.tree].slice().sort((a, c) => a.a.y - c.a.y)[0]; const dx = q.b.x - q.a.x, dz = q.b.z - q.a.z, l = Math.hypot(dx, dz); g.mover.pos.set(t.x + dx / l * (t.r + 2), 0, t.z + dz / l * (t.r + 2)); g.mover.pos.y = window.__h(g.mover.pos.x, g.mover.pos.z); g.mover.mode = 'ground'; g.mover.on = null; g.mover.vel.set(0, 0, 0); g.input.yaw = Math.atan2(-dx, -dz); });

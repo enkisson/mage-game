@@ -2,8 +2,10 @@ import { Post } from './post';
 import * as THREE from 'three';
 import { Beast } from './beast';
 import { BeastBody } from './beast-body';
-import { Arrows, Struck } from './arrows';
-import { Elf } from './elf';
+import { Arrows, Struck, launch } from './arrows';
+import { Bow, Shot, TUNE, shotFor } from './bow';
+import { BowPose, Elf, NO_BOW } from './elf';
+import { Range } from './range';
 import { Input } from './input';
 import { clamp, ease, lerp, smooth } from './math';
 import { Mover } from './mover';
@@ -13,6 +15,8 @@ import { Sound } from './sound';
 import { HIGH_ROCK, START, WATER, World, height, trail } from './world';
 
 export const GOALS = [
+  { id: 'range', text: 'Put an arrow in every practice target', n: 11 },
+  { id: 'perfect', text: 'Loose a perfect shot: let go just as the bow sings', n: 1 },
   { id: 'bough', text: 'Climb a tree and stand on a bough', n: 1 },
   { id: 'leaps', text: 'Leap from tree to tree', n: 5 },
   { id: 'lantern', text: 'Light the glass lanterns with arrows', n: 12 },
@@ -24,7 +28,7 @@ export const GOALS = [
 const hit: Hit = { t: 0, dist: 0, n: new THREE.Vector3(), c: new THREE.Vector3() };
 const a = new THREE.Vector3(), b = new THREE.Vector3(), piv = new THREE.Vector3();
 
-export interface Hud { goal(id: string, n: number, done: boolean): void; hint(t: string): void; bars(stamina: number, focus: number, slow: boolean): void; reticle(draw: number, on: boolean): void; beat(): void }
+export interface Hud { goal(id: string, n: number, done: boolean): void; hint(t: string): void; bars(stamina: number, focus: number, slow: boolean): void; reticle(meter: number, on: boolean, perfect: boolean): void; beat(weak: boolean): void }
 
 export class Game {
   readonly world = new World();
@@ -32,6 +36,8 @@ export class Game {
   readonly mover = new Mover(this.world, START.x, START.z);
   readonly scenery = new Scenery(this.world);
   readonly elf = new Elf(this.scenery.scene);
+  readonly range = new Range(this.world);
+  readonly bow = new Bow();
   readonly body: BeastBody;
   readonly arrows: Arrows;
   readonly sound = new Sound();
@@ -39,16 +45,24 @@ export class Game {
   readonly renderer: THREE.WebGLRenderer;
   playing = false;
   time = 0;
-  draw = 0;
   focus = 1;
+  /** Seconds of hit freeze left: the world all but stops while the view stays free. */
+  freeze = 0;
+  private kick = 0;
+  private lift = 0;
+  private fovNow = 68;
+  private zoomKeep = 0;
+  private zoomHold = 0;
+  private relT = 9;
+  private aimAt = new THREE.Vector3();
+  private aimDir = new THREE.Vector3();
+  private pose: BowPose = { ...NO_BOW };
   private slow = 1;
   private dist = 5.2;
   private zoom = 0;
   private shake = 0;
   private look = new THREE.Vector3();
   private stepAt = 0;
-  private airShot = false;
-  private aimed = false;
   private count: Record<string, number> = {};
   private marker: THREE.Mesh;
   private puffs: { m: THREE.Points; t: number; v: Float32Array }[] = [];
@@ -66,6 +80,9 @@ export class Game {
     this.renderer.setPixelRatio(this.ratio);
     this.body = new BeastBody(this.scenery.scene, this.beast, this.scenery.leaf);
     this.arrows = new Arrows(this.scenery.scene, this.world, this.beast);
+    this.arrows.range = this.range; this.scenery.scene.add(this.range.root);
+    // begin on the practice ground, facing the targets
+    this.mover.pos.copy(this.range.stand);
     this.marker = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.03, 6, 28).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.9, 1.8, 1.1), transparent: true, depthTest: false, fog: false }));
     this.marker.renderOrder = 20;
     this.scenery.scene.add(this.marker);
@@ -76,7 +93,7 @@ export class Game {
       this.puffs.push({ m, t: 9, v: new Float32Array(26 * 3) });
     }
     this.post = new Post(this.renderer, this.scenery.scene, this.camera);
-    input.yaw = this.mover.facing = Math.PI * 0.94;
+    input.yaw = this.mover.facing = this.range.targets.length ? this.range.yaw : Math.PI * 0.94;
     this.resize();
   }
 
@@ -114,16 +131,22 @@ export class Game {
     const dt = Math.min(real, 0.05), i = this.input, m = this.mover;
     if (this.playing) {
       i.update(dt);
+      // the string hand runs on real time, so slowed moments never make the bow feel slow
+      const shot = this.bow.update(dt, { held: i.aim, pressed: i.press, loosed: i.loose, cancel: i.cancel }, m.mode !== 'climb' && m.mode !== 'mantle');
+      if (i.aim && m.mode === 'climb') this.tell('hang', 'You need both hands to hold on. Leap away and draw in the air.');
+      i.press = i.loose = i.cancel = false;
       // time stretches while you draw in mid-air
-      const wantsBow = i.aim && m.mode !== 'climb' && m.mode !== 'mantle';
+      const wantsBow = this.bow.raised;
       const floating = wantsBow && m.mode === 'air' && this.focus > 0;
       this.focus = clamp(this.focus + (floating ? -dt / 2.6 : m.mode === 'air' ? 0 : dt / 2.2), 0, 1);
       this.slow = lerp(this.slow, floating ? 0.24 : 1, ease(12, dt));
-      const h = dt * this.slow;
-      this.tick(h, dt, wantsBow);
+      // a telling hit holds the world still for an instant
+      const h = dt * this.slow * (this.freeze > 0 ? 0.03 : 1);
+      this.freeze = Math.max(0, this.freeze - dt);
+      this.tick(h, dt, wantsBow, shot);
     } else {
       this.beast.update(dt, false); this.body.update(dt);
-      this.elf.update(dt, m, 0, false, 0, this.time);
+      this.elf.update(dt, m, NO_BOW, this.time);
       this.time += dt;
       this.idleCamera();
     }
@@ -142,29 +165,29 @@ export class Game {
     if (this.slowFrames > 50 && this.ratio > 0.7) { this.ratio *= 0.82; this.renderer.setPixelRatio(this.ratio); this.resize(); this.slowFrames = 0; }
   }
 
-  private tick(h: number, dt: number, wantsBow: boolean) {
+  private tick(h: number, dt: number, wantsBow: boolean, shot: Shot | null) {
     const i = this.input, m = this.mover;
     this.time += h;
     const riding = m.on?.kind === 'beast' || m.on?.kind === 'antler';
     this.beast.update(h, riding, m.pos);
-    m.update(h, { x: i.x, y: i.y, yaw: i.yaw, pitch: i.pitch, sprint: i.sprint, jump: i.jump, jumpHeld: i.has('Space'), drop: i.drop, aiming: wantsBow });
+    m.update(h, { x: i.x, y: i.y, yaw: i.yaw, pitch: i.pitch, sprint: i.sprint, jump: i.jump, jumpHeld: i.has('Space'), drop: i.drop, aiming: wantsBow || this.bow.since < 0.25, heavy: this.bow.heavy, glide: TUNE.glide });
     i.jump = i.drop = false;
     this.moved(riding);
 
     // the bow
-    if (wantsBow) {
-      if (!this.aimed) { this.sound.draw(); this.aimed = true; }
-      this.draw = Math.min(1, this.draw + dt / 0.5);
-      this.airShot = m.mode === 'air';
-    } else {
-      if (i.loose && this.aimed && this.draw > 0.18 && m.mode !== 'climb') this.shoot();
-      this.draw = Math.max(0, this.draw - dt * 7); this.aimed = false;
-      if (i.aim && m.mode === 'climb') this.tell('hang', 'You need both hands to hold on. Leap away and draw in the air.');
-    }
-    i.loose = false;
+    this.tell('bow', 'Click for a quick arrow. Hold for a heavy one, and let go as the bow sings. T tunes the feel.');
+    for (const e of this.bow.events) { if (e === 'draw') this.sound.draw(); if (e === 'cancel') this.sound.ease(); }
+    if (shot) this.shoot(shot);
+    this.sound.tension(dt, this.bow.draw, this.bow.perfectNow);
+    this.relT += h;
+    this.range.update(h);
     this.arrows.update(h, (s) => this.struck(s));
     this.body.update(h);
-    this.elf.update(h, m, smooth(0, 1, this.draw), wantsBow || this.draw > 0.5, clamp(i.pitch + 0.03, -1.2, 1.2), this.time);
+    // the bow points down the line the arrow will really take
+    const p = this.pose, held = wantsBow || this.bow.since < 0.6;
+    if (held) { this.sight(); launch(this.elf.bowTip, this.aimAt, wantsBow ? shotFor(this.bow.hold, this.bow.span).speed : this.bow.last?.speed ?? TUNE.heavySpeed, this.aimDir).normalize(); }
+    p.raised = wantsBow; p.draw = this.bow.draw; p.since = this.relT; p.was = this.bow.was; p.heft = this.bow.last?.heft ?? 0; p.aim = held ? this.aimDir : null; p.pitch = clamp(i.pitch + 0.03, -1.2, 1.2);
+    this.elf.update(h, m, p, this.time);
     this.follow(dt, wantsBow);
 
     const t = m.target;
@@ -177,7 +200,7 @@ export class Game {
       if (t.grab) this.marker.rotateX(Math.PI / 2);
     }
     this.hud.bars(m.stamina, this.focus, this.slow < 0.6);
-    this.hud.reticle(this.draw, wantsBow);
+    this.hud.reticle(this.bow.meter, wantsBow, this.bow.perfectNow);
     this.sound.update(dt, m.speed + Math.abs(m.vel.y) * 0.5, clamp((m.pos.y - height(m.pos.x, m.pos.z)) / 25, 0, 1));
     if (Math.hypot(m.pos.x - HIGH_ROCK.x, m.pos.z - HIGH_ROCK.z) < 9 && m.pos.y > HIGH_ROCK.h - 3) this.score('rock');
   }
@@ -221,26 +244,47 @@ export class Game {
     }
   }
 
-  private shoot() {
+  /** What the crosshair is on. */
+  private sight() {
     this.camera.getWorldDirection(b);
     // start past the elf, so nothing behind the bow catches the shot
     const skip = this.camera.position.distanceTo(this.mover.pos) * 0.75;
-    const aim = this.arrows.probe(a.copy(this.camera.position).addScaledVector(b, skip), b, 130, new THREE.Vector3());
-    this.arrows.loose(this.elf.bowTip, aim, smooth(0.1, 1, this.draw));
-    this.sound.loose(0.5 + this.draw * 0.5);
-    this.shake = Math.max(this.shake, 0.05);
-    this.draw = 0.45;
+    return this.arrows.probe(a.copy(this.camera.position).addScaledVector(b, skip), b, 130, this.aimAt);
+  }
+
+  private shoot(s: Shot) {
+    this.sight();
+    this.arrows.loose(this.elf.bowTip, this.aimAt, s.speed, s.force, s.kind === 'perfect', this.mover.mode === 'air');
+    this.sound.loose(s.heft, s.kind === 'perfect');
+    this.relT = 0;
+    this.kick = (0.35 + 0.65 * s.heft) * TUNE.kick;
+    // stay close for a breath to watch a heavy arrow home
+    this.zoomKeep = lerp(TUNE.wide, 1, s.heft); this.zoomHold = 0.12 + 0.32 * s.heft;
+    if (s.kind === 'perfect') this.score('perfect');
   }
 
   private struck(s: Struck) {
-    const d = s.at.distanceTo(this.mover.pos), near = clamp(1 - d / 80, 0.1, 1);
-    if (s.kind !== 'ground' && s.kind !== 'wood') { this.hud.beat(); if (this.airShot) this.score('air'); }
+    const d = s.at.distanceTo(this.mover.pos), near = clamp(1 - d / 80, 0.1, 1), f = Math.min(1.3, s.force), big = clamp((s.force - TUNE.snapForce) / (0.92 - TUNE.snapForce), 0, 1);
+    const soft = s.kind === 'ground' || s.kind === 'wood' || s.kind === 'stone', weak = s.kind === 'knee' || s.kind === 'knot' || (s.kind === 'target' && s.ring < 0.26);
+    if (!soft) {
+      this.hud.beat(weak);
+      if (s.air) this.score('air');
+      this.freeze = Math.max(this.freeze, (s.perfect ? TUNE.freezePerfect : lerp(TUNE.freezeSnap, TUNE.freeze, big)) * (s.kind === 'lantern' ? 0.5 : 1));
+    }
     if (s.kind === 'lantern') {
       this.scenery.light(s.index); this.sound.chime(); this.puff(s.at, '#ffd877', 5);
       this.score('lantern');
-    } else if (s.kind === 'knee') { this.sound.thunk(d); this.sound.groan(near, true); this.shake = Math.max(this.shake, near * 0.3); this.puff(s.at, '#ffb347', 9, 0.25); this.puff(s.at, '#ff7a1c', 5, 0.14); this.body.flare(); this.body.shed(30); this.score('knee'); this.tell('knee', 'It is down for a few breaths. Climb, before it stands.'); }
-    else if (s.kind === 'knot') { this.sound.thunk(d); this.sound.groan(near * 0.7, true); this.puff(s.at, '#ff8a4a', 5); this.body.flare(); this.body.shed(12); }
-    else { this.sound.thunk(d); if (s.kind === 'hide') { this.beast.jolt(a.subVectors(s.at, this.beast.pos).setY(0).normalize().applyAxisAngle(b.set(0, 1, 0), -this.beast.yaw)); this.body.shed(5); } this.puff(s.at, s.kind === 'hide' ? '#8a6a3c' : s.kind === 'wood' ? '#c9a878' : '#8c8a4a', 2.4, 0.09); }
+    } else if (s.kind === 'target') {
+      this.sound.hit('straw', s.force, d, weak); this.puff(s.at, weak ? '#ffe2a0' : '#e3c684', 2 + 3.5 * f, 0.08 + 0.05 * f);
+      this.score('range', this.range.struck);
+    } else if (s.kind === 'knee') { this.sound.hit('weak', s.force, d); this.sound.groan(near, true); this.shake = Math.max(this.shake, near * 0.3); this.puff(s.at, '#ffb347', 9, 0.25); this.puff(s.at, '#ff7a1c', 5, 0.14); this.body.flare(); this.body.shed(30); this.score('knee'); this.tell('knee', 'It is down for a few breaths. Climb, before it stands.'); }
+    else if (s.kind === 'knot') { this.sound.hit('weak', s.force, d); this.sound.groan(near * (0.3 + 0.5 * big), true); this.shake = Math.max(this.shake, near * 0.14 * big); this.puff(s.at, '#ff8a4a', 3 + 4 * f, 0.1 + 0.08 * f); this.body.flare(); this.body.shed(Math.round(4 + 12 * f)); this.tell('weak', big > 0.5 ? 'The knee cracks. One more like that.' : 'A quick arrow barely marks it. Hold the draw for a heavy shot.'); }
+    else if (s.kind === 'hide') {
+      this.sound.hit('hide', s.force, d); this.shake = Math.max(this.shake, near * 0.1 * big);
+      this.beast.jolt(a.subVectors(s.at, this.beast.pos).setY(0).normalize().applyAxisAngle(b.set(0, 1, 0), -this.beast.yaw), 0.6 * (0.25 + 0.75 * f));
+      this.body.shed(Math.round(2 + 5 * f)); this.puff(s.at, '#8a6a3c', 1.6 + 2.4 * f, 0.07 + 0.05 * f);
+    } else if (s.kind === 'stone') { this.sound.hit('stone', s.force, d); this.puff(s.at, '#e9e6d8', 3 + 2 * f, 0.06); }
+    else { this.sound.hit(s.kind === 'wood' ? 'wood' : 'ground', s.force, d); this.puff(s.at, s.kind === 'wood' ? '#c9a878' : '#8c8a4a', 1.6 + 2.2 * f, 0.07 + 0.04 * f); }
   }
 
   /** Clear distance from the pivot along the view, stopped by trunks, giants and ground. */
@@ -256,26 +300,38 @@ export class Game {
 
   private follow(dt: number, aiming: boolean) {
     const m = this.mover, i = this.input, riding = m.on?.moving;
-    this.zoom = lerp(this.zoom, aiming ? 1 : 0, ease(13, dt));
+    // two levels: wide for a snap shot, then slowly closer as a heavy draw deepens
+    const to = this.bow.up ? lerp(TUNE.wide, 1, this.bow.heavy) : aiming ? TUNE.wide : this.bow.since < this.zoomHold ? this.zoomKeep : 0;
+    this.zoom = lerp(this.zoom, to, ease(to > this.zoom ? 13 : 6, dt));
+    i.lookK = lerp(1, TUNE.aimLook, this.zoom);
+    this.kick *= Math.exp(-dt * 13);
     const sy = Math.sin(i.yaw), cy = Math.cos(i.yaw), cp = Math.cos(i.pitch);
     const f = b.set(sy * cp, Math.sin(i.pitch), cy * cp).clone();
     piv.set(m.pos.x, m.pos.y + lerp(1.62, 1.6, this.zoom), m.pos.z);
     if (this.look.distanceTo(piv) > 12) this.look.copy(piv);
     this.look.x = lerp(this.look.x, piv.x, ease(26, dt)); this.look.z = lerp(this.look.z, piv.z, ease(26, dt));
     this.look.y = lerp(this.look.y, piv.y, ease(m.mode === 'ground' ? 14 : 20, dt));
-    const side = lerp(0.35, 0.8, this.zoom);
+    // the shoulder the view sits over never shifts: a sideways slide while drawing would drag the crosshair off its mark
+    const side = 0.58;
     const p = piv.copy(this.look).add(a.set(-cy * side, 0, sy * side));
-    const want = lerp(riding ? 7.2 : m.mode === 'climb' ? 5.8 : 5 + smooth(7, 12, m.speed) * 0.8, 2.7, this.zoom);
-    const free = this.clear(p, b.copy(f).negate(), want);
+    const want = lerp(riding ? 7.2 : m.mode === 'climb' ? 5.8 : 5 + smooth(7, 12, m.speed) * 0.8, 2.7, this.zoom) + this.kick * 0.07;
+    let free = this.clear(p, b.copy(f).negate(), want);
+    // looking steeply up, come in closer rather than go under the ground
+    for (let d = 1; d <= free; d += 0.25) { a.copy(p).addScaledVector(f, -d); if (a.y < height(a.x, a.z) + 0.2) { free = Math.max(1.7, d - 0.25); break; } }
     this.dist = free < this.dist ? lerp(this.dist, free, ease(30, dt)) : lerp(this.dist, free, ease(5, dt));
     this.camera.position.copy(p).addScaledVector(f, -this.dist);
     this.shake = Math.max(0, this.shake - dt * 1.6);
     const k = this.shake * this.shake * 0.7;
     this.camera.position.x += Math.sin(this.time * 71) * k; this.camera.position.y += Math.sin(this.time * 93) * k;
-    this.camera.position.y = Math.max(this.camera.position.y, height(this.camera.position.x, this.camera.position.z) + 0.25);
+    // on a slope the view rides up over the grass instead of sinking into it
+    const low = height(this.camera.position.x, this.camera.position.z) - this.camera.position.y;
+    this.lift = lerp(this.lift, Math.max(0, low + 0.95), ease(low + 0.95 > this.lift ? 16 : 5, dt));
+    this.camera.position.y = Math.max(this.camera.position.y + this.lift, this.camera.position.y + low + 0.5);
     this.camera.lookAt(a.copy(this.camera.position).add(f));
-    const fov = lerp(66 + smooth(7, 15, m.vel.length()) * 9, 46, this.zoom);
-    if (Math.abs(fov - this.camera.fov) > 0.02) { this.camera.fov = lerp(this.camera.fov, fov, ease(8, dt)); this.camera.updateProjectionMatrix(); }
+    const fov = lerp(66 + smooth(7, 15, m.vel.length()) * 9, TUNE.fov, this.zoom);
+    this.fovNow = lerp(this.fovNow, fov, ease(8, dt));
+    const shown = this.fovNow + this.kick * 1.5;
+    if (Math.abs(shown - this.camera.fov) > 0.02) { this.camera.fov = shown; this.camera.updateProjectionMatrix(); }
     this.elf.root.visible = this.dist > 0.7;
   }
 

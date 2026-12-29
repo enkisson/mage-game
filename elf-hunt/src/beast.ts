@@ -23,7 +23,7 @@ const above = (v: number) => (v > 0 ? (v * v * 1.3) / (v + 0.3) : 0);
 const gateQ1 = new Quaternion(), gateQ2 = new Quaternion();
 export interface Leg {
   front: boolean; side: number; foot: Vector3; from: Vector3; swing: number; lift: number; braced: boolean; high: number; phase: number; last: number; load: number;
-  upper: Solid; lower: Solid; knot: Vector3; hits: number; down: number;
+  upper: Solid; lower: Solid; knot: Vector3; hits: number; harm: number; down: number;
   /** Extra weight of this leg: the one that is a tree trunk lands hard. */
   heavy: number;
   /** Its turn in the walk has come (`due`), and it is far enough back to take it (`owed`). */
@@ -197,7 +197,7 @@ export class Beast {
       if (trunk) TOES.forEach((t, i) => more.push(part('beast', ('toe' + i) as BoneName, t.a.clone().setY(0.4), 0.36, t.b.clone().setY(0.1), 0.16)));
       for (const s of more) s.leads = this.spine;
       const rest = front ? J.hoofF : J.hoofH;
-      const leg: Leg = { front, side, foot: new Vector3(), from: new Vector3(), swing: -1, lift: 0, braced: false, high: 1, phase: 1 - ph, last: 0, load: 1, upper, lower, knot: new Vector3(), hits: 0, down: 0, miss: 0, heavy: trunk ? 1 : 0, land: 0, skid: null, doing: '', mix: 0, toe: [0, 0], fold: [0, 0], off: new Vector3(), offV: new Vector3(), was: new Vector3(), v: new Vector3() };
+      const leg: Leg = { front, side, foot: new Vector3(), from: new Vector3(), swing: -1, lift: 0, braced: false, high: 1, phase: 1 - ph, last: 0, load: 1, upper, lower, knot: new Vector3(), hits: 0, harm: 0, down: 0, miss: 0, heavy: trunk ? 1 : 0, land: 0, skid: null, doing: '', mix: 0, toe: [0, 0], fold: [0, 0], off: new Vector3(), offV: new Vector3(), was: new Vector3(), v: new Vector3() };
       this.flat(rest.x * side, rest.z, leg.foot);
       leg.foot.y = height(leg.foot.x, leg.foot.z);
       leg.last = (this.gait + leg.phase) % 1;
@@ -234,13 +234,15 @@ export class Beast {
   }
 
   /** An arrow in the knee: two bring that end down. */
-  strike(leg: Leg) {
+  strike(leg: Leg, force = 1) {
     if (leg.down > 0) return false;
-    leg.hits++;
+    // a full draw counts for one; a snap shot for about a third of that
+    leg.harm += force;
+    leg.hits = leg.harm >= 0.99 ? 1 : 0;
     this.alarm = 7;
-    this.jolt(q.set(leg.side, 0, leg.front ? 1 : -1), 1.2);
-    if (leg.hits < 2) { this.voices.push('huff'); return false; }
-    leg.hits = 0; leg.down = DOWN; this.lame = leg.side; this.ouch = 0; this.hurt = leg; this.voices.push('huff');
+    this.jolt(q.set(leg.side, 0, leg.front ? 1 : -1), 1.2 * Math.min(1.3, 0.3 + force * 0.7));
+    if (leg.harm < 1.99) { this.voices.push('huff'); return false; }
+    leg.hits = 0; leg.harm = 0; leg.down = DOWN; this.lame = leg.side; this.ouch = 0; this.hurt = leg; this.voices.push('huff');
     return true;
   }
   /** A blow anywhere: the body gives, then recovers. `from` points to where it came from. */

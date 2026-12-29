@@ -32,3 +32,8 @@ Answers from the player who the game is for, 29 December 2026. These win over an
 | Proving ground | A small forest range first, then the Elderhorn fighting back |
 | First | One perfect shot |
 | Would ruin it | Floaty weak shots, stiff controls, menus in a fight, monsters that soak up arrows |
+
+## Settled after the research
+
+- **Changing arrows:** the mouse wheel and the number keys. Right-click only lowers the bow without shooting. (Your words: "yes mouse number keys change arrows".)
+- **Elements:** my suggestion stands until you say otherwise. The right bow makes a fight about a third faster, the wrong one about a third slower, and no monster is immune.
