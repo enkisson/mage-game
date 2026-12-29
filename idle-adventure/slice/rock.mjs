@@ -17,18 +17,23 @@ const cells = (x, z, S, rot, seed, f) => { const c = Math.cos(rot), s = Math.sin
   const e = (d2 - d1) * S * S / (2 * Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) + 1e-6), w = .5 + .5 * ss(0, .22, e); return mix(f(p2), f(p1), w); };
 const inPoly = (P, x, z) => { let d = 1e9, inside = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [ax, az] = P[j], [bx, bz] = P[i], ex = bx - ax, ez = bz - az, t = clamp(((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez)); d = Math.min(d, Math.hypot(x - ax - ex * t, z - az - ez * t)); if ((az > z) !== (bz > z) && x < ax + (z - az) / ez * ex) inside = !inside; } return inside ? -d : d; };
 const edge = (x, z) => ss(0, 4, Math.min(x - REGION.x0, REGION.x1 - x, z - REGION.z0, REGION.z1 - z));
-const T1 = (x, z) => cells(x, z, 5, .35, 1, p => h(p[0], p[1]) + (p[2] - .5) * 2.6 * ss(.2, .7, slope(p[0], p[1])));
-const T2 = (x, z) => cells(x, z, 1.9, -.5, 2, p => p[2] < .62 ? T1(p[0], p[1]) + (hash2(p[0] * 3.1, p[1] * 1.7, 4) - .5) * .9 : T1(x, z));
-const top = (x, z) => { const g = h(x, z), m = ss(.3, .75, slope(x, z)) * (1 - ss(.04, .3, keep(x, z))) * edge(x, z); let t = m > 0 ? mix(g, T2(x, z), m) : g;
-  for (const p of PADS) { const d = Math.hypot(x - p.x, z - p.z); t = mix(t, p.y, 1 - ss(p.r, p.r + .5, d + (hash2(Math.floor(x * 1.3), Math.floor(z * 1.3), 7) - .5) * .5)); }
-  for (const c of CHASMS) { const d = inPoly(c.poly, x, z) + (cells(x, z, 2.3, .9, 6, p => p[2]) - .5) * 1.1, f = c.floor(x, z) + (cells(x, z, 2.1, .2, 8, p => p[2]) - .5) * 1.6; if (f < t) t = mix(t, f, 1 - ss(-.12, .12, d)); } return t; };
+// columns: every scattered point owns a column of rock with a nearly flat top, rounded shoulders and a deep joint to its neighbours
+const chasmAt = (x, z) => { for (const c of CHASMS) if (inPoly(c.poly, x, z) < 0) return c; return null; }, zone = (x, z) => { let d = 1e9; for (const c of CHASMS) d = Math.min(d, inPoly(c.poly, x, z)); return 1 - ss(-.5, 1.6, d); };
+const colTop = p => { const c = chasmAt(p[0], p[1]); return c ? c.floor(p[0], p[1]) + (p[2] - .5) * 3 : h(p[0], p[1]) + (p[2] - .5) * 2.4 * ss(.2, .7, slope(p[0], p[1])); };
+const col = (x, z, S = 3.5, rot = .35, seed = 1) => { const c = Math.cos(rot), s = Math.sin(rot), u = (x * c + z * s) / S, v = (-x * s + z * c) / S, i0 = Math.floor(u), j0 = Math.floor(v); let d1 = 1e9, d2 = 1e9, p1 = null, p2 = null; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const i = i0 + a, j = j0 + b, px = i + .12 + .76 * hash2(i, j, seed), pz = j + .12 + .76 * hash2(i, j, seed + 9), d = (px - u) ** 2 + (pz - v) ** 2, P = [(px * c - pz * s) * S, (px * s + pz * c) * S, hash2(i, j, seed + 5)]; if (d < d1) { d2 = d1; p2 = p1; d1 = d; p1 = P; } else if (d < d2) { d2 = d; p2 = P; } }
+  return { e: (d2 - d1) * S * S / (2 * Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) + 1e-6), p1, p2 }; };
+const mixAt = (x, z) => Math.max(ss(.3, .75, slope(x, z)) * (1 - ss(.04, .3, keep(x, z))), zone(x, z)) * edge(x, z);
+const top = (x, z) => { const g = h(x, z), m = mixAt(x, z); let t = g; if (m > 0) { const { e, p1, p2 } = col(x, z), t1 = colTop(p1), t2 = colTop(p2); let c = mix(t2, t1, .5 + .5 * ss(0, .2, e)); c -= 2.4 * (1 - ss(.02, .3, e)) + .32 * (1 - ss(0, 1.2, e)); const w = col(x, z, 1.3, -.5, 3); c -= (.35 * (1 - ss(0, .16, w.e)) + (w.p1[2] - .5) * .3) * ss(.3, .9, e); t = mix(g, c, m); }
+  for (const p of PADS) { const d = Math.hypot(x - p.x, z - p.z); t = mix(t, p.y, 1 - ss(p.r, p.r + .5, d + (hash2(Math.floor(x * 1.3), Math.floor(z * 1.3), 7) - .5) * .5)); } return t; };
 
 // ---------- the solid, cell by cell: below zero is rock
 const V = REGION.v, nx = Math.round((REGION.x1 - REGION.x0) / V) + 1, ny = Math.round((REGION.y1 - REGION.y0) / V) + 1, nz = Math.round((REGION.z1 - REGION.z0) / V) + 1, D = new Float32Array(nx * ny * nz), TOP = new Float32Array(nx * nz), at = (i, j, k) => (k * ny + j) * nx + i;
 console.log('cells', nx, ny, nz, (nx * ny * nz / 1e6).toFixed(1) + ' M');
-const block = (x, y, z) => { let s = 0; for (const [S, sy, a, rot, tilt] of [[3.1, 1.7, .95, .4, .1], [1.35, .9, .4, -.3, -.12], [.6, .5, .14, .8, .05]]) { const c = Math.cos(rot), q = Math.sin(rot), u = (x * c + z * q) / S, w = (-x * q + z * c) / S, v = (y + u * tilt * S) / (S * sy); s += (hash3(Math.floor(u), Math.floor(v), Math.floor(w)) - .5) * a; } return s; };
-for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) { const x = REGION.x0 + i * V, z = REGION.z0 + k * V, t = top(x, z), e = .12, gx = (top(x + e, z) - top(x - e, z)) / (2 * e), gz = (top(x, z + e) - top(x, z - e)) / (2 * e), g = Math.hypot(gx, gz), inv = 1 / Math.sqrt(1 + Math.min(g * g, 400)), wall = ss(1, 3, g) * edge(x, z); TOP[k * nx + i] = t;
-  for (let j = 0; j < ny; j++) { const y = REGION.y0 + j * V; let d = (y - t) * inv; if (Math.abs(d) < 1.6 && wall > 0) d -= block(x, y, z) * wall * ss(.25, 1.3, t - y + .5 * (1 - inv)); D[at(i, j, k)] = d; } }
+// each column is a stack of blocks: every layer sits a little in or out, with a crack between layers
+const stack = (id, y) => { const th = 1.5 + 2 * hash2(id * 913, 3), ph = hash2(id * 517, 5) * th, q = (y + ph) / th, L = Math.floor(q), f = q - L, cd = Math.min(f, 1 - f) * th; return (hash2(id * 733 + L * 17.3, L) - .5) * .85 - .3 * (1 - ss(0, .16, cd)); };
+const fine = (x, y, z) => { let s = 0; for (const [S, a] of [[.8, .16], [.37, .07]]) s += (hash3(Math.floor(x / S + y * .13), Math.floor(y / (S * .7)), Math.floor(z / S - y * .11)) - .5) * a; return s; };
+for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) { const x = REGION.x0 + i * V, z = REGION.z0 + k * V, t = top(x, z), e = .12, gx = (top(x + e, z) - top(x - e, z)) / (2 * e), gz = (top(x, z + e) - top(x, z - e)) / (2 * e), g = Math.hypot(gx, gz), inv = 1 / Math.sqrt(1 + Math.min(g * g, 400)), wall = ss(1, 3, g) * mixAt(x, z), id = wall > 0 ? col(x, z).p1[2] : 0; TOP[k * nx + i] = t;
+  for (let j = 0; j < ny; j++) { const y = REGION.y0 + j * V; let d = (y - t) * inv; if (Math.abs(d) < 1.6 && wall > 0) d -= (stack(id, y) + fine(x, y, z)) * wall * ss(.25, 1.3, t - y + .5 * (1 - inv)); D[at(i, j, k)] = d; } }
 
 // ---------- its skin: one point in every cell the surface passes through, joined to its neighbours
 const vid = new Int32Array(nx * ny * nz).fill(-1), pos = [], quads = [];
@@ -46,7 +51,7 @@ const nv = pos.length / 3, nor = new Float32Array(nv * 3), ao = new Uint8Array(n
 for (let v = 0; v < nv; v++) { const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2], e = V * .7; let gx = dAt(x + e, y, z) - dAt(x - e, y, z), gy = dAt(x, y + e, z) - dAt(x, y - e, z), gz = dAt(x, y, z + e) - dAt(x, y, z - e); const l = Math.hypot(gx, gy, gz) || 1; gx /= l; gy /= l; gz /= l; nor.set([gx, gy, gz], v * 3);
   let near = 0; for (const r of [.35, .8, 1.6]) near += clamp(dAt(x + gx * r, y + gy * r, z + gz * r) / r); near /= 3;
   let skyv = 0, wsum = 0; for (const d of DIRS) { const w = Math.max(.15, d[0] * gx + d[1] * gy + d[2] * gz + .4); let free = 1; for (const r of [1, 2.2, 4, 7, 11, 16]) if (dAt(x + gx * .4 + d[0] * r, y + gy * .4 + d[1] * r, z + gz * .4 + d[2] * r) < 0) { free = 0; break; } skyv += free * w; wsum += w; }
-  ao[v * 2] = Math.round(clamp(near * 1.15) * 255); ao[v * 2 + 1] = Math.round(skyv / wsum * 255); }
+  ao[v * 2] = Math.round(clamp(near * 1.15) * 255); ao[v * 2 + 1] = Math.round(skyv / wsum * (1 - .94 * zone(x, z) * ss(-9.8, -15.5, y)) * 255); }
 // write: counts, the region, points as 16 bit steps, normals, openness, corners, then the tops for walking
 const q16 = new Uint16Array(nv * 3), size = [REGION.x1 - REGION.x0, REGION.y1 - REGION.y0, REGION.z1 - REGION.z0], org = [REGION.x0, REGION.y0, REGION.z0]; for (let i = 0; i < nv * 3; i++) q16[i] = Math.round(clamp((pos[i] - org[i % 3]) / size[i % 3]) * 65535);
 const n8 = Int8Array.from(nor, v => Math.round(v * 127)), top16 = Uint16Array.from(TOP, v => Math.round(clamp((v - REGION.y0) / size[1]) * 65535)), head = new Float32Array([nv, idx.length, nx, nz, ...org, ...size, V]);
