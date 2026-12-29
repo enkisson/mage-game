@@ -9,7 +9,7 @@ import { arrowMesh } from './arrows';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const Y = V(0, 1, 0);
-const COL = { leather: '#4b3626', cape: '#3b4a3c', wood: '#a8773f' };
+const COL = { leather: '#45382b', cape: '#3a5335', wood: '#7a5a38' };
 const mat = (c: string, o: THREE.MeshLambertMaterialParameters = {}) => new THREE.MeshLambertMaterial({ color: c, ...o });
 
 const d = V(), m1 = V(), m2 = V(), m3 = V(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), E = new THREE.Euler();
@@ -368,12 +368,12 @@ export class Elf {
     const at = (b: BoneName, x: number, y: number, z: number, o: THREE.Vector3) => o.set(x, y, z).applyMatrix4(this.L[I[b]]).applyMatrix4(W);
     const body = at('chest', 0, 1.36, -0.01, V()), hips = at('pelvis', 0, 0.94, -0.02, V()), back = at('chest', 0, 1.4, -1, V()).sub(at('chest', 0, 1.4, 0, V()));
     const reset = this.cp[0].distanceTo(body) > 4;
-    const segY = 0.135, wind = m1.set(Math.sin(time * 1.3) * 1.2, 0, Math.cos(time) * 0.9);
+    const segY = 0.07, wind = m1.set(Math.sin(time * 1.3) * 1.2, 0, Math.cos(time) * 0.9);
     for (let i = 0; i < COLS * ROWS; i++) {
       const u = (i % COLS) / (COLS - 1) - 0.5, r = Math.floor(i / COLS), p = this.cp[i], q = this.cq[i];
       if (r === 0 || reset) {
         // pinned along the shoulders, and falling behind them
-        at('chest', -u * 0.4, 1.5 - Math.abs(u) * 0.1 - r * segY, -0.08 + Math.abs(u) * 0.12 - r * 0.02, p);
+        at('chest', -u * 0.42, 1.44 - Math.abs(u) * 0.08 - r * segY, -0.135 + Math.abs(u) * 0.14 - r * 0.012, p);
         if (reset || r === 0) q.copy(p);
         continue;
       }
