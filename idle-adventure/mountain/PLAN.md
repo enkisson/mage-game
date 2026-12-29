@@ -24,6 +24,8 @@ The world is solid; the picture is projected onto it from the place it was taken
 - `solid.js`: ground, pieces, trees and the projection. `main.js`: page, view, fire, mist, hero. `scenes.js`: water, fires, mist and route in picture points.
 - `zeus.js`: Zeus as one smooth body made of soft shapes. `people.js`: guards. `greens.js`: trees, bushes, rocks. Places of the guards and the route: `scenes.js`; the hero's height always comes from `surface()` in `solid.js`.
 - `tiles.jpg`: rock, wall stone, planks, grass, roof tiles, marble slabs, yard ground, floor stones, two kinds of cliff rock (Poly Haven, CC0). `tiles.py TEXDIR` makes it from the downloaded color maps.
+- `hero.js`: the hero, a small jointed figure (linen tunic, blue cloak, bare head, spear) posed by rules: run, sneak, stairs, bridge, climb, swing, leap, dive, fight. Steps follow the distance covered; a soft shadow sits under his feet.
+- `far.js`: land of our own beyond the picture, behind and to the right: hills, cheap far trees, peaks in haze, and a real sky. It shows as soon as the view is lifted; the exact original view still shows the painting.
 - Where the picture is no good for the ground (painted in under buildings and trees, or stretched over a cliff or hillside it only grazes), the page keeps the picture's color and draws rock or grass of its own. Cliff or meadow is decided by the broad shape of the land (`wide`), not by single slivers.
 
 Making a picture into a scene (DIR is a private folder, models: Depth Anything ViT-B and LaMa as ONNX):
@@ -37,6 +39,6 @@ Making a picture into a scene (DIR is a private folder, models: Depth Anything V
 ## Steps
 1. [x] Picture 8 as a rough model with the whole route.
 2. [x] Solid models of the ground, towers, walls, plank, crane, bridges, temples and Zeus. The view tilts from the picture's own angle up to about 35 degrees above it.
-   Refined: plank at Zeus, sculpted Zeus, own guards, trees, streams, shadows, closed upper fort, route on real ground. Blurred rock under the buildings and the stretched cliff by the big fall now get real rock detail. Still rough: the hero is a stand-in; the hillside left of the forts is plain.
+   Refined: plank at Zeus, sculpted Zeus, own guards, trees, streams, shadows, closed upper fort, route on real ground. Blurred rock under the buildings and the stretched cliff by the big fall now get real rock detail. The hero is a real figure with a pose for every move; the right side and the back now have land, trees, mountains and sky. Still rough: hands and feet do not yet grip real holds (rings, crane, ledges); guards do not react or burst into coins; the left edge between painted valley and land is a band of mist.
 3. [ ] The other pictures as earlier stages, and the pieces that small upgrades add.
 4. [ ] Hero and guards with real moves, then tier 30.
