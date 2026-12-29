@@ -23,19 +23,20 @@ The world is solid; the picture is projected onto it from the place it was taken
 - `kit.js`: building pieces (tower, wall, stairs, bridge, scaffold, temple, tent ...). `fort.js`: picture 8 made of them, every number read off the picture.
 - `solid.js`: ground, pieces, trees and the projection. `main.js`: page, view, fire, mist, hero. `scenes.js`: water, fires, mist and route in picture points.
 - `zeus.js`: Zeus as one smooth body made of soft shapes. `people.js`: guards. `greens.js`: trees, bushes, rocks. Places of the guards and the route: `scenes.js`; the hero's height always comes from `surface()` in `solid.js`.
-- `tiles.jpg`: rock, wall stone, planks, grass, roof tiles, marble slabs, yard ground, floor stones (Poly Haven, CC0).
+- `tiles.jpg`: rock, wall stone, planks, grass, roof tiles, marble slabs, yard ground, floor stones, two kinds of cliff rock (Poly Haven, CC0). `tiles.py TEXDIR` makes it from the downloaded color maps.
+- Where the picture is no good for the ground (painted in under buildings and trees, or stretched over a cliff or hillside it only grazes), the page keeps the picture's color and draws rock or grass of its own. Cliff or meadow is decided by the broad shape of the land (`wide`), not by single slivers.
 
 Making a picture into a scene (DIR is a private folder, models: Depth Anything ViT-B and LaMa as ONNX):
 1. `relief.py PICTURE DEPTH.onnx DIR p8` reads how near everything is.
 2. `trees.py DIR p8 LAMA.onnx` lifts single trees out (`p8-clean.jpg`), then `people.py DIR p8 LAMA.onnx` paints out soldiers, flags and the old plank (once, on a fresh p8-clean.jpg), then `relief.py DIR/p8-clean.jpg DEPTH.onnx DIR p8c`.
 3. `mask.mjs DIR` draws where the solid pieces are. Again after every change to `fort.js`.
 4. `bare.py DIR p8 LAMA.onnx DIR/mask.png` paints the buildings out: the ground's own picture, and the base for early tiers.
-5. `ground.py DIR p8 DIR/mask.png` makes the height map and the far background.
+5. `ground.py DIR p8 DIR/mask.png` makes the height map, the far background, and `p8-fill.png` (where the ground's picture is a guess).
 6. `build.mjs DIR OUT.html` packs the page.
 
 ## Steps
 1. [x] Picture 8 as a rough model with the whole route.
 2. [x] Solid models of the ground, towers, walls, plank, crane, bridges, temples and Zeus. The view tilts from the picture's own angle up to about 35 degrees above it.
-   Refined: plank at Zeus, sculpted Zeus, own guards, trees, streams, shadows, closed upper fort, route on real ground. Still rough: some blurred rock behind the right-hand stairs, stretched rock on the right cliff.
+   Refined: plank at Zeus, sculpted Zeus, own guards, trees, streams, shadows, closed upper fort, route on real ground. Blurred rock under the buildings and the stretched cliff by the big fall now get real rock detail. Still rough: the hero is a stand-in; the hillside left of the forts is plain.
 3. [ ] The other pictures as earlier stages, and the pieces that small upgrades add.
 4. [ ] Hero and guards with real moves, then tier 30.

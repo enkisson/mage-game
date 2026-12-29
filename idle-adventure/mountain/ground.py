@@ -51,6 +51,10 @@ a = np.zeros((NZ, NX), 'u1'); cv2.fillPoly(a, [np.array([[round((p - X0) / CELL)
 color = spread(rgb, seen & (rgb.sum(-1) > 0)); np.clip((full - LOW) * 256, 0, 65535).astype('<u2').tofile(f'{D}/{NAME}-ground.bin'); cv2.imwrite(f'{D}/{NAME}-ground.jpg', np.clip(color, 0, 255).astype('u1'), [1, 90]); print(NX, NZ, 'seen', round(float(seen.mean()), 3), 'height', full.min(), full.max())
 g = np.gradient(full, CELL); sh = np.clip(.75 - .35 * g[1] + .35 * g[0], .15, 1.3)[..., None]; cv2.imwrite(f'{D}/ground-view.jpg', np.hstack([np.clip(color * sh, 0, 255), np.clip(cv2.applyColorMap(np.clip((full + 45) * 3.2, 0, 255).astype('u1'), 2) * sh, 0, 255)]).astype('u1').repeat(3, 0).repeat(3, 1))
 
+# where the ground's picture is only a guess: under and around the buildings, and where trees and people were painted out (blue, for the page)
+fm = cv2.dilate((cv2.resize(cv2.imread(MASK, 0), (1000, 562), interpolation=cv2.INTER_AREA) > 40).astype('u1') * 255, np.ones((13, 13), 'u1')); tm = cv2.dilate((cv2.resize(cv2.imread(f'{D}/{NAME}-treemask.png', 0), (1000, 562), interpolation=cv2.INTER_AREA) > 40).astype('u1') * 255, np.ones((5, 5), 'u1'))
+fo = np.zeros((281, 500, 3), 'u1'); fo[..., 0] = cv2.resize(cv2.GaussianBlur(np.maximum(fm, tm), (0, 0), 3), (500, 281), interpolation=cv2.INTER_AREA); cv2.imwrite(f'{D}/{NAME}-fill.png', fo)
+
 # what lies far away, with everything near taken out and its surroundings run on behind it
 ex = cv2.dilate(((near > lim) | (odd > 0) | (cv2.resize(cv2.imread(MASK, 0), G, interpolation=cv2.INTER_AREA) > 10)).astype('u1'), np.ones((7, 7), 'u1')); small = cv2.resize(img, G, interpolation=cv2.INTER_AREA).astype('f4')
 def run_on(v, hide):
