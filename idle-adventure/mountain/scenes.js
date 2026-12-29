@@ -1,0 +1,16 @@
+// What each picture holds. All places are in picture points: 2000 wide, 1125 high.
+// route: [x, y, how he gets there, what to say about it, nearness (height of a person in points) where the picture hides the place]
+export const SCENES = [
+  { name: 'p8', horizon: 400,
+    falls: [[[1640, 432], [1765, 425], [1738, 640], [1705, 860], [1550, 860], [1592, 640], [1622, 520]], [[1277, 470], [1326, 470], [1338, 620], [1350, 770], [1290, 775], [1284, 600]], [[1206, 282], [1262, 282], [1278, 350], [1288, 425], [1258, 440], [1236, 380]]],
+    pool: [[1385, 905], [1560, 880], [1690, 890], [1640, 965], [1520, 1010], [1420, 1080], [1390, 1125], [1215, 1125], [1310, 1010], [1395, 960]],
+    fires: [[763, 489, 1], [1456, 268, 2.2], [1663, 246, 2.6], [1522, 167, 1.6], [797, 773, 1.2], [886, 776, 1.2], [1087, 431, .8], [572, 697, .7], [521, 997, 1], [574, 1004, 1]],
+    mist: [[1590, 880, 26, .5], [1330, 800, 18, .4], [1450, 850, 24, .35], [470, 430, 60, .3], [1000, 130, 220, .3], [700, 150, 220, .25], [1270, 440, 16, .3]],
+    route: [[330, 1125], [395, 1112, 'run', 'Slips in along the road'], [480, 1070, 'run'], [555, 1018, 'run'], [570, 985, 'run', 'Through the front gate'], [615, 915, 'hidden', '', 27], [672, 868, 'hidden', '', 26],
+      [735, 880, 'sneak', 'Sneaks between the tents'], [715, 835, 'sneak'], [674, 818, 'sneak'], [610, 768, 'stairs', 'Up the first stairs'], [552, 724, 'stairs'], [560, 712, 'fight', 'Takes out the lookout'], [585, 712, 'run'], [645, 680, 'run', 'Up the narrow ledge'], [700, 655, 'run'], [768, 655, 'run'],
+      [810, 670, 'bridge', 'Across the lower rope bridge'], [860, 680, 'bridge'], [932, 676, 'bridge'], [965, 676, 'fight', 'Two guards at the far end'], [1005, 672, 'run'], [1070, 645, 'run'], [1130, 608, 'run', 'Up the cliff path'], [1112, 598, 'stairs'], [1062, 556, 'stairs', 'Doubles back up the stairs'], [1012, 530, 'run', 'Out onto the tower'],
+      [975, 536, 'run'], [952, 588, 'swing', 'Leaps to the hanging logs', 25], [915, 584, 'swing', '', 25], [880, 560, 'swing', 'Swings on the rings', 25], [818, 526, 'swing'], [770, 516, 'run'], [745, 512, 'stairs', 'Up to the big fort'], [670, 456, 'stairs'], [715, 452, 'sneak', 'Creeps along the foot of the wall'], [752, 424, 'sneak'],
+      [768, 362, 'climb', 'Climbs the wall', 23.5], [840, 352, 'sneak', 'Along the top of the wall', 23], [935, 350, 'sneak', '', 23], [1040, 346, 'sneak', '', 23], [1085, 346, 'duel', 'Duel with the captain', 23], [1150, 347, 'run', '', 23], [1210, 352, 'run', 'Out on the broken beam', 22.5], [1256, 360, 'run', '', 22],
+      [1292, 405, 'swing', 'Swings on the crane', 21.5], [1372, 418, 'swing', '', 21], [1448, 418, 'run', 'Lands on the ledge'], [1446, 360, 'climb', 'Climbs to the temple', 20.5], [1490, 340, 'run'], [1518, 306, 'stairs', 'Up the steps to Zeus'], [1560, 284, 'run', 'At the feet of Zeus', 19.5], [1604, 294, 'run', '', 19.6], [1645, 372, 'leap', 'Down over the rocks', 20], [1700, 402, 'run', 'Across the top of the falls', 20.5], [1790, 402, 'leap', '', 23],
+      [1850, 480, 'climb', 'Down the far cliff', 27], [1862, 610, 'climb', '', 34], [1850, 700, 'climb', '', 42], [1815, 730, 'run', 'The plank', 47], [1668, 728, 'run', '', 46], [1610, 690, 'leap', 'The big dive', 44], [1560, 905, 'dive', '', 34]] },
+];
