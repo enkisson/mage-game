@@ -22,7 +22,7 @@ scene.fog = new THREE.FogExp2(HAZE, .0034);
 const sun = new THREE.DirectionalLight(new THREE.Color(1, .8, .54), 7.4), C0 = new V3(-9, -8, -113); sun.position.copy(C0).addScaledVector(SUN, 150); sun.target.position.copy(C0); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, { left: -52, right: 52, top: 46, bottom: -46, near: 20, far: 300 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .06; sun.shadow.radius = 2.2; scene.add(sun, sun.target);
 
 // ---------- the world
-const land = terrain(H, TEX, ROCK), world = fort(1); world.kit.bridge(DEEP.a, DEEP.b, DEEP.sag, 1.5);
+const land = terrain(H, TEX, ROCK), world = fort(1); { const n = 14, P = i => { const u = i / n; return [DEEP.a[0] + (DEEP.b[0] - DEEP.a[0]) * u, DEEP.a[1] + .9 + (DEEP.b[1] - DEEP.a[1]) * u - 4 * 1.5 * u * (1 - u), DEEP.a[2] + (DEEP.b[2] - DEEP.a[2]) * u]; }; for (let i = 0; i < n; i++) world.kit.beam(P(i), P(i + 1), .09, 2); for (const e of [DEEP.a, DEEP.b]) world.kit.beam([e[0], e[1] - .6, e[2]], [e[0], e[1] + 1.1, e[2]], .26); }
 // a marble landing at the head of the stairs to Zeus: the hero stands here, and without it he stood on air in front of the terrace
 { const h = world.T.hill, o = [h.M[0] - h.f[0] * 8.2 - h.g[0] * 1.7, land.heightAt(46.9, -135.2) - .5, h.M[2] - h.f[2] * 8.2 - h.g[2] * 1.7]; world.kit.block(o, [h.f[0] * 3.8, 0, h.f[2] * 3.8], [0, h.top + .02 - o[1], 0], [h.g[0] * 1.9, 0, h.g[2] * 1.9], 5); }
 // the timber platform on the right cliff: found by looking along the picture's own line of sight, then built out over the gorge on struts

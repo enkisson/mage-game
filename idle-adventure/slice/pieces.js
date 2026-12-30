@@ -27,7 +27,7 @@ export const pieces = (kit, TEX, land) => {
     statue: aged(std({ color: rgb(.62, .53, .395), roughness: .44 }), 'float vein=1.-smoothstep(0.,.05,abs(n3(wP*vec3(.8,.5,.8)+b)-.5)); k*=.76+.26*a+.18*b+.16*c; k*=1.-.12*vein; k*=1.-.42*smoothstep(.45,.8,run)*(1.-max(0.,up)); k=mix(k,k*vec3(.24,.21,.17),smoothstep(.95,.30,vColor.r)); k*=mix(vec3(.84,.88,.84),vec3(1.04,1.02,.98),smoothstep(-.4,.7,up));'),
     throne: aged(std({ color: rgb(.31, .255, .195), roughness: .62 }), 'k*=.70+.34*a+.2*b+.2*c; k*=1.-.45*smoothstep(.45,.8,run)*(1.-max(0.,up)); k=mix(k,k*vec3(.4,.37,.33),smoothstep(.75,.30,vColor.r));'),
     gold: aged(std({ color: rgb(.95, .66, .26), roughness: .34, metalness: .6, emissive: rgb(.16, .095, .02) }), 'k*=.75+.5*c;'), bronze: aged(std({ color: rgb(.20, .15, .11), roughness: .5, metalness: .55 }), 'k=mix(k,vec3(.13,.17,.14),smoothstep(.45,.7,b)*.6);'),
-    step: std(T('steps', { color: rgb(.98, .95, .9) })), dark: std({ color: rgb(.018, .015, .013), roughness: 1 }),
+    step: std(T('steps', { color: rgb(.74, .8, .88) })), dark: std({ color: rgb(.018, .015, .013), roughness: 1 }),
     roof: aged(std(T('roof', { color: rgb(.66, .60, .56) })), 'float g=dot(k,vec3(.33)); k=mix(vec3(g)*vec3(1.25,.98,.8),k,.42); k*=.7+.5*a+.2*b; k=mix(k,vec3(.15,.15,.09),smoothstep(.58,.8,b*.7+c*.3)*.5);'),
     plaster: aged(std({ color: rgb(.56, .47, .36), roughness: 1 }), `k*=.75+.4*a+.2*c; k*=1.-.3*smoothstep(.5,.85,run); ${damp}`),
     red: aged(std({ map: TEX.rope.col, normalMap: TEX.rope.nor || null, normalScale: n2(.35), color: rgb(.52, .11, .075), roughness: .95, side: two }), 'k*=.62+.55*b+.25*c; k=mix(k,vec3(.20,.10,.06),.28*smoothstep(.5,.8,a)); k*=1.-.35*smoothstep(.45,.8,run);'),
