@@ -1,7 +1,7 @@
 // The real slice: the ravine with its two rope bridges as a true model with its own materials, light and shadow.
 // The player's picture is only the blueprint: the ground's heights and the places of all buildings were read off it.
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import { startRun } from './run.js'; import { extras } from './extras.js'; import { figure, GUARD_COLORS } from '../mountain/people.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import { startRun } from './run.js'; import { extras } from './extras.js'; import { guards } from './guards.js';
 import './realkit.js'; import { fort } from '../mountain/fort.js'; import { DEEP } from './shape.js'; import { AREA } from './area.js'; import { terrain } from './terrain.js'; import { pieces } from './pieces.js';
 const $ = id => document.getElementById(id), V3 = THREE.Vector3, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const PW = 2000, PH = 1125, F = 1545, HORIZON = 400, pitch = Math.atan((PH / 2 - HORIZON) / F);
@@ -23,6 +23,8 @@ const sun = new THREE.DirectionalLight(new THREE.Color(1, .88, .7), 4.6), C0 = n
 
 // ---------- the world
 const land = terrain(H, TEX, ROCK), world = fort(1); world.kit.bridge(DEEP.a, DEEP.b, DEEP.sag, 1.5);
+// a marble landing at the head of the stairs to Zeus: the hero stands here, and without it he stood on air in front of the terrace
+{ const h = world.T.hill, o = [h.M[0] - h.f[0] * 8.2 - h.g[0] * 1.7, land.heightAt(46.9, -135.2) - .5, h.M[2] - h.f[2] * 8.2 - h.g[2] * 1.7]; world.kit.block(o, [h.f[0] * 3.8, 0, h.f[2] * 3.8], [0, h.top + .02 - o[1], 0], [h.g[0] * 1.9, 0, h.g[2] * 1.9], 5); }
 const built = pieces(world.kit, TEX, land);
 scene.add(land.mesh, land.rock, built.group);
 const hash = (a, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -40,10 +42,8 @@ const hash = (a, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5
   const spots = []; for (let i = 0; i < 26000 && spots.length < 3200; i++) { const x = -44 + hash(i, 41) * 64, z = -131 + hash(i, 42) * 34, y = land.heightAt(x, z); if (Math.sin(x * .45 + 2) * Math.sin(z * .38 + 1) + hash(i, 43) * 1.1 < .45 || Math.abs(land.heightAt(x + .4, z) - land.heightAt(x - .4, z)) + Math.abs(land.heightAt(x, z + .4) - land.heightAt(x, z - .4)) > .3 || land.open(x, y + .3, z) < .45) continue; spots.push([x, y, z]); }
   const im = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide }), spots.length), o = new THREE.Object3D(); spots.forEach(([x, y, z], i) => { o.position.set(x, y - .02, z); o.rotation.set(0, hash(i, 44) * 6.28, 0); o.scale.setScalar(.8 + hash(i, 45) * 1.3); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); im.receiveShadow = true; im.frustumCulled = false; scene.add(im); }
 
-// ---------- guards: small soldiers standing watch (still the simple figure; they are redone with the hero)
-{ const k = figure(), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(k.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(k.nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(k.mat.flatMap(m => GUARD_COLORS[m % 20].map(c => c ** 2.2 * .75)), 3));
-  const U0 = world.T.hang, L0 = world.T.span, at = [[L0.b[0] + 1.6, L0.b[2] + .5, 2.2], [L0.b[0] + 2.5, L0.b[2] - .3, -1.2], [U0.b[0] - 2.6, U0.b[2] + .4, 1.4], [L0.a[0] - 2.4, L0.a[2] + .3, 1], [U0.a[0] + 2.4, U0.a[2] + .2, -1.5], [DEEP.b[0] + 1.6, DEEP.b[2], -1.6]];
-  const im = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7, side: THREE.DoubleSide }), at.length), o = new THREE.Object3D(); at.forEach(([x, z, f], i) => { o.position.set(x, land.heightAt(x, z), z); o.rotation.set(0, f, 0); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; scene.add(im); }
+// ---------- guards: soldiers standing watch
+const watch = guards({ THREE, scene, world, land, DEEP });
 
 // ---------- mist in the chasm and the warm light of torches
 const U = world.T.hang, L = world.T.span, mists = [], flames = [];
@@ -69,7 +69,7 @@ const size = () => { r.setSize(innerWidth, innerHeight, false); look(); }; addEv
 // the picture's own frame, for comparing side by side: px = [x0, y0, x1, y1] in the picture
 const frame = px => { const [x0, y0, x1, y1] = px; cam.position.set(0, 0, 0); cam.rotation.set(-pitch, 0, 0, 'YXZ'); cam.aspect = PW / PH; cam.fov = 2 * Math.atan(PH / 2 / F) * 180 / Math.PI; cam.setViewOffset(PW, PH, x0, y0, x1 - x0, y1 - y0); cam.updateProjectionMatrix(); };
 let clock = 0, held = null; const draw = () => { r.render(scene, cam); };
-const step = dt => { clock += dt; run.step(clock, dt); more.tick(clock, dt); for (const m of mists) { const d = m.userData; m.position.set(d.x + Math.sin(clock * .07 + d.p) * 2.5, d.y + Math.sin(clock * .11 + d.p * 2) * .8, d.z); } for (const f of flames) { const k = .82 + .12 * Math.sin(clock * 11 + f.p) + .08 * Math.sin(clock * 23.7 + f.p * 3); f.li.intensity = 50 * k; f.fl.scale.set(.45 * k, .62 * k, 1); } };
+const step = dt => { clock += dt; run.step(clock, dt); more.tick(clock, dt); watch.tick(clock, dt); for (const m of mists) { const d = m.userData; m.position.set(d.x + Math.sin(clock * .07 + d.p) * 2.5, d.y + Math.sin(clock * .11 + d.p * 2) * .8, d.z); } for (const f of flames) { const k = .82 + .12 * Math.sin(clock * 11 + f.p) + .08 * Math.sin(clock * 23.7 + f.p * 3); f.li.intensity = 50 * k; f.fl.scale.set(.45 * k, .62 * k, 1); } };
 let last = performance.now(); r.setAnimationLoop(now => { const dt = Math.min(.05, (now - last) / 1000); last = now; if (held === null) step(dt); draw(); });
 $('wait').remove();
 window.__s = { run, get clockNow() { return clock; }, r, scene, cam, view, look, frame, sun, land, built, world, THREE, hold: t => { held = t; clock = t; step(0); draw(); }, info: () => [r.info.render.triangles, r.info.render.calls] };
