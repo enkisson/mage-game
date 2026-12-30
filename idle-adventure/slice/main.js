@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import { startR
 import './realkit.js'; import { fort } from '../mountain/fort.js'; import { DEEP } from './shape.js'; import { AREA } from './area.js'; import { terrain } from './terrain.js'; import { pieces } from './pieces.js';
 const $ = id => document.getElementById(id), V3 = THREE.Vector3, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const PW = 2000, PH = 1125, F = 1545, HORIZON = 400, pitch = Math.atan((PH / 2 - HORIZON) / F);
-const r = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' }); r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = .82; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
+const r = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' }); r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = .76; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(2 * Math.atan(PH / 2 / F) * 180 / Math.PI, PW / PH, 2, 1500);
 
 const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -17,9 +17,9 @@ const H = await unpack(PACK.ground), ROCK = await new Response(new Blob([bytes(P
 // ---------- light: one warm sun, the sky all around, haze in the distance
 const SUN = new V3(-.456, .735, .502).normalize(), HAZE = new THREE.Color(.62, .68, .74);
 const sky = (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, '#5d86b8'); g.addColorStop(.36, '#9fbdd8'); g.addColorStop(.5, '#dfe3df'); g.addColorStop(.56, '#8c8672'); g.addColorStop(1, '#4d4a3e'); x.fillStyle = g; x.fillRect(0, 0, 512, 256); const u = (Math.atan2(SUN.z, SUN.x) / (2 * Math.PI) + .5) * 512, v = (1 - (Math.asin(SUN.y) / Math.PI + .5)) * 256, s = x.createRadialGradient(u, v, 0, u, v, 90); s.addColorStop(0, 'rgba(255,238,200,.9)'); s.addColorStop(1, 'rgba(255,238,200,0)'); x.fillStyle = s; x.fillRect(0, 0, 512, 256); const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; return t; })();
-{ const p = new THREE.PMREMGenerator(r); scene.environment = p.fromEquirectangular(sky).texture; scene.environmentIntensity = .42; scene.background = sky; scene.backgroundBlurriness = .2; p.dispose(); }
+{ const p = new THREE.PMREMGenerator(r); scene.environment = p.fromEquirectangular(sky).texture; scene.environmentIntensity = .3; scene.background = sky; scene.backgroundBlurriness = .2; p.dispose(); }
 scene.fog = new THREE.FogExp2(HAZE, .0034);
-const sun = new THREE.DirectionalLight(new THREE.Color(1, .88, .7), 4.6), C0 = new V3(-9, -8, -113); sun.position.copy(C0).addScaledVector(SUN, 150); sun.target.position.copy(C0); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, { left: -52, right: 52, top: 46, bottom: -46, near: 20, far: 300 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .06; sun.shadow.radius = 2.2; scene.add(sun, sun.target);
+const sun = new THREE.DirectionalLight(new THREE.Color(1, .83, .6), 5.6), C0 = new V3(-9, -8, -113); sun.position.copy(C0).addScaledVector(SUN, 150); sun.target.position.copy(C0); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, { left: -52, right: 52, top: 46, bottom: -46, near: 20, far: 300 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .06; sun.shadow.radius = 2.2; scene.add(sun, sun.target);
 
 // ---------- the world
 const land = terrain(H, TEX, ROCK), world = fort(1); world.kit.bridge(DEEP.a, DEEP.b, DEEP.sag, 1.5);
