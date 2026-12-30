@@ -33,12 +33,12 @@ export const terrain = (H, TEX, ROCK) => {
         float big=n3(wP*.07)*.6+n3(wP*.23)*.4, mid=n3(wP*.9), fine=n3(wP*3.7);
         vec3 ra=mix(vec3(.42),tri(cliffA,wP*.175,gW),.6), rb=tri(cliffB,wP*.21+3.,gW), rf=tri(cliffA,wP*.047+5.,gW);
         vec3 rock=mix(ra,rb,.35*smoothstep(.45,.8,big))*mix(vec3(1.),rf/max(vec3(.08),vec3(dot(rf,vec3(.333)))) ,.0)*(.62+.9*dot(rf,vec3(.333)));
-        rock=mix(vec3(dot(rock,vec3(.333))),rock,.5)*vec3(1.,.96,.9)*.98; rock*=mix(vec3(1.06,1.,.92),vec3(.94,.97,1.04),big);  rock*=1.-.22*smoothstep(.55,.9,n3(vec3(wP.x*.4,wP.y*2.6,wP.z*.4)));
+        rock=mix(vec3(dot(rock,vec3(.333))),rock,.5)*vec3(.98,.95,.91)*.8; rock*=mix(vec3(1.06,1.,.92),vec3(.94,.97,1.04),big);  rock*=1.-.22*smoothstep(.55,.9,n3(vec3(wP.x*.4,wP.y*2.6,wP.z*.4)));
         gTop=smoothstep(.62,.86,gN.y+(mid-.5)*.16); gGrass=gTop*smoothstep(.35,.6,vOpen.y)*smoothstep(.42,.62,n3(wP*.19+9.)*.6+mid*.25+fine*.15+(gN.y-.9)*1.2);
         vec3 earth=texture2D(soil,wP.xz*.25).rgb*vec3(.72,.7,.64), turf=texture2D(grass,wP.xz*.5).rgb*mix(vec3(.42,.52,.28),vec3(.62,.62,.34),fine);
         float yard=smoothstep(2.,0.,max(max(-30.-wP.x,wP.x-2.),max(-101.-wP.z,wP.z+87.)))+smoothstep(2.,0.,max(max(-27.-wP.x,wP.x+7.),max(-80.-wP.z,wP.z+68.))); gGrass*=1.-.85*clamp(yard,0.,1.); earth=mix(earth,vec3(.36,.30,.22)*(.8+.4*mid),.6*clamp(yard,0.,1.));
         vec3 top=mix(mix(earth,rock*1.05,max(.6,1.-smoothstep(.3,.6,vOpen.y))),turf,gGrass); diffuseColor.rgb=mix(rock,top,gTop);
-        diffuseColor.rgb*=mix(.3,1.,smoothstep(.1,.9,vOpen.x));`)
+        diffuseColor.rgb*=mix(.16,1.,smoothstep(.12,.95,vOpen.x));`)
       .replace('#include <normal_fragment_maps>', `if(hasN>.5){ vec3 nr=triN(cliffAn,wP*.175,gW,gN), nt=triN(soilN,wP*.25,gW,gN); vec3 wn=normalize(mix(nr,nt,gTop)); normal=normalize((viewMatrix*vec4(wn,0.)).xyz); }`)
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse*=mix(.1,1.,smoothstep(.04,.38,vOpen.y));')
       .replace('#include <aomap_fragment>', `float occ=mix(.16,1.,smoothstep(.05,.85,vOpen.y))*mix(.4,1.,vOpen.x); diffuseColor.rgb*=mix(vec3(.42,.52,.7),vec3(1.),smoothstep(.0,.5,vOpen.y)); reflectedLight.indirectDiffuse*=occ; reflectedLight.indirectSpecular*=occ;`); };
