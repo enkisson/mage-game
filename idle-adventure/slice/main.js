@@ -2,7 +2,7 @@
 // The player's picture is only the blueprint: the ground's heights and the places of all buildings were read off it.
 import * as THREE from 'three';
 import { startRun } from './run.js'; import { extras, torches } from './extras.js'; import { prepare, plant } from './green.js'; import { place } from '../mountain/space.js'; import { GROUND } from './routepath.js'; import { guards } from './guards.js';
-import './realkit.js'; import { fort } from '../mountain/fort.js'; import { DEEP } from './shape.js'; import { AREA } from './area.js'; import { terrain } from './terrain.js'; import { pieces } from './pieces.js';
+import './realkit.js'; import { fort } from '../mountain/fort.js'; import { DEEP } from './shape.js'; import { AREA } from './area.js'; import { terrain } from './terrain.js'; import { pieces } from './pieces.js'; import { boulders } from './boulders.js';
 const $ = id => document.getElementById(id), V3 = THREE.Vector3, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const PW = 2000, PH = 1125, F = 1545, HORIZON = 400, pitch = Math.atan((PH / 2 - HORIZON) / F);
 const r = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' }); r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = .8; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
@@ -26,11 +26,12 @@ const land = terrain(H, TEX, ROCK), world = fort(1); world.kit.bridge(DEEP.a, DE
 // a marble landing at the head of the stairs to Zeus: the hero stands here, and without it he stood on air in front of the terrace
 { const h = world.T.hill, o = [h.M[0] - h.f[0] * 8.2 - h.g[0] * 1.7, land.heightAt(46.9, -135.2) - .5, h.M[2] - h.f[2] * 8.2 - h.g[2] * 1.7]; world.kit.block(o, [h.f[0] * 3.8, 0, h.f[2] * 3.8], [0, h.top + .02 - o[1], 0], [h.g[0] * 1.9, 0, h.g[2] * 1.9], 5); }
 const built = pieces(world.kit, TEX, land);
+const stones = boulders({ THREE, scene, land, world, built });
 scene.add(land.mesh, land.rock, built.group);
 const hash = (a, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 
 // ---------- plants: trees, bushes and grass grown in green.js, each kind drawn many times in one go
-await prepare(PACK.leaf, r, SUN); plant({ scene, land, built, kit: world.kit });
+await prepare(PACK.leaf, r, SUN); plant({ scene, land: { ...land, heightAt: stones.heightAt }, built, kit: world.kit });
 
 // ---------- guards: soldiers standing watch
 const watch = guards({ THREE, scene, world, land, DEEP });
