@@ -25,6 +25,10 @@ const sun = new THREE.DirectionalLight(new THREE.Color(1, .8, .54), 7.4), C0 = n
 const land = terrain(H, TEX, ROCK), world = fort(1); world.kit.bridge(DEEP.a, DEEP.b, DEEP.sag, 1.5);
 // a marble landing at the head of the stairs to Zeus: the hero stands here, and without it he stood on air in front of the terrace
 { const h = world.T.hill, o = [h.M[0] - h.f[0] * 8.2 - h.g[0] * 1.7, land.heightAt(46.9, -135.2) - .5, h.M[2] - h.f[2] * 8.2 - h.g[2] * 1.7]; world.kit.block(o, [h.f[0] * 3.8, 0, h.f[2] * 3.8], [0, h.top + .02 - o[1], 0], [h.g[0] * 1.9, 0, h.g[2] * 1.9], 5); }
+// the timber platform on the right cliff: found by looking along the picture's own line of sight, then built out over the gorge on struts
+{ const d = place(1900, 815, 1), k = 1 / Math.hypot(...d); let p = null; for (let t = 40; t < 215; t += .2) if (d[1] * k * t < land.heightAt(d[0] * k * t, d[2] * k * t)) { p = [d[0] * k * t, 0, d[2] * k * t]; break; }
+  if (p) { p[1] = land.heightAt(p[0], p[2]) + .15; const K = world.kit, L = 9, W = 3.2; K.block([p[0] + 2, p[1], p[2] - W / 2], [-L, 0, 0], [0, .22, 0], [0, 0, W], 2); for (const z of [-W / 2 + .2, W / 2 - .2]) { K.beam([p[0] + 2, p[1], p[2] + z], [p[0] + 2 - L, p[1], p[2] + z], .26); for (const u of [.45, .9]) K.beam([p[0] + 2 - L * u, p[1], p[2] + z], [p[0] + 1 - L * u * .35, p[1] - 4.2 * u - 1, p[2] + z], .24); }
+    for (const u of [.25, .6, .97]) K.beam([p[0] + 2 - L * u, p[1] - .1, p[2] - W / 2], [p[0] + 2 - L * u, p[1] - .1, p[2] + W / 2], .22); } }
 const built = pieces(world.kit, TEX, land);
 const stones = boulders({ THREE, scene, land, world, built });
 scene.add(land.mesh, land.rock, built.group);
