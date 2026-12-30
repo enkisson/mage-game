@@ -33,7 +33,7 @@ export const terrain = (H, TEX, ROCK) => {
         float big=n3(wP*.07)*.6+n3(wP*.23)*.4, mid=n3(wP*.9), fine=n3(wP*3.7);
         vec3 ra=mix(vec3(.42),tri(cliffA,wP*.175,gW),.6), rb=tri(cliffB,wP*.21+3.,gW), rf=tri(cliffA,wP*.047+5.,gW);
         vec3 rock=mix(ra,rb,.35*smoothstep(.45,.8,big))*mix(vec3(1.),rf/max(vec3(.08),vec3(dot(rf,vec3(.333)))) ,.0)*(.62+.9*dot(rf,vec3(.333)));
-        rock=mix(vec3(dot(rock,vec3(.333))),rock,.5)*vec3(.94,.95,.95)*.88; rock*=mix(vec3(1.06,1.,.92),vec3(.94,.97,1.04),big);  rock*=1.-.22*smoothstep(.55,.9,n3(vec3(wP.x*.4,wP.y*2.6,wP.z*.4)));
+        rock=mix(vec3(dot(rock,vec3(.333))),rock,.5)*vec3(.98,.955,.92)*.92; rock*=mix(vec3(1.06,1.,.92),vec3(.94,.97,1.04),big);  rock*=1.-.22*smoothstep(.55,.9,n3(vec3(wP.x*.4,wP.y*2.6,wP.z*.4)));
         // joints: the walls are split into upright blocks, with dark cracks between them and a slightly different tone for each block
         { float ju=(abs(gN.x)>abs(gN.z)?wP.z:wP.x)+(big-.5)*2.4+(mid-.5)*.35, jv=wP.y+(n3(wP*.55+4.)-.5)*1.1, cu=ju/1.9, ci=floor(cu), hh=2.2+2.2*jh(vec2(ci,3.)), cv=jv/hh+jh(vec2(ci,7.))*5., cj=floor(cv);
           float du=min(fract(cu),1.-fract(cu))*1.9, dv=min(fract(cv),1.-fract(cv))*hh, wall=smoothstep(.8,.5,gN.y), joint=max(1.-smoothstep(.02,.13,du),.8*(1.-smoothstep(.02,.1,dv)));
@@ -45,7 +45,7 @@ export const terrain = (H, TEX, ROCK) => {
         diffuseColor.rgb*=mix(.16,1.,smoothstep(.12,.95,vOpen.x));`)
       .replace('#include <normal_fragment_maps>', `if(hasN>.5){ vec3 nr=triN(cliffAn,wP*.175,gW,gN), nt=triN(soilN,wP*.25,gW,gN); vec3 wn=normalize(mix(nr,nt,gTop)); normal=normalize((viewMatrix*vec4(wn,0.)).xyz); }`)
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse*=mix(.1,1.,smoothstep(.04,.38,vOpen.y));')
-      .replace('#include <aomap_fragment>', `float occ=mix(.16,1.,smoothstep(.05,.85,vOpen.y))*mix(.4,1.,vOpen.x); diffuseColor.rgb*=mix(vec3(.42,.52,.7),vec3(1.),smoothstep(.0,.5,vOpen.y)); reflectedLight.indirectDiffuse*=occ; reflectedLight.indirectSpecular*=occ;`); };
+      .replace('#include <aomap_fragment>', `float occ=mix(.3,1.,smoothstep(.05,.85,vOpen.y))*mix(.4,1.,vOpen.x); diffuseColor.rgb*=mix(vec3(.42,.52,.7),vec3(1.),smoothstep(.0,.5,vOpen.y)); reflectedLight.indirectDiffuse*=occ; reflectedLight.indirectSpecular*=occ;`); };
   const mesh = new THREE.Mesh(g, m); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
   const rp = new Float32Array(nv * 3), rn = new Float32Array(nv * 3), ro = new Float32Array(nv * 2); for (let i = 0; i < nv; i++) { rp[i * 3] = q16[i * 3] / 65535 * sx + ox; rp[i * 3 + 1] = q16[i * 3 + 1] / 65535 * sy + oy; rp[i * 3 + 2] = q16[i * 3 + 2] / 65535 * sz + oz; rn[i * 3] = n8[i * 3] / 127; rn[i * 3 + 1] = n8[i * 3 + 1] / 127; rn[i * 3 + 2] = n8[i * 3 + 2] / 127; ro[i * 2] = ao8[i * 2] / 255; ro[i * 2 + 1] = ao8[i * 2 + 1] / 255; }
   const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(rp, 3)); rg.setAttribute('normal', new THREE.BufferAttribute(rn, 3)); rg.setAttribute('open', new THREE.BufferAttribute(ro, 2)); rg.setIndex(new THREE.BufferAttribute(ridx, 1));
