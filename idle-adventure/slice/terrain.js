@@ -28,12 +28,16 @@ export const terrain = (H, TEX, ROCK) => {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D cliffA,cliffAn,cliffB,soil,soilN,grass; uniform float hasN; varying vec3 wP; varying vec3 wN; varying vec2 vOpen; ${GLSL_NOISE}
       vec3 tri(sampler2D t,vec3 p,vec3 w){ return texture2D(t,p.zy).rgb*w.x+texture2D(t,p.xz).rgb*w.y+texture2D(t,p.xy).rgb*w.z; }
       vec3 triN(sampler2D t,vec3 p,vec3 w,vec3 n){ vec3 a=texture2D(t,p.zy).xyz*2.-1., b=texture2D(t,p.xz).xyz*2.-1., c=texture2D(t,p.xy).xyz*2.-1.; a=vec3(a.xy+n.zy,abs(a.z)*n.x); b=vec3(b.xy+n.xz,abs(b.z)*n.y); c=vec3(c.xy+n.xy,abs(c.z)*n.z); return normalize(a.zyx*w.x+b.xzy*w.y+c.xyz*w.z); }
-      float gTop, gGrass; vec3 gW;`)
+      float gTop, gGrass; vec3 gW; float jh(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }`)
       .replace('#include <map_fragment>', `vec3 gN=normalize(wN); gW=pow(abs(gN),vec3(5.)); gW/=gW.x+gW.y+gW.z;
         float big=n3(wP*.07)*.6+n3(wP*.23)*.4, mid=n3(wP*.9), fine=n3(wP*3.7);
         vec3 ra=mix(vec3(.42),tri(cliffA,wP*.175,gW),.6), rb=tri(cliffB,wP*.21+3.,gW), rf=tri(cliffA,wP*.047+5.,gW);
         vec3 rock=mix(ra,rb,.35*smoothstep(.45,.8,big))*mix(vec3(1.),rf/max(vec3(.08),vec3(dot(rf,vec3(.333)))) ,.0)*(.62+.9*dot(rf,vec3(.333)));
-        rock=mix(vec3(dot(rock,vec3(.333))),rock,.5)*vec3(.98,.95,.91)*.8; rock*=mix(vec3(1.06,1.,.92),vec3(.94,.97,1.04),big);  rock*=1.-.22*smoothstep(.55,.9,n3(vec3(wP.x*.4,wP.y*2.6,wP.z*.4)));
+        rock=mix(vec3(dot(rock,vec3(.333))),rock,.5)*vec3(.94,.95,.95)*.88; rock*=mix(vec3(1.06,1.,.92),vec3(.94,.97,1.04),big);  rock*=1.-.22*smoothstep(.55,.9,n3(vec3(wP.x*.4,wP.y*2.6,wP.z*.4)));
+        // joints: the walls are split into upright blocks, with dark cracks between them and a slightly different tone for each block
+        { float ju=(abs(gN.x)>abs(gN.z)?wP.z:wP.x)+(big-.5)*2.4+(mid-.5)*.35, jv=wP.y+(n3(wP*.55+4.)-.5)*1.1, cu=ju/1.9, ci=floor(cu), hh=2.2+2.2*jh(vec2(ci,3.)), cv=jv/hh+jh(vec2(ci,7.))*5., cj=floor(cv);
+          float du=min(fract(cu),1.-fract(cu))*1.9, dv=min(fract(cv),1.-fract(cv))*hh, wall=smoothstep(.8,.5,gN.y), joint=max(1.-smoothstep(.02,.13,du),.8*(1.-smoothstep(.02,.1,dv)));
+          rock*=(1.-.62*joint*wall)*(1.+(jh(vec2(ci,cj))-.5)*.3*wall); }
         gTop=smoothstep(.62,.86,gN.y+(mid-.5)*.16); gGrass=gTop*smoothstep(.35,.6,vOpen.y)*smoothstep(.42,.62,n3(wP*.19+9.)*.6+mid*.25+fine*.15+(gN.y-.9)*1.2);
         vec3 earth=texture2D(soil,wP.xz*.25).rgb*vec3(.72,.7,.64), turf=texture2D(grass,wP.xz*.5).rgb*mix(vec3(.42,.52,.28),vec3(.62,.62,.34),fine);
         float yard=smoothstep(2.,0.,max(max(-30.-wP.x,wP.x-2.),max(-101.-wP.z,wP.z+87.)))+smoothstep(2.,0.,max(max(-27.-wP.x,wP.x+7.),max(-80.-wP.z,wP.z+68.))); gGrass*=1.-.85*clamp(yard,0.,1.); earth=mix(earth,vec3(.36,.30,.22)*(.8+.4*mid),.6*clamp(yard,0.,1.));
