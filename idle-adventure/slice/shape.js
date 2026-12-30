@@ -2,7 +2,7 @@
 import './realkit.js'; import { fort } from '../mountain/fort.js';
 const { T } = fort(1), U = T.hang, L = T.span;
 // corners on the ground's own grid (every 60 cm from -90 / -206), cells of 30 cm
-export const REGION = { x0: -48, x1: 24, y0: -42, y1: 8.1, z0: -134, z1: -92, v: .3 };
+export const REGION = { x0: -66, x1: 78, y0: -46, y1: 26, z0: -152, z1: -80, v: .36 };
 // the chasm under the bridges, seen from above: open to the front, closed behind the upper bridge
 export const CHASMS = [{ poly: [[-17.6, -98], [-17.2, -107.5], [L.a[0] + .7, L.a[2] - .9], [-14.9, -112.6], [U.b[0] + .7, U.b[2] - .6], [-12.8, -120.4], [-6.6, -120.4], [U.a[0] - .7, U.a[2] - .8], [-3.4, -111.6], [L.b[0] - .7, L.b[2] - .6], [-5.6, -104], [-4.4, -98]], floor: (x, z) => -30.5 + Math.min(1, Math.max(0, (-98 - z) / 21)) * 4 }];
 // the third bridge, deep in the chasm

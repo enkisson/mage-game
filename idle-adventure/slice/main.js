@@ -1,7 +1,7 @@
 // The real slice: the ravine with its two rope bridges as a true model with its own materials, light and shadow.
 // The player's picture is only the blueprint: the ground's heights and the places of all buildings were read off it.
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import { startRun } from './run.js'; import { figure, GUARD_COLORS } from '../mountain/people.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import { startRun } from './run.js'; import { extras } from './extras.js'; import { figure, GUARD_COLORS } from '../mountain/people.js';
 import './realkit.js'; import { fort } from '../mountain/fort.js'; import { DEEP } from './shape.js'; import { AREA } from './area.js'; import { terrain } from './terrain.js'; import { pieces } from './pieces.js';
 const $ = id => document.getElementById(id), V3 = THREE.Vector3, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const PW = 2000, PH = 1125, F = 1545, HORIZON = 400, pitch = Math.atan((PH / 2 - HORIZON) / F);
@@ -52,6 +52,8 @@ const U = world.T.hang, L = world.T.span, mists = [], flames = [];
   const c2 = document.createElement('canvas'); c2.width = c2.height = 128; const x2 = c2.getContext('2d'), f = x2.createRadialGradient(64, 80, 0, 64, 64, 60); f.addColorStop(0, 'rgba(255,240,190,1)'); f.addColorStop(.25, 'rgba(255,170,60,.9)'); f.addColorStop(1, 'rgba(255,90,10,0)'); x2.fillStyle = f; x2.fillRect(0, 0, 128, 128); const ft = new THREE.CanvasTexture(c2);
   for (const [x0, z0, up] of [[L.a[0] - 3.2, L.a[2] - .6, 1.9], [U.b[0] - 3.4, U.b[2] - 1.2, 1.9], [DEEP.a[0] - 1.7, DEEP.a[2] - .7, 1.9], [DEEP.b[0] + 2.3, DEEP.b[2] - .8, 1.9], [L.b[0] + 3.4, L.b[2] - 1.2, 1.9]]) { const y = land.heightAt(x0, z0), pole = new THREE.Mesh(new THREE.CylinderGeometry(.07, .09, up, 6), built.mats.wood); pole.position.set(x0, y + up / 2, z0); pole.castShadow = true; const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: ft, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, color: new THREE.Color(1.1, .5, .18) })); fl.position.set(x0, y + up + .25, z0); fl.scale.set(.45, .6, 1); const li = new THREE.PointLight(new THREE.Color(1, .52, .2), 50, 22, 2); li.position.set(x0, y + up + .4, z0); scene.add(pole, fl, li); flames.push({ fl, li, p: hash(x0, z0) * 9 }); } }
 
+const more = extras({ scene, world, land, TEX, SUN, HAZE, renderer: r });
+
 // ---------- the hero on his real run: route, moves and gear are shared with the mountain page
 const run = startRun({ scene, world, land });
 
@@ -67,7 +69,7 @@ const size = () => { r.setSize(innerWidth, innerHeight, false); look(); }; addEv
 // the picture's own frame, for comparing side by side: px = [x0, y0, x1, y1] in the picture
 const frame = px => { const [x0, y0, x1, y1] = px; cam.position.set(0, 0, 0); cam.rotation.set(-pitch, 0, 0, 'YXZ'); cam.aspect = PW / PH; cam.fov = 2 * Math.atan(PH / 2 / F) * 180 / Math.PI; cam.setViewOffset(PW, PH, x0, y0, x1 - x0, y1 - y0); cam.updateProjectionMatrix(); };
 let clock = 0, held = null; const draw = () => { r.render(scene, cam); };
-const step = dt => { clock += dt; run.step(clock, dt); for (const m of mists) { const d = m.userData; m.position.set(d.x + Math.sin(clock * .07 + d.p) * 2.5, d.y + Math.sin(clock * .11 + d.p * 2) * .8, d.z); } for (const f of flames) { const k = .82 + .12 * Math.sin(clock * 11 + f.p) + .08 * Math.sin(clock * 23.7 + f.p * 3); f.li.intensity = 50 * k; f.fl.scale.set(.45 * k, .62 * k, 1); } };
+const step = dt => { clock += dt; run.step(clock, dt); more.tick(clock, dt); for (const m of mists) { const d = m.userData; m.position.set(d.x + Math.sin(clock * .07 + d.p) * 2.5, d.y + Math.sin(clock * .11 + d.p * 2) * .8, d.z); } for (const f of flames) { const k = .82 + .12 * Math.sin(clock * 11 + f.p) + .08 * Math.sin(clock * 23.7 + f.p * 3); f.li.intensity = 50 * k; f.fl.scale.set(.45 * k, .62 * k, 1); } };
 let last = performance.now(); r.setAnimationLoop(now => { const dt = Math.min(.05, (now - last) / 1000); last = now; if (held === null) step(dt); draw(); });
 $('wait').remove();
 window.__s = { run, get clockNow() { return clock; }, r, scene, cam, view, look, frame, sun, land, built, world, THREE, hold: t => { held = t; clock = t; step(0); draw(); }, info: () => [r.info.render.triangles, r.info.render.calls] };
