@@ -5,7 +5,7 @@ import { startRun } from './run.js'; import { extras, torches } from './extras.j
 import './realkit.js'; import { fort } from '../mountain/fort.js'; import { DEEP } from './shape.js'; import { AREA } from './area.js'; import { terrain } from './terrain.js'; import { pieces } from './pieces.js';
 const $ = id => document.getElementById(id), V3 = THREE.Vector3, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const PW = 2000, PH = 1125, F = 1545, HORIZON = 400, pitch = Math.atan((PH / 2 - HORIZON) / F);
-const r = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' }); r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = .92; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
+const r = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' }); r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = .8; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(2 * Math.atan(PH / 2 / F) * 180 / Math.PI, PW / PH, 2, 1500);
 
 const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
