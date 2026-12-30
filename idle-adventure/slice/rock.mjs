@@ -29,6 +29,8 @@ const fix = (t, x, z) => { for (const r of RAMPS) { const ex = r.b[0] - r.a[0], 
   { let bw = 0, by = 0; for (const p of GROUND) { const dx = x - p[0], dz = z - p[2]; if (dx > 2 || dx < -2 || dz > 2 || dz < -2) continue; const w = 1 - ss(.9, 1.9, Math.hypot(dx, dz)); if (w > bw) { bw = w; by = p[1]; } } if (bw > 0) t = mix(t, by, bw); }
   for (const p of PADS) { const d = Math.hypot(x - p.x, z - p.z); t = mix(t, p.y, 1 - ss(p.r, p.r + .5, d + (hash2(Math.floor(x * 1.3), Math.floor(z * 1.3), 7) - .5) * .5)); } return t; };
 // one place seen from above: its own column, the nearest other column, how far their shared edge is, and how much of this is column at all
+// how much a place belongs to the hero's path or a pad: there the faces stay put, so the ground he walks on is never carved away
+const held = (x, z) => { let bw = 0; for (const p of GROUND) { const dx = x - p[0], dz = z - p[2]; if (dx > 3 || dx < -3 || dz > 3 || dz < -3) continue; bw = Math.max(bw, 1 - ss(1.2, 2.6, Math.hypot(dx, dz))); } for (const p of PADS) bw = Math.max(bw, 1 - ss(p.r, p.r + 1, Math.hypot(x - p.x, z - p.z))); return bw; };
 const here = (x, z) => { const g = h(x, z), m = mixAt(x, z); if (m <= 0) { const t = fix(g, x, z); return { m: 0, g: t, t1: t, t2: t, e: 9, id1: 0, id2: 0 }; } const { e, p1, p2 } = col(x, z), a = colTop(p1), b = colTop(p2), near = 1 - ss(0, 1.6, Math.abs(a - b)), w = col(x, z, 1.3, -.5, 3); let t1 = a - (3.2 * (1 - ss(.05, .42, e)) * near + .45 * (1 - ss(0, 1.5, e)) + 1.1 * (1 - ss(0, 1.7, e)) ** 2) - (.3 * (1 - ss(0, .16, w.e)) + (w.p1[2] - .5) * .28) * ss(.3, .9, e);
   return { m, g: fix(g, x, z), t1: fix(t1, x, z), t2: fix(b, x, z), e, id1: p1[2], id2: p2[2], rib: (w.p1[2] - .5) * .7 - .6 * (1 - ss(0, .2, w.e)) }; };
 const top = (x, z) => { const q = here(x, z); return mix(q.g, q.t1, q.m); };
@@ -41,7 +43,7 @@ const stack = (id, y) => { const th = 2.6 + 3.4 * hash2(id * 913, 3), ph = hash2
 const fine = (x, y, z) => { let s = 0; for (const [S, a] of [[.8, .14], [.37, .06]]) s += (hash3(Math.floor(x / S + y * .13), Math.floor(y / (S * 1.7)), Math.floor(z / S - y * .11)) - .5) * a; return s; };
 // a column's face stands exactly on the edge it shares with its neighbour, so faces are straight and crisp whatever the grid
 for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) { const x = REGION.x0 + i * V, z = REGION.z0 + k * V, q = here(x, z), tt = mix(q.g, q.t1, q.m), sl = slope(x, z), inv = 1 / Math.sqrt(1 + sl * sl), own = q.t1 >= q.t2; TOP[k * nx + i] = tt;
-  for (let j = 0; j < ny; j++) { const y = REGION.y0 + j * V, dF = (y - q.g) * inv; let d = dF; if (q.m > 0) { const s = (stack(own ? q.id1 : q.id2, y) + fine(x, y, z) + q.rib) * ss(.2, 1.2, Math.max(q.t1, q.t2) - y), dO = own ? Math.max(y - q.t1, -(q.e + Math.min(s, 0))) : y - q.t1, dN = Math.max(y - q.t2, q.e - (own ? 0 : s)); d = mix(dF, Math.min(dO, dN), q.m); } D[at(i, j, k)] = Math.max(-2, Math.min(2, d)); } }
+  for (let j = 0; j < ny; j++) { const y = REGION.y0 + j * V, dF = (y - q.g) * inv; let d = dF; if (q.m > 0) { const s = (stack(own ? q.id1 : q.id2, y) + fine(x, y, z) + q.rib) * (1 - held(x, z)) * ss(.2, 1.2, Math.max(q.t1, q.t2) - y), dO = own ? Math.max(y - q.t1, -(q.e + Math.min(s, 0))) : y - q.t1, dN = Math.max(y - q.t2, q.e - (own ? 0 : s)); d = mix(dF, Math.min(dO, dN), q.m); } D[at(i, j, k)] = Math.max(-2, Math.min(2, d)); } }
 
 // ---------- its skin: one point in every cell the surface passes through, joined to its neighbours
 const vid = new Int32Array(nx * ny * nz).fill(-1), pos = [], quads = [];
