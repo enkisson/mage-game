@@ -167,10 +167,19 @@ attached again.
   wide straps crossing high with one big buckle, capelet open at the front with a clean stitched hem, firm tall
   boots with shin plate, heel and lugged sole, slim tucked trousers, short gloves, mud at hems.
 
-### Hero version 3: `Assets/Blender/hero/v3/` (the new body; just started)
-- An agent was measuring the anatomy sheet and reshaping the MakeHuman body to it, neck down, 1.83 m, then building
-  the same 101-bone skeleton (Unreal mannequin bone names plus hood, cape and skirt bones) inside it and testing
-  poses. Check `v3/PROGRESS.md` for how far it got; it may have stopped at a permission prompt.
+### Hero version 3: `Assets/Blender/hero/v3/` (the new body; part built, stopped at unanswered prompts)
+- Built (by the agent's own account; nobody has looked at the pictures yet): the MakeHuman body reshaped to the
+  anatomy sheet, neck down, 1.83 m (`fit.blend`, `fit_sheet.blend`, numbers in `fit_table.md`); a first level of
+  muscle detail through round 5 (`detail_sheet.blend`); `body_sheetpose.blend`; and `body.blend` with the 101-bone
+  skeleton (Unreal mannequin bone names plus hood, cape and skirt bones) bound. Pictures `renders/r01_*` to `r05_*`.
+- Not done: pose tests (scripts written, never run), the FBX export, final named pictures, hand and foot
+  close-ups, re-measuring the detailed mesh against the sheet. `PROGRESS.md` and `compare_table.md` were never
+  written; read `README.md` there instead.
+- To resume, from the v3 folder, with Blender run headless (`-b`):
+  `fit_sheet.blend -P 03_detail.py`; `fit.blend -P 04_assemble.py -- sheet`; `fit.blend -P 04_assemble.py -- apose`;
+  `body_sheetpose.blend -P render.py -- renders/r06_ front,side,back,q3,torso,backmuscles,legs,legsback,hand,foot 40`;
+  `body.blend -P 05_poses.py -- relaxed,bow,crouch,run,overhead,fist 32`.
+- `_patch.py` there is a one-off helper and can be deleted. Nothing in `v2/` was changed.
 - The free MakeHuman add-on (MPFB) was installed into Blender for this. That is the only change outside the project.
 
 ## 6. Next steps, in order
